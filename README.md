@@ -9,7 +9,7 @@
 
 **EsDuo 是一个基于 Go + MyGo Native UI 的跨平台 Elasticsearch 桌面客户端** —— 原生 GPU 渲染、零 WebView、纯 Go 无 cgo，覆盖 macOS / Windows / Linux。
 
-EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群概览、索引管理、文档浏览、结构化查询与任意 REST 请求功能，重写为参考 KafkaDuo 技术栈与架构风格的原生桌面应用，并补齐了多连接管理、凭据隔离存储、中英双语、深浅主题、调试日志与在线更新。
+EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群概览、索引管理、文档浏览、结构化查询与任意 REST 请求功能，重写为参考 KafkaDuo 技术栈与架构风格的原生桌面应用，并补齐了多连接管理、凭据隔离存储、中英双语、多套扁平主题、调试日志与在线更新。
 
 ---
 
@@ -78,7 +78,7 @@ EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群�
 
 ### 外观、国际化与运维
 
-- **主题**：跟随系统 / 浅色 / 深色，启动时恢复。
+- **多套主题**：除跟随系统与内置浅色 / 深色外，提供 5 套与 KafkaDuo 同款的扁平风格配色——深色系的 One Dark Pro Flat（`#282c34` 画布）、One Dark Pro Night Flat（`#16191d` 深夜画布），浅色系的 One Light Flat（`#fafafa` 画布）、GitHub Light（白色画布 + `#f6f8fa` 侧栏）、GitHub Light Flat（纯白画布 + 细线边框）；切换后标题栏与原生窗口外观同步明暗，选择结果持久化到 `preferences.json` 并在启动时恢复。
 - **界面语言**：中文 / English 全量切换（456 条源字符串英译目录），静态标签与动态文案同步刷新。
 - **调试模式**：把连接测试、概览刷新、搜索、索引操作、请求与错误写入配置目录的 `debug.log`（不记录密码、API Key 与 Token）；设置页支持复制、导出、清空日志与打开日志目录。
 - **在线更新**：支持稳定版 / 预发布版通道、自定义更新源与访问 Token；打包构建优先使用 MyGo 原生签名自更新，否则读取 GitHub Releases 并打开发布页 / 下载安装包。
@@ -97,7 +97,7 @@ EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群�
 | Any Request 任意 REST 请求 | 任意请求标签页（方法 / 路径 / JSON 体、预置请求、历史、格式化响应） |
 | Index Actions：refresh / flush / optimize / open / close / delete / alias / analyze | 索引表行右键菜单与对应对话框 |
 | Header 集群健康显示 | 顶栏健康 pill、集群名与节点数、状态栏 |
-| 多集群连接（base_uri） | 多连接管理、故障转移、凭据隔离存储、中英双语与深浅主题 |
+| 多集群连接（base_uri） | 多连接管理、故障转移、凭据隔离存储、中英双语与多套主题 |
 
 ---
 
@@ -178,6 +178,7 @@ scripts/build-all.sh
 │   ├── console_view.go      # 任意请求
 │   ├── hit_table.go         # 搜索结果虚拟化表格
 │   ├── theme.go             # 设计 token、通用样式与辅助函数
+│   ├── themes.go            # 内置主题配色（One Dark Pro Flat / Night Flat、One Light Flat、GitHub Light / Flat）
 │   └── i18n.go              # tr / trf 辅助
 ├── storage/                 # 原子写本地存储
 │   ├── store.go             # connections.json / credentials.json / preferences.json

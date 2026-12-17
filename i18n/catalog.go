@@ -389,7 +389,7 @@ var Catalog = map[string]string{
 	"调试模式已开启 · 日志文件：%s":           "Debug mode enabled · log file: %s",
 	"起始偏移":                        "Start offset",
 	"跟随系统":                        "System",
-	"跟随系统会随操作系统的浅色 / 深色外观自动切换；界面语言支持中文与 English。": "System follows the OS light / dark appearance; the UI language can be switched between Chinese and English.",
+	"跟随系统会随操作系统的浅色 / 深色外观自动切换；也可选择 One Dark Pro Flat、One Dark Pro Night Flat、One Light Flat、GitHub Light、GitHub Light Flat 等内置配色；界面语言支持中文与 English。": "Follow system switches light / dark appearance with the OS; or pick a built-in palette such as One Dark Pro Flat, One Dark Pro Night Flat, One Light Flat, GitHub Light or GitHub Light Flat; interface language supports Chinese and English.",
 	"路径": "Path",
 	"跳过 TLS 证书校验（仅用于自签名 / 测试环境）": "Skip TLS certificate verification (self-signed / test environments only)",
 	"输入文本并点击“分词”，结果会显示在这里。":      "Enter text and click Analyze; tokens will appear here.",

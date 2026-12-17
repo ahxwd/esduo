@@ -12,28 +12,6 @@ import (
 	"mygo-esduo/state"
 )
 
-var themeModes = []string{"system", "light", "dark"}
-
-func themeIndex(v string) int {
-	for i, m := range themeModes {
-		if m == v {
-			return i
-		}
-	}
-	return 0
-}
-
-func themeLabel(v string) string {
-	switch v {
-	case "light":
-		return tr("浅色")
-	case "dark":
-		return tr("深色")
-	default:
-		return tr("跟随系统")
-	}
-}
-
 // Sidebar renders the left navigation: connection profiles as a compact tree
 // that expands into cluster shortcuts, index search and the index list, plus
 // the connection editor, delete confirmation and settings dialogs.
