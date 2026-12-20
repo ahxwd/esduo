@@ -1,0 +1,13 @@
+# Short links: 302 redirects to GitHub (Cloudflare Pages supports absolute targets)
+/download  https://github.com/ahxwd/esduo/releases/latest  302
+/releases  https://github.com/ahxwd/esduo/releases         302
+/github    https://github.com/ahxwd/esduo                  302
+/guide     https://github.com/ahxwd/esduo/blob/main/README.md  302
+
+# Chinese section helpers
+/zh/guide     https://github.com/ahxwd/esduo/blob/main/README.zh-CN.md  302
+/zh/download  https://github.com/ahxwd/esduo/releases/latest  302
+/zh/releases  https://github.com/ahxwd/esduo/releases         302
+/zh/github    https://github.com/ahxwd/esduo                  302
+
+/zh  /zh/  301

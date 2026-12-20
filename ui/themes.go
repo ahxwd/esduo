@@ -1,6 +1,10 @@
 package uiapp
 
 import (
+	"runtime"
+	"strings"
+	"sync"
+
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -21,18 +25,24 @@ const (
 	themeGitHubLightFlat     = "github-light-flat"
 )
 
-// themeModes lists the themes in the order the settings selector shows them:
-// the built-in modes first, then the dark editor palettes and the light ones.
-var themeModes = []string{
-	themeSystem,
+// lightThemeModes and darkThemeModes group every curated palette by its
+// brightness so the settings picker can show separate Light and Dark sections.
+var lightThemeModes = []string{
 	themeLight,
-	themeDark,
-	themeOneDarkProFlat,
-	themeOneDarkProNightFlat,
 	themeOneLightFlat,
 	themeGitHubLight,
 	themeGitHubLightFlat,
 }
+
+var darkThemeModes = []string{
+	themeDark,
+	themeOneDarkProFlat,
+	themeOneDarkProNightFlat,
+}
+
+// themeModes lists every theme in selector order: follow-system first, then
+// the light group and the dark group.
+var themeModes = append([]string{themeSystem}, append(append([]string{}, lightThemeModes...), darkThemeModes...)...)
 
 // themeIndex returns the position of v in themeModes, or 0 (follow system)
 // for an unknown or empty value so stale preferences fall back safely.
@@ -99,13 +109,113 @@ func ThemeSourceFor(key string) mygo.ThemeSource {
 
 // applyWindowTheme installs the palette for key on the window whose context
 // is c. The built-in modes hand control back to MyGo (SetTheme(nil)) so the
-// window follows the appearance ThemeSourceFor selected.
-func applyWindowTheme(c *ui.Context, key string) {
-	if t := customTheme(key); t != nil {
-		c.SetTheme(t)
+// window follows the appearance ThemeSourceFor selected. When a font family
+// preference is given, copies of the resolved themes carry the mapped system
+// family so every piece of text in the window uses it.
+func applyWindowTheme(c *ui.Context, key string, fontFamily ...string) {
+	family := ""
+	if len(fontFamily) > 0 {
+		family = resolveFontFamily(fontFamily[0])
+	}
+	if family == "" {
+		if t := customTheme(key); t != nil {
+			c.SetTheme(t)
+			return
+		}
+		c.SetTheme(nil)
 		return
 	}
-	c.SetTheme(nil)
+	themed := func(base *ui.Theme) *ui.Theme {
+		if base == nil {
+			return nil
+		}
+		t := *base
+		t.Font = family
+		return &t
+	}
+	switch key {
+	case themeLight:
+		c.SetTheme(themed(ui.LightTheme()))
+	case themeDark:
+		c.SetTheme(themed(ui.DarkTheme()))
+	default:
+		if t := customTheme(key); t != nil {
+			c.SetTheme(themed(t))
+			return
+		}
+		// Follow the system appearance with both palettes carrying the font.
+		c.SetThemes(themed(ui.LightTheme()), themed(ui.DarkTheme()))
+	}
+}
+
+// fontFamilyCandidates maps each preference value to the system font families
+// tried in order on each OS, most native-looking first.
+func fontFamilyCandidates(pref string) []string {
+	switch pref {
+	case "sans":
+		switch runtime.GOOS {
+		case "darwin":
+			return []string{"Helvetica Neue", "PingFang SC", "SF Pro Text", "Arial"}
+		case "windows":
+			return []string{"Segoe UI", "Microsoft YaHei UI", "Arial"}
+		default:
+			return []string{"Noto Sans", "DejaVu Sans", "Liberation Sans", "Ubuntu"}
+		}
+	case "serif":
+		switch runtime.GOOS {
+		case "darwin":
+			return []string{"Georgia", "Songti SC", "Times New Roman"}
+		case "windows":
+			return []string{"Georgia", "SimSun", "Times New Roman"}
+		default:
+			return []string{"Noto Serif", "DejaVu Serif", "Liberation Serif"}
+		}
+	case "mono":
+		switch runtime.GOOS {
+		case "darwin":
+			return []string{"SF Mono", "Menlo", "Monaco", "Courier New"}
+		case "windows":
+			return []string{"Cascadia Mono", "Consolas", "Courier New"}
+		default:
+			return []string{"JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono"}
+		}
+	default:
+		return nil
+	}
+}
+
+var (
+	fontNamesOnce sync.Once
+	fontNames     map[string]bool
+)
+
+// resolveFontFamily maps a preferences font choice (system/sans/serif/mono)
+// to an installed system family. Unknown choices and "system" return "" so
+// the theme keeps its default system font.
+func resolveFontFamily(pref string) string {
+	cands := fontFamilyCandidates(pref)
+	if len(cands) == 0 {
+		return ""
+	}
+	fontNamesOnce.Do(func() {
+		fontNames = make(map[string]bool)
+		for _, f := range ui.FontFamilies() {
+			fontNames[strings.ToLower(f.Name)] = true
+		}
+	})
+	for _, name := range cands {
+		if fontNames[strings.ToLower(name)] {
+			return name
+		}
+	}
+	if pref == "mono" {
+		for _, f := range ui.FontFamilies() {
+			if f.Monospaced {
+				return f.Name
+			}
+		}
+	}
+	return ""
 }
 
 // oneDarkProFlatTheme is One Dark Pro's Flat variant: the editor, sidebar

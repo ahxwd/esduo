@@ -105,6 +105,22 @@ var (
 		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
 	)
+	// compactActionBtn is the small inline action on a sidebar connection row
+	// and header controls (folder / expand-all).
+	compactActionBtn = s.Of(
+		s.Padding(1, 5), s.FontSize(10), s.Radius(radiusSm), s.MinWidth(0), s.MinHeight(20),
+		s.NoShrink(true), s.NoWrap(true),
+		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
+	)
+	// titleBarIconBtn is the compact icon-only button used in the window
+	// title bar (settings, sidebar toggle).
+	titleBarIconBtn = s.Of(
+		s.Width(30), s.Height(28), s.MinWidth(30), s.MinHeight(28), s.Padding(0),
+		s.Radius(radiusMd), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
+	)
 	ghostBtn = s.Of(
 		s.Padding(3, 7), s.FontSize(11), s.Radius(radiusSm), s.MinWidth(0), s.MinHeight(22),
 		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
@@ -290,5 +306,9 @@ func percent(used, total int64) string {
 	}
 	return fmt.Sprintf("%.0f%%", float64(used)*100/float64(total))
 }
+
+// fs returns a font size for the given base size. EsDuo keeps a fixed scale;
+// the helper mirrors the shared style helpers used by ported views.
+func fs(base float32) float32 { return base }
 
 func itoa(n int) string { return strconv.Itoa(n) }

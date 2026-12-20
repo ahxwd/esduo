@@ -42,7 +42,7 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 			editing.Set(prev)
 		}
 	})
-	ui.DialogFor(editing, func(orig *es.Profile, panel ui.Element) {
+	appDialogFor(editing, st, func(orig *es.Profile, panel ui.Element) {
 		panel.Label(tr("连接配置"))
 		panel.Style(s.Width(760), s.MaxWidth(860), s.Height(680), s.MaxHeight(780), s.Padding(0), s.Overflow(s.Clip))
 		c := ui.Current()
@@ -78,6 +78,7 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 				APIKey:             strings.TrimSpace(apiKey.Get()),
 				InsecureSkipVerify: tlsSkip.Get(),
 				TimeoutMs:          atoiDefault(timeoutStr.Get(), int(es.DefaultTimeout/time.Millisecond)),
+				Folder:             orig.Folder,
 			}
 			rawNameEmpty := p.Name == ""
 			p.Normalize()

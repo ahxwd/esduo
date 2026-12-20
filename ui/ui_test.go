@@ -261,8 +261,8 @@ func TestLanguageSwitchRebuildsUI(t *testing.T) {
 	st.UpdatePrefs(nil, prefs)
 	tt.Frame()
 
-	for _, want := range []string{"New Connection", "Settings", "No connection selected"} {
-		if !tt.HasText(want) {
+	for _, want := range []string{"New Connection", "No connection selected", "Open settings", "Collapse sidebar"} {
+		if _, ok := tt.Find(want); !ok {
 			t.Errorf("English UI missing %q; texts=%q", want, tt.Texts())
 		}
 	}

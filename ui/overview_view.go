@@ -225,8 +225,8 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 		})
 	})
 
-	nodeDetailDialog(nodeTarget)
-	shardDetailDialog(explainTarget, explainLoading, explainErr, explainResult, explainRawOpen, startExplain)
+	nodeDetailDialog(st, nodeTarget)
+	shardDetailDialog(st, explainTarget, explainLoading, explainErr, explainResult, explainRawOpen, startExplain)
 }
 
 // shardMatches reports whether a shard matches the lowercase filter text.

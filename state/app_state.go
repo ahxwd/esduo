@@ -11,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"mygo-esduo/biometric"
 	"mygo-esduo/es"
 	"mygo-esduo/storage"
 )
@@ -72,6 +73,16 @@ type AppState struct {
 
 	Debug *DebugLog
 
+	// App lock: Locked replaces the workspace with the lock screen; AppLockSet
+	// reports whether an app lock password is configured.
+	Locked     *ui.Signal[bool]
+	AppLockSet *ui.Signal[bool]
+	// BiometricAvailable reports whether this device offers a biometric check
+	// (Touch ID on macOS, Windows Hello on Windows) for the lock screen.
+	BiometricAvailable *ui.Signal[bool]
+	// BiometricBusy is true while the OS biometric prompt is showing.
+	BiometricBusy *ui.Signal[bool]
+
 	runtimes    map[string]*ProfileRuntime
 	browserData map[string]*BrowserData
 	queryData   map[string]*QueryData
@@ -112,20 +123,24 @@ func newProfileRuntime(console *ConsoleData) *ProfileRuntime {
 // New builds the application model and loads persisted profiles/preferences.
 func New(store *storage.Store) *AppState {
 	st := &AppState{
-		Store:           store,
-		Profiles:        ui.NewSignalFunc([]es.Profile{}, slices.Equal),
-		ActiveProfileID: ui.NewSignal(""),
-		Prefs:           ui.NewSignalFunc(storage.Preferences{}, prefsEqual),
-		SettingsOpen:    ui.NewSignal(false),
-		UpdateToken:     ui.NewSignal(""),
-		Update:          newUpdateState(),
-		ConnStates:      ui.NewSignalFunc(map[string]ConnState{}, maps.Equal),
-		Tabs:            ui.NewSignalFunc([]WorkspaceTab{}, slices.Equal),
-		ActiveTabID:     ui.NewSignal(""),
-		LoadErr:         ui.NewSignal(""),
-		runtimes:        map[string]*ProfileRuntime{},
-		browserData:     map[string]*BrowserData{},
-		queryData:       map[string]*QueryData{},
+		Store:              store,
+		Profiles:           ui.NewSignalFunc([]es.Profile{}, slices.Equal),
+		ActiveProfileID:    ui.NewSignal(""),
+		Prefs:              ui.NewSignalFunc(storage.Preferences{}, prefsEqual),
+		SettingsOpen:       ui.NewSignal(false),
+		UpdateToken:        ui.NewSignal(""),
+		Update:             newUpdateState(),
+		ConnStates:         ui.NewSignalFunc(map[string]ConnState{}, maps.Equal),
+		Tabs:               ui.NewSignalFunc([]WorkspaceTab{}, slices.Equal),
+		ActiveTabID:        ui.NewSignal(""),
+		LoadErr:            ui.NewSignal(""),
+		Locked:             ui.NewSignal(false),
+		AppLockSet:         ui.NewSignal(false),
+		BiometricAvailable: ui.NewSignal(biometric.Available() != biometric.KindNone),
+		BiometricBusy:      ui.NewSignal(false),
+		runtimes:           map[string]*ProfileRuntime{},
+		browserData:        map[string]*BrowserData{},
+		queryData:          map[string]*QueryData{},
 	}
 	debugDir := ""
 	if store != nil {
@@ -157,6 +172,7 @@ func New(store *storage.Store) *AppState {
 	}
 	st.Prefs.Set(prefs)
 	st.UpdateToken.Set(data.UpdateToken)
+	st.AppLockSet.Set(data.AppLockSet)
 	if prefs.ActiveProfileID != "" {
 		for _, p := range profiles {
 			if p.ID == prefs.ActiveProfileID {
@@ -191,11 +207,19 @@ func prefsEqual(a, b storage.Preferences) bool {
 	if sameAuto && a.AutoCheckUpdates != nil {
 		sameAuto = *a.AutoCheckUpdates == *b.AutoCheckUpdates
 	}
+	sameBio := (a.BiometricUnlock == nil) == (b.BiometricUnlock == nil)
+	if sameBio && a.BiometricUnlock != nil {
+		sameBio = *a.BiometricUnlock == *b.BiometricUnlock
+	}
 	return a.ActiveProfileID == b.ActiveProfileID && a.SidebarWidth == b.SidebarWidth &&
 		a.Theme == b.Theme && a.Language == b.Language && a.DefaultSize == b.DefaultSize &&
 		a.AutoConnect == b.AutoConnect && a.DebugMode == b.DebugMode &&
-		maps.Equal(a.LastIndex, b.LastIndex) && sameAuto &&
-		a.UpdateChannel == b.UpdateChannel && a.UpdateFeedURL == b.UpdateFeedURL
+		maps.Equal(a.LastIndex, b.LastIndex) && sameAuto && sameBio &&
+		a.UpdateChannel == b.UpdateChannel && a.UpdateFeedURL == b.UpdateFeedURL &&
+		a.AutoLockMinutes == b.AutoLockMinutes && a.FontFamily == b.FontFamily &&
+		a.AppIcon == b.AppIcon && a.WindowOpacity == b.WindowOpacity &&
+		a.SidebarCollapsed == b.SidebarCollapsed &&
+		slices.Equal(a.ConnectionFolders, b.ConnectionFolders)
 }
 
 // RunErrAsync is RunAsync for work that only reports an error.

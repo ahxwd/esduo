@@ -197,7 +197,7 @@ func indexRowMenu(m *ui.Menu, st *state.AppState, profileID string, idx es.Index
 }
 
 func createIndexDialog(st *state.AppState, profileID string, open *ui.Signal[bool]) {
-	ui.Dialog(open, func(panel ui.Element) {
+	appDialog(open, st, func(panel ui.Element) {
 		panel.Label(tr("新建索引"))
 		panel.Style(s.Width(500), s.Padding(18), s.Gap(12))
 		c := ui.Current()
@@ -252,7 +252,7 @@ func createIndexDialog(st *state.AppState, profileID string, open *ui.Signal[boo
 }
 
 func deleteIndexDialog(st *state.AppState, profileID string, target *ui.Signal[string]) {
-	ui.DialogFor(target, func(name string, panel ui.Element) {
+	appDialogFor(target, st, func(name string, panel ui.Element) {
 		panel.Label(tr("删除索引"))
 		panel.Style(s.Width(480), s.Padding(18), s.Gap(12))
 		c := ui.Current()
@@ -270,7 +270,7 @@ func deleteIndexDialog(st *state.AppState, profileID string, target *ui.Signal[s
 }
 
 func forceMergeDialog(st *state.AppState, profileID string, target *ui.Signal[string]) {
-	ui.DialogFor(target, func(name string, panel ui.Element) {
+	appDialogFor(target, st, func(name string, panel ui.Element) {
 		panel.Label(tr("Optimize（Force Merge）"))
 		panel.Style(s.Width(540), s.Padding(18), s.Gap(12))
 		c := ui.Current()
@@ -311,7 +311,7 @@ func forceMergeDialog(st *state.AppState, profileID string, target *ui.Signal[st
 }
 
 func aliasDialog(st *state.AppState, profileID string, target *ui.Signal[string], rt *state.ProfileRuntime) {
-	ui.DialogFor(target, func(index string, panel ui.Element) {
+	appDialogFor(target, st, func(index string, panel ui.Element) {
 		panel.Label(tr("管理别名"))
 		panel.Style(s.Width(620), s.Height(560), s.MaxHeight(640), s.Padding(18), s.Gap(12))
 		c := ui.Current()
@@ -381,7 +381,7 @@ func aliasDialog(st *state.AppState, profileID string, target *ui.Signal[string]
 }
 
 func analyzeDialog(st *state.AppState, profileID string, target *ui.Signal[string]) {
-	ui.DialogFor(target, func(index string, panel ui.Element) {
+	appDialogFor(target, st, func(index string, panel ui.Element) {
 		panel.Label(tr("测试分词"))
 		panel.Style(s.Width(720), s.Height(620), s.MaxHeight(700), s.Padding(18), s.Gap(12))
 		c := ui.Current()

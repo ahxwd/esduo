@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"mygo-esduo/es"
+	"mygo-esduo/state"
 )
 
 // shardTarget is the value a shard dialog is open for: the cat/shards row
@@ -317,8 +318,8 @@ func formatUptime(ms int64) string {
 }
 
 // nodeDetailDialog shows every collected parameter of one node.
-func nodeDetailDialog(target *ui.Signal[*es.NodeInfo]) {
-	ui.DialogFor(target, func(n *es.NodeInfo, panel ui.Element) {
+func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
+	appDialogFor(target, st, func(n *es.NodeInfo, panel ui.Element) {
 		panel.Label(tr("节点详情"))
 		panel.Style(s.Width(640), s.Height(660), s.MaxHeight(760), s.Padding(18), s.Gap(10))
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
@@ -385,10 +386,10 @@ func yesNo(v bool) string {
 // shardDetailDialog shows one shard's parameters, its unassigned info and the
 // cluster's allocation explanation (why it cannot come online / whether it can
 // remain or move).
-func shardDetailDialog(target *ui.Signal[*shardTarget],
+func shardDetailDialog(st *state.AppState, target *ui.Signal[*shardTarget],
 	loading *ui.Signal[bool], errSig *ui.Signal[string], result *ui.Signal[*es.AllocationExplanation],
 	rawOpen *ui.Signal[bool], retry func(*shardTarget)) {
-	ui.DialogFor(target, func(t *shardTarget, panel ui.Element) {
+	appDialogFor(target, st, func(t *shardTarget, panel ui.Element) {
 		sh := t.Shard
 		panel.Label(tr("分片详情") + " " + sh.Key())
 		panel.Style(s.Width(820), s.Height(700), s.MaxHeight(800), s.Padding(18), s.Gap(10))

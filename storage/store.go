@@ -24,18 +24,31 @@ const (
 
 // Preferences holds app-level settings that survive restarts.
 type Preferences struct {
-	ActiveProfileID string            `json:"active_profile_id,omitempty"`
-	SidebarWidth    float32           `json:"sidebar_width,omitempty"`
-	Theme           string            `json:"theme,omitempty"` // system | light | dark
-	Language        string            `json:"language,omitempty"`
-	DefaultSize     int               `json:"default_size,omitempty"`
-	AutoConnect     bool              `json:"auto_connect,omitempty"`
-	DebugMode       bool              `json:"debug_mode,omitempty"`
-	LastIndex       map[string]string `json:"last_index,omitempty"` // profileID -> last browsed index
+	ActiveProfileID  string            `json:"active_profile_id,omitempty"`
+	SidebarWidth     float32           `json:"sidebar_width,omitempty"`
+	SidebarCollapsed bool              `json:"sidebar_collapsed,omitempty"`
+	Theme            string            `json:"theme,omitempty"` // system | light | dark
+	Language         string            `json:"language,omitempty"`
+	DefaultSize      int               `json:"default_size,omitempty"`
+	AutoConnect      bool              `json:"auto_connect,omitempty"`
+	DebugMode        bool              `json:"debug_mode,omitempty"`
+	LastIndex        map[string]string `json:"last_index,omitempty"` // profileID -> last browsed index
+	// ConnectionFolders lists user-created sidebar folders. Connections are
+	// assigned to a folder through Profile.Folder.
+	ConnectionFolders []string `json:"connection_folders,omitempty"`
 
 	AutoCheckUpdates *bool  `json:"auto_check_updates,omitempty"`
 	UpdateChannel    string `json:"update_channel,omitempty"`
 	UpdateFeedURL    string `json:"update_feed_url,omitempty"`
+	AutoLockMinutes  int    `json:"auto_lock_minutes,omitempty"`
+	BiometricUnlock  *bool  `json:"biometric_unlock,omitempty"`
+	// FontFamily selects the UI font: "system" (default), "sans", "serif"
+	// or "mono".
+	FontFamily string `json:"font_family,omitempty"`
+	// AppIcon selects the application icon variant: "default", "dark",
+	// "light", "mono" or "custom".
+	AppIcon       string  `json:"app_icon,omitempty"`
+	WindowOpacity float64 `json:"window_opacity,omitempty"`
 }
 
 // Default browser page size.
@@ -97,11 +110,67 @@ func (p Preferences) EffectiveUpdateChannel() string {
 	return "stable"
 }
 
+// MaxAutoLockMinutes is the longest automatic lock interval (24 hours).
+const MaxAutoLockMinutes = 24 * 60
+
+// EffectiveAutoLockMinutes returns the automatic lock delay in minutes, or 0
+// when automatic locking is disabled.
+func (p Preferences) EffectiveAutoLockMinutes() int {
+	if p.AutoLockMinutes < 1 || p.AutoLockMinutes > MaxAutoLockMinutes {
+		return 0
+	}
+	return p.AutoLockMinutes
+}
+
+// EffectiveBiometricUnlock reports whether biometric unlock is enabled. It
+// defaults to true when unset; devices without biometrics ignore it.
+func (p Preferences) EffectiveBiometricUnlock() bool {
+	return p.BiometricUnlock == nil || *p.BiometricUnlock
+}
+
+// EffectiveFontFamily returns the selected font family key: "system",
+// "sans", "serif" or "mono".
+func (p Preferences) EffectiveFontFamily() string {
+	switch strings.ToLower(strings.TrimSpace(p.FontFamily)) {
+	case "sans", "serif", "mono":
+		return strings.ToLower(strings.TrimSpace(p.FontFamily))
+	default:
+		return "system"
+	}
+}
+
+// EffectiveAppIcon returns the selected app icon variant.
+func (p Preferences) EffectiveAppIcon() string {
+	switch strings.ToLower(strings.TrimSpace(p.AppIcon)) {
+	case "dark", "light", "mono", "custom":
+		return strings.ToLower(strings.TrimSpace(p.AppIcon))
+	default:
+		return "default"
+	}
+}
+
+// EffectiveWindowOpacity clamps the window opacity to 0.5–1.0 (default 1).
+func (p Preferences) EffectiveWindowOpacity() float64 {
+	switch {
+	case p.WindowOpacity <= 0:
+		return 1
+	case p.WindowOpacity < 0.5:
+		return 0.5
+	case p.WindowOpacity > 1:
+		return 1
+	default:
+		return p.WindowOpacity
+	}
+}
+
 // Data is everything Load returns.
 type Data struct {
 	Profiles    []es.Profile
 	Preferences Preferences
 	UpdateToken string
+	AppLockSalt string
+	AppLockHash string
+	AppLockSet  bool
 }
 
 type connectionsFile struct {
@@ -115,6 +184,8 @@ type credentialsFile struct {
 	Passwords   map[string]string `json:"passwords"`
 	APIKeys     map[string]string `json:"api_keys,omitempty"`
 	UpdateToken string            `json:"update_token,omitempty"`
+	AppLockSalt string            `json:"app_lock_salt,omitempty"`
+	AppLockHash string            `json:"app_lock_hash,omitempty"`
 }
 
 // Store is rooted at a directory holding the JSON files.
@@ -181,6 +252,9 @@ func (s *Store) Load() (*Data, error) {
 			}
 		}
 		data.UpdateToken = creds.UpdateToken
+		data.AppLockSalt = creds.AppLockSalt
+		data.AppLockHash = creds.AppLockHash
+		data.AppLockSet = creds.AppLockSalt != "" && creds.AppLockHash != ""
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("读取 %s 失败：%w", credentialsName, err)
 	}

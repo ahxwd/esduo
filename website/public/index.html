@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EsDuo — Native cross-platform Elasticsearch desktop client</title>
+  <meta name="description" content="EsDuo is a native cross-platform Elasticsearch desktop client built with Go and MyGo Native UI: GPU-rendered, zero WebView, pure Go without cgo. Connections and authentication, cluster overview, index management, document browsing, structured queries, any-request console and app lock in one window.">
+  <meta name="keywords" content="EsDuo, Elasticsearch client, Elasticsearch desktop client, Elasticsearch GUI, elasticsearch-head, OpenSearch, Kibana, Go, MyGo, cross-platform, open source">
+  <meta name="author" content="EsDuo">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="application-name" content="EsDuo">
+  <meta name="apple-mobile-web-app-title" content="EsDuo">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://esduo.pages.dev/">
+  <link rel="alternate" hreflang="en" href="https://esduo.pages.dev/">
+  <link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="EsDuo">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:title" content="EsDuo — Elasticsearch operations in a native window">
+  <meta property="og:description" content="A native, GPU-rendered cross-platform Elasticsearch desktop client in pure Go — connections, cluster overview, index management, document browser, structured queries, any-request console and app lock in one window.">
+  <meta property="og:url" content="https://esduo.pages.dev/">
+  <meta property="og:image" content="https://esduo.pages.dev/assets/img/screenshots/en/01-overview.png">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="900">
+  <meta property="og:image:alt" content="EsDuo cluster overview with sidebar connection tree and cluster health">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="EsDuo — Native cross-platform Elasticsearch desktop client">
+  <meta name="twitter:description" content="GPU-rendered, zero WebView, pure Go cross-platform Elasticsearch desktop client.">
+  <meta name="twitter:image" content="https://esduo.pages.dev/assets/img/screenshots/en/01-overview.png">
+  <meta name="twitter:image:alt" content="EsDuo cluster overview">
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="/assets/img/icon-64.png">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preload" as="image" href="/assets/img/screenshots/en/01-overview.png" fetchpriority="high">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/theme.js"></script>
+  <script src="/assets/js/main.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "EsDuo",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS, Windows, Linux",
+        "softwareVersion": "0.2.0",
+        "datePublished": "2026-12-21",
+        "description": "Native cross-platform Elasticsearch desktop client built with Go and MyGo Native UI: GPU-rendered, zero WebView, pure Go without cgo.",
+        "url": "https://esduo.pages.dev/",
+        "downloadUrl": "https://github.com/ahxwd/esduo/releases/latest",
+        "codeRepository": "https://github.com/ahxwd/esduo",
+        "license": "https://github.com/ahxwd/esduo/blob/main/LICENSE",
+        "inLanguage": ["en", "zh-CN"],
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "screenshot": [
+          "https://esduo.pages.dev/assets/img/screenshots/en/01-overview.png",
+          "https://esduo.pages.dev/assets/img/screenshots/en/02-indices.png",
+          "https://esduo.pages.dev/assets/img/screenshots/en/03-browse.png",
+          "https://esduo.pages.dev/assets/img/screenshots/en/04-query.png",
+          "https://esduo.pages.dev/assets/img/screenshots/en/05-settings.png",
+          "https://esduo.pages.dev/assets/img/screenshots/en/06-lock.png"
+        ],
+        "author": {"@type": "Organization", "name": "EsDuo", "url": "https://github.com/ahxwd/esduo"}
+      },
+      {
+        "@type": "WebSite",
+        "name": "EsDuo",
+        "url": "https://esduo.pages.dev/",
+        "inLanguage": ["en", "zh-CN"]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.2-3.1-.12-.3-.52-1.48.11-3.08 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.6.23 2.78.11 3.08.75.81 1.2 1.84 1.2 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4V5z"/><path d="M8 9h8M8 12.5h5"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24"><path d="M16.5 12.5c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.7.8-3.4 2-1.5 2.5-.4 6.2 1 8.2.7 1 1.5 2.1 2.6 2 1-.1 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.7 1.1 0 1.8-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4-.1 0-2.2-.9-2.2-3.2zM14.6 6.2c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1 1.7-.9 2.6 1 .1 2-.5 2.6-1.2z"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24"><path d="M3 4.6l8-1.1v8.1H3V4.6zM12.5 3.2L21 2v9.5h-8.5V3.2zM3 12.5h8v8.1l-8-1.1v-7zM12.5 12.5H21V22l-8.5-1.2v-8.3z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-2.9 8.3-7 9.6C7.9 19.3 5 15.4 5 11V6l7-3z"/><path d="M9 12l2.2 2.2L15 10.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13l9-9M15 6l3 3M18 3l3 3"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></symbol>
+  </svg>
+
+  <!-- ============ Header ============ -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="EsDuo home">
+        <img class="brand-mark" src="/assets/img/mark-64.png" width="28" height="28" alt="">
+        <span class="brand-name">Es<span>Duo</span></span>
+      </a>
+
+      <nav class="nav" id="primary-nav" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#gallery">Interface</a>
+        <a href="#security">Security</a>
+        <a href="#download">Download</a>
+        <a href="#changelog">Changelog</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN" aria-label="切换到中文">中文</a>
+        <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Toggle light / dark theme" title="Toggle light / dark theme">
+          <svg class="icon icon-sun" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="icon icon-moon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+        <a class="icon-btn gh-link" href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer" aria-label="View source on GitHub" title="GitHub repository">
+          <svg class="icon" fill="currentColor" aria-hidden="true"><use href="#i-github"/></svg>
+        </a>
+        <a class="btn btn-primary btn-sm" href="#download">Download</a>
+        <button class="icon-btn nav-toggle" id="nav-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="primary-nav">
+          <svg class="icon icon-menu" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-menu"/></svg>
+          <svg class="icon icon-close" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============ Hero ============ -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="hero-copy">
+          <a class="pill" href="#changelog">
+            <span class="pill-dot" aria-hidden="true"></span>
+            <span class="pill-strong">v0.2.0 released</span>
+            <span class="pill-sep" aria-hidden="true">·</span>
+            <span class="pill-extra">Biometric app lock · Rebuilt settings center</span>
+            <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+          </a>
+
+          <h1 id="hero-title">Elasticsearch operations,<br>inside one <span class="grad-text">native window</span></h1>
+
+          <p class="hero-lead">EsDuo is a cross-platform Elasticsearch desktop client built with Go and MyGo Native UI — GPU-rendered, zero WebView, pure Go without cgo. Connections and authentication, cluster overview, index management, document browsing, structured queries and an any-request console all live in a single window.</p>
+
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-download"/></svg>
+              Download latest version
+            </a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">
+              <svg class="icon" fill="currentColor" aria-hidden="true"><use href="#i-github"/></svg>
+              GitHub source
+            </a>
+          </div>
+
+          <ul class="hero-meta" aria-label="Platforms and license">
+            <li>macOS</li>
+            <li>Windows</li>
+            <li>Linux</li>
+            <li>Apache-2.0 open source</li>
+            <li>Pure Go · no cgo</li>
+          </ul>
+        </div>
+
+        <figure class="preview">
+          <img src="/assets/img/screenshots/en/01-overview.png" width="1440" height="900" alt="EsDuo cluster overview: sidebar connection tree with cluster health, shard and node tables and index preview" fetchpriority="high" decoding="async">
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============ Core features ============ -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Core features</span>
+          <h2>Built for real cluster troubleshooting</h2>
+          <p>Not just a command line wrapped in a window. From native rendering and protocol compatibility to credential isolation and app lock, every detail is tuned to be used every day — including on production.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cpu"/></svg>
+            </div>
+            <h3>Native rendering, light and fast</h3>
+            <p>Go drives MyGo Native UI directly — no Electron bundle and no embedded browser engine. A single executable, ready at launch, with a low memory footprint.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg>
+            </div>
+            <h3>Multi-connection sidebar with search and folders</h3>
+            <p>KafkaDuo-style sidebar: connection search and live stats at the top, collapsible Cluster / Indices / Query groups, right-click lifecycle menu, double-click to connect, expand / collapse all, and connection folders created by dragging or from the empty-area context menu. Multiple node addresses fail over automatically and remember the preferred node.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg>
+            </div>
+            <h3>Cluster overview and shard diagnostics</h3>
+            <p>Health statistic cards, node heap / CPU / load / disk, alias list, unready shards and a full shard table at a glance; shard details integrate <code>_cluster/allocation/explain</code> for live diagnostics, and node details show attributes and stats.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg>
+            </div>
+            <h3>Index and alias management</h3>
+            <p>Filterable index table, create index, manage aliases, test analyzers (<code>_analyze</code>), Refresh / Flush / Optimize (Force Merge), open / close index and confirm-guarded delete — all through real REST APIs.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-message"/></svg>
+            </div>
+            <h3>Document browser and structured queries</h3>
+            <p>Document browsing over <code>query_string</code>, sorting and paging, virtualized hit table, highlighted search in <code>_source</code> details and JSON / CSV export; structured queries provide a bool condition builder, type-aware operators and a live DSL preview.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>
+            </div>
+            <h3>Security, app lock and settings center</h3>
+            <p>Credentials isolated in 0600 files; app lock stores only a salted PBKDF2 hash, with one-click lock, idle auto-lock and Touch ID / Windows Hello unlock; the settings center brings categorized search, theme preview cards, export / import and an in-app changelog.</p>
+          </article>
+        </div>
+
+        <ul class="more-strip" aria-label="More capabilities">
+          <li>Any Request console</li>
+          <li>Sidebar connection search</li>
+          <li>Connection folders and drag grouping</li>
+          <li>Expand / collapse all</li>
+          <li>Deduplicated request history</li>
+          <li>Theme preview cards</li>
+          <li>Custom app icon</li>
+          <li>Font family and window opacity</li>
+          <li>Collapsible sidebar</li>
+          <li>Export / import settings</li>
+          <li>In-app changelog</li>
+          <li>English / 中文</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ Interface previews ============ -->
+    <section class="section section-soft" id="gallery">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Interface</span>
+          <h2>Restrained, compact, just the right density</h2>
+          <p>Screenshots from v0.2.0 connected to a sample Elasticsearch cluster (English UI, macOS light theme). Click any screenshot to enlarge.</p>
+        </div>
+
+        <div class="gallery">
+          <button class="shot shot-wide" type="button" data-shot="/assets/img/screenshots/en/01-overview.png" data-title="Cluster overview and health monitoring" data-desc="Health statistic cards, node heap / CPU / load / disk, shard details, index preview and status bar in one view.">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/en/01-overview.png" width="1440" height="900" loading="lazy" decoding="async" alt="EsDuo cluster overview and health monitoring">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                Click to enlarge
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>Cluster overview and health monitoring</strong>
+              <span>Health statistic cards, node heap / CPU / load / disk, shard details, index preview and status bar in one view.</span>
+            </span>
+          </button>
+
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/en/02-indices.png" data-title="Index management and quick actions" data-desc="Filterable index table with create index, alias management, analyzer test, Refresh / Flush / Optimize and open / close / delete.">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/en/02-indices.png" width="1440" height="900" loading="lazy" decoding="async" alt="EsDuo index management">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                Click to enlarge
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>Index management and quick actions</strong>
+              <span>Filterable index table, create index, alias management, analyzer test, Refresh / Flush / Optimize and open / close / delete.</span>
+            </span>
+          </button>
+
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/en/03-browse.png" data-title="Document browser and _source details" data-desc="query_string search, sorting and paging, virtualized hit table, highlighted detail search and JSON / CSV export.">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/en/03-browse.png" width="1440" height="900" loading="lazy" decoding="async" alt="EsDuo document browser">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                Click to enlarge
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>Document browser and _source details</strong>
+              <span>query_string search, sorting and paging, virtualized hit table, highlighted detail search and JSON / CSV export.</span>
+            </span>
+          </button>
+
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/en/04-query.png" data-title="Structured query builder" data-desc="must / must_not / should condition rows, type-aware operators, range bounds and a live DSL preview.">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/en/04-query.png" width="1440" height="900" loading="lazy" decoding="async" alt="EsDuo structured query builder">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                Click to enlarge
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>Structured query builder</strong>
+              <span>must / must_not / should condition rows, type-aware operators, range bounds and a live DSL preview.</span>
+            </span>
+          </button>
+
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/en/05-settings.png" data-title="Settings center and theme previews" data-desc="Categorized navigation and search, System / Light / Dark theme preview cards, app icon, fonts and window opacity, app lock and export / import.">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/en/05-settings.png" width="1440" height="900" loading="lazy" decoding="async" alt="EsDuo settings center with theme previews">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                Click to enlarge
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>Settings center and theme previews</strong>
+              <span>Categorized navigation and search, System / Light / Dark theme preview cards, app icon, fonts and window opacity, app lock and export / import.</span>
+            </span>
+          </button>
+
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/en/06-lock.png" data-title="App lock and biometrics" data-desc="Locking disconnects every connection and clears workspace tabs immediately, leaving only the lock screen; unlock with password or Touch ID / Windows Hello.">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/en/06-lock.png" width="1440" height="900" loading="lazy" decoding="async" alt="EsDuo app lock screen">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                Click to enlarge
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>App lock and biometrics</strong>
+              <span>Locking disconnects every connection and clears workspace tabs immediately, leaving only the lock screen; unlock with password or Touch ID / Windows Hello.</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Security and privacy ============ -->
+    <section class="section" id="security">
+      <div class="container">
+        <div class="split">
+          <div class="split-copy">
+            <span class="eyebrow">Privacy &amp; security</span>
+            <h2>Cluster credentials stay on your machine</h2>
+            <p>EsDuo has no accounts, no telemetry and never uploads connection settings, queries or document contents. Every preference, credential and request history entry is written to the local config directory with least-privilege storage.</p>
+
+            <div class="sec-list">
+              <div class="sec-item">
+                <div class="sec-icon" aria-hidden="true">
+                  <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg>
+                </div>
+                <div>
+                  <h3>Credentials separated from configuration</h3>
+                  <p>Addresses and auth modes live in connections.json without passwords or API keys; Basic passwords, API keys, the app-lock hash and update tokens are only written to credentials.json with 0600 permissions.</p>
+                </div>
+              </div>
+
+              <div class="sec-item">
+                <div class="sec-icon" aria-hidden="true">
+                  <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-key"/></svg>
+                </div>
+                <div>
+                  <h3>App lock and biometrics</h3>
+                  <p>Passwords are stored only as a salted PBKDF2-HMAC-SHA256 hash (100,000 iterations); locking disconnects all connections and clears tabs immediately, with optional idle auto-lock; Touch ID on macOS and Windows Hello on Windows are invoked only when you click unlock.</p>
+                </div>
+              </div>
+
+              <div class="sec-item">
+                <div class="sec-icon" aria-hidden="true">
+                  <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>
+                </div>
+                <div>
+                  <h3>Exported settings exclude secrets</h3>
+                  <p>Export settings only saves preferences such as theme, language, font, app icon, window opacity and page size (esduo-settings JSON) — never passwords, API keys, the app-lock hash or update tokens.</p>
+                </div>
+              </div>
+
+              <div class="sec-item">
+                <div class="sec-icon" aria-hidden="true">
+                  <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"/></svg>
+                </div>
+                <div>
+                  <h3>Offline by default, logs without secrets</h3>
+                  <p>The app only talks to the Elasticsearch nodes you enter; GitHub is contacted only for update checks, opening the website or submitting feedback. Debug logs go to debug.log and never record passwords, API keys or access tokens.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vault">
+            <div class="vault-head">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-folder"/></svg>
+              <span>Local config directory</span>
+              <span class="vault-path">~/Library/Application Support/EsDuo</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">connections.json</span>
+              <span class="file-desc">Connection names, node addresses, auth mode, TLS options, timeout</span>
+              <span class="badge">Standard</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">credentials.json</span>
+              <span class="file-desc">Basic passwords, API keys, app-lock salt and hash, update token</span>
+              <span class="badge badge-perms">0600</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">preferences.json</span>
+              <span class="file-desc">Theme, app icon, font, opacity, language, auto-lock and layout preferences</span>
+              <span class="badge">Standard</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">request_history.json</span>
+              <span class="file-desc">Any Request history (deduplicated by method and path, up to 100 entries)</span>
+              <span class="badge badge-perms">0600</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">debug.log</span>
+              <span class="file-desc">Written only in debug mode; no passwords or tokens</span>
+              <span class="badge badge-perms">0600</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">custom_icon.png</span>
+              <span class="file-desc">Custom app icon (local image cropped to a square)</span>
+              <span class="badge">Standard</span>
+            </div>
+            <p class="vault-note">The config directory can be overridden with <code class="inline-code">ESDUO_HOME</code>. GitHub Releases or GitHub is contacted only after you manually check for updates or click the website / feedback links.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Download ============ -->
+    <section class="section download-section" id="download">
+      <div class="container">
+        <div class="download-panel">
+          <span class="eyebrow">Download</span>
+          <h2>Pick your platform and start troubleshooting</h2>
+          <p class="download-lead">v0.2.0 is out: installers are built on GitHub Actions for all three platforms and published together on GitHub Releases.</p>
+
+          <div class="platform-grid">
+            <article class="platform">
+              <div class="platform-head">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg class="icon" fill="currentColor"><use href="#i-apple"/></svg>
+                </div>
+                <div>
+                  <h3>macOS</h3>
+                  <div class="platform-format">arm64 / amd64 · .dmg</div>
+                </div>
+              </div>
+              <p class="platform-desc">Separate installers for Apple Silicon (arm64) and Intel (amd64). Open the .dmg and drag EsDuo into Applications.</p>
+              <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span>Download .dmg</span>
+                <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </a>
+            </article>
+
+            <article class="platform">
+              <div class="platform-head">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg class="icon" fill="currentColor"><use href="#i-windows"/></svg>
+                </div>
+                <div>
+                  <h3>Windows</h3>
+                  <div class="platform-format">amd64 · setup .exe</div>
+                </div>
+              </div>
+              <p class="platform-desc">NSIS setup: run the installer wizard to install EsDuo and create Start Menu shortcuts.</p>
+              <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span>Download setup .exe</span>
+                <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </a>
+            </article>
+
+            <article class="platform">
+              <div class="platform-head">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-terminal"/></svg>
+                </div>
+                <div>
+                  <h3>Linux</h3>
+                  <div class="platform-format">amd64 · .deb / .rpm</div>
+                </div>
+              </div>
+              <p class="platform-desc">Install with your distribution's package manager: dpkg / apt for .deb, or rpm / dnf for .rpm.</p>
+              <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span>Download .deb / .rpm</span>
+                <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </a>
+            </article>
+          </div>
+
+          <div class="download-foot">
+            <span>Current version v0.2.0</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">All releases and assets</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="https://github.com/ahxwd/esduo/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Release notes</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Changelog ============ -->
+    <section class="section section-soft" id="changelog">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Changelog</span>
+          <h2>Continuously refined, every release feels better</h2>
+          <p>Semantic versioning. This page only shows the latest release; older release notes live on previous GitHub Releases.</p>
+        </div>
+
+        <article class="release">
+          <div class="release-head">
+            <span class="release-ver">v0.2.0</span>
+            <span class="release-date">2026-12-21</span>
+            <span class="release-tag">Latest</span>
+          </div>
+          <ul>
+            <li><strong>Sidebar and connection folders</strong>: connection search and live stats at the top, single-line rows with chevrons, status dots, spinner and a lifecycle menu, collapsible Cluster / Indices / Query &amp; Requests sections, expand / collapse all, right-click menus and drag-and-drop connection folders.</li>
+            <li><strong>App lock and biometrics</strong>: set, change or clear a password in Settings; lock from the status bar or on idle to disconnect every connection and clear tabs; unlock with password or Touch ID / Windows Hello (invoked only on click); only a salted PBKDF2-HMAC-SHA256 hash is stored.</li>
+            <li><strong>Settings center rebuilt</strong>: categorized navigation (General / Browsing &amp; Query / Logs / About) with keyword search that jumps to the first match, plus Reset Defaults / Cancel / Apply / Save Settings, settings export / import, feedback bundle and an in-app changelog.</li>
+            <li><strong>Theme previews and appearance</strong>: System / Light / Dark groups of miniature-window preview cards replace the dropdown; adds font family, window opacity and default page size; app icons support Dark / Light / Mono and custom images.</li>
+            <li><strong>Window and system integration</strong>: macOS-style borderless title bar with custom traffic-light buttons and sidebar collapse / expand; dialogs share the chrome with the status bar pinned to the bottom; menu bar gains Settings… (Cmd+,).</li>
+            <li><strong>Packaging and website</strong>: releases now ship only installers (separate macOS arm64 / amd64 DMGs, Windows setup exe, Linux deb / rpm); a new bilingual website is English by default with a Chinese version; MyGo upgraded to v1.0.0-beta.14 and the lock screen ring is centered.</li>
+          </ul>
+          <div class="release-links">
+            <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
+              Full release notes
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+            <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">
+              All releases
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">FAQ</span>
+          <h2>Things you may want to know first</h2>
+        </div>
+
+        <div class="faq">
+          <details open>
+            <summary>Does EsDuo upload my data to the cloud?</summary>
+            <div class="faq-a">
+              <p>No. EsDuo has no accounts, telemetry or cloud sync; every connection profile, credential, preference and request history entry stays in the local config directory. The app only talks to the Elasticsearch nodes you enter, and contacts GitHub only when you check for updates, open the website or submit feedback.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>Which Elasticsearch versions and authentication methods are supported?</summary>
+            <div class="faq-a">
+              <p>Compatible with Elasticsearch 5 / 6 / 7 / 8 and OpenSearch. Multiple node addresses fail over automatically; authentication includes none, Basic (username / password) and API Key (encoded or id:api_key), with optional TLS certificate verification skip and configurable request timeouts.</p>
+              <p>Connection tests show three steps: configuration validation, node handshake (GET /) and cluster health (_cluster/health), each with elapsed time and result.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>How does app lock protect access to my clusters?</summary>
+            <div class="faq-a">
+              <p>The app-lock password is stored only as a salted PBKDF2-HMAC-SHA256 hash (100,000 iterations) in credentials.json with 0600 permissions. Locking immediately disconnects all connections and clears tabs, leaving only the lock screen; unlocking requires the password or biometric verification.</p>
+              <p>You can set an idle auto-lock interval with no mouse or keyboard activity. macOS uses Touch ID and Windows uses Windows Hello, invoked only when you click the unlock button.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>Can I back up and migrate themes, fonts and settings?</summary>
+            <div class="faq-a">
+              <p>Yes. Export settings in the settings center saves preferences to an esduo-settings JSON file (without passwords, API keys, the app-lock hash or update tokens); Import settings applies them immediately on a new device. Themes are grouped into System / Light / Dark preview cards, covering follow-system, built-in light / dark and several flat palettes, with Chinese / English switching.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>What are the known limitations?</summary>
+            <div class="faq-a">
+              <p>EsDuo focuses on single-machine desktop troubleshooting: mTLS, SSH tunnels and OAuth are not supported. Write operations (delete index, close index, alias changes, Force Merge, etc.) act on the real cluster, so use them with care.</p>
+              <p>Structured queries support common operators such as must / must_not / should, range / exists / missing and match_all; for complex aggregation queries use the Any Request console.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>How thoroughly is each platform verified?</summary>
+            <div class="faq-a">
+              <p>macOS has been verified locally through app launch and interface screenshots. Windows and Linux installers are built and packaged natively on their GitHub Actions runners and have not yet been run on a physical desktop here. Feedback through Issues is welcome.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>Is the project open source? How can I contribute?</summary>
+            <div class="faq-a">
+              <p>EsDuo is open source under the Apache License 2.0, hosted at <a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">github.com/ahxwd/esduo</a>. Issue reports, documentation fixes, translation improvements and code contributions are welcome; before submitting, run <code>gofmt</code>, <code>go vet ./...</code>, <code>go tool mygo vet .</code> and <code>go test ./...</code>.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Footer ============ -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#top" aria-label="EsDuo home">
+            <img class="brand-mark" src="/assets/img/mark-64.png" width="28" height="28" alt="">
+            <span class="brand-name">Es<span>Duo</span></span>
+          </a>
+          <p>A cross-platform Elasticsearch desktop client built with Go and MyGo Native UI. Native GPU rendering, zero WebView, pure Go without cgo — Elasticsearch troubleshooting back in one window.</p>
+          <div class="footer-badges">
+            <span>v0.2.0</span>
+            <span>Go 1.27.3</span>
+            <span>Apache-2.0</span>
+            <span>macOS · Windows · Linux</span>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="#features">Core features</a>
+          <a href="#gallery">Interface preview</a>
+          <a href="#security">Privacy &amp; security</a>
+          <a href="#download">Download</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <a href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/README.md" target="_blank" rel="noopener noreferrer">Documentation</a>
+          <a href="#changelog">Changelog</a>
+          <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+          <a href="https://github.com/ahxwd/esduo/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>Project</h4>
+          <a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">Source repository</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0 License</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 EsDuo · Built with Go and MyGo Native UI</span>
+        <span>Static site · no tracking scripts · hosted on Cloudflare Pages</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============ Lightbox ============ -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" hidden>
+    <button class="lb-btn lb-close" type="button" data-lb="close" aria-label="Close preview">
+      <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+    <button class="lb-btn lb-prev" type="button" data-lb="prev" aria-label="Previous screenshot">
+      <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+    </button>
+    <button class="lb-btn lb-next" type="button" data-lb="next" aria-label="Next screenshot">
+      <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    </button>
+    <figure class="lb-figure">
+      <img id="lb-img" alt="">
+      <figcaption class="lb-cap">
+        <strong id="lb-title"></strong>
+        <span id="lb-desc"></span>
+        <span class="lb-count" id="lb-count"></span>
+      </figcaption>
+    </figure>
+  </div>
+</body>
+</html>

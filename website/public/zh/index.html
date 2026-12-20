@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EsDuo — 原生跨平台 Elasticsearch 桌面客户端</title>
+  <meta name="description" content="EsDuo 是基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端：原生 GPU 渲染、零 WebView、纯 Go 无 cgo。把连接与鉴权、集群概览、索引管理、文档浏览、结构化查询、任意请求与应用锁收进一个窗口。">
+  <meta name="keywords" content="EsDuo, Elasticsearch 客户端, Elasticsearch 桌面客户端, Elasticsearch GUI, elasticsearch-head, OpenSearch, Kibana, Go, MyGo, 跨平台, 开源">
+  <meta name="author" content="EsDuo">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="application-name" content="EsDuo">
+  <meta name="apple-mobile-web-app-title" content="EsDuo">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://esduo.pages.dev/zh/">
+  <link rel="alternate" hreflang="en" href="https://esduo.pages.dev/">
+  <link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="EsDuo">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="EsDuo — 把 Elasticsearch 运维收进一个原生窗口">
+  <meta property="og:description" content="原生 GPU 渲染、零 WebView、纯 Go 无 cgo 的跨平台 Elasticsearch 桌面客户端。连接与鉴权、集群概览、索引管理、文档浏览、结构化查询、任意请求与应用锁都在同一个窗口完成。">
+  <meta property="og:url" content="https://esduo.pages.dev/zh/">
+  <meta property="og:image" content="https://esduo.pages.dev/assets/img/screenshots/zh-CN/01-overview.png">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="900">
+  <meta property="og:image:alt" content="EsDuo 集群概览：侧边栏连接树与集群健康">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="EsDuo — 原生跨平台 Elasticsearch 桌面客户端">
+  <meta name="twitter:description" content="原生 GPU 渲染、零 WebView、纯 Go 无 cgo 的跨平台 Elasticsearch 桌面客户端。">
+  <meta name="twitter:image" content="https://esduo.pages.dev/assets/img/screenshots/zh-CN/01-overview.png">
+  <meta name="twitter:image:alt" content="EsDuo 集群概览">
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="/assets/img/icon-64.png">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preload" as="image" href="/assets/img/screenshots/zh-CN/01-overview.png" fetchpriority="high">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/theme.js"></script>
+  <script src="/assets/js/main.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "EsDuo",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS, Windows, Linux",
+        "softwareVersion": "0.2.0",
+        "datePublished": "2026-12-21",
+        "description": "基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端：原生 GPU 渲染、零 WebView、纯 Go 无 cgo。",
+        "url": "https://esduo.pages.dev/zh/",
+        "downloadUrl": "https://github.com/ahxwd/esduo/releases/latest",
+        "codeRepository": "https://github.com/ahxwd/esduo",
+        "license": "https://github.com/ahxwd/esduo/blob/main/LICENSE",
+        "inLanguage": ["zh-CN", "en"],
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "screenshot": [
+          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/01-overview.png",
+          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/02-indices.png",
+          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/03-browse.png",
+          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/04-query.png",
+          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/05-settings.png",
+          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/06-lock.png"
+        ],
+        "author": {"@type": "Organization", "name": "EsDuo", "url": "https://github.com/ahxwd/esduo"}
+      },
+      {
+        "@type": "WebSite",
+        "name": "EsDuo",
+        "url": "https://esduo.pages.dev/zh/",
+        "inLanguage": ["zh-CN", "en"]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.2-3.1-.12-.3-.52-1.48.11-3.08 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.6.23 2.78.11 3.08.75.81 1.2 1.84 1.2 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4V5z"/><path d="M8 9h8M8 12.5h5"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24"><path d="M16.5 12.5c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.7.8-3.4 2-1.5 2.5-.4 6.2 1 8.2.7 1 1.5 2.1 2.6 2 1-.1 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.7 1.1 0 1.8-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4-.1 0-2.2-.9-2.2-3.2zM14.6 6.2c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1 1.7-.9 2.6 1 .1 2-.5 2.6-1.2z"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24"><path d="M3 4.6l8-1.1v8.1H3V4.6zM12.5 3.2L21 2v9.5h-8.5V3.2zM3 12.5h8v8.1l-8-1.1v-7zM12.5 12.5H21V22l-8.5-1.2v-8.3z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-2.9 8.3-7 9.6C7.9 19.3 5 15.4 5 11V6l7-3z"/><path d="M9 12l2.2 2.2L15 10.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13l9-9M15 6l3 3M18 3l3 3"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></symbol>
+  </svg>
+
+  <!-- ============ 顶部导航 ============ -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="EsDuo 首页">
+        <img class="brand-mark" src="/assets/img/mark-64.png" width="28" height="28" alt="">
+        <span class="brand-name">Es<span>Duo</span></span>
+      </a>
+
+      <nav class="nav" id="primary-nav" aria-label="主导航">
+        <a href="#features">特性</a>
+        <a href="#gallery">界面</a>
+        <a href="#security">安全</a>
+        <a href="#download">下载</a>
+        <a href="#changelog">更新</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="lang-switch" href="/" hreflang="en" lang="en" aria-label="Switch to English">English</a>
+        <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="切换浅色 / 深色主题" title="切换浅色 / 深色主题">
+          <svg class="icon icon-sun" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="icon icon-moon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+        <a class="icon-btn gh-link" href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看源码" title="GitHub 仓库">
+          <svg class="icon" fill="currentColor" aria-hidden="true"><use href="#i-github"/></svg>
+        </a>
+        <a class="btn btn-primary btn-sm" href="#download">下载</a>
+        <button class="icon-btn nav-toggle" id="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="primary-nav">
+          <svg class="icon icon-menu" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-menu"/></svg>
+          <svg class="icon icon-close" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============ Hero ============ -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="hero-copy">
+          <a class="pill" href="#changelog">
+            <span class="pill-dot" aria-hidden="true"></span>
+            <span class="pill-strong">v0.2.0 已发布</span>
+            <span class="pill-sep" aria-hidden="true">·</span>
+            <span class="pill-extra">应用锁生物识别 · 设置中心重构</span>
+            <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+          </a>
+
+          <h1 id="hero-title">把 Elasticsearch 运维，<br>收进一个<span class="grad-text">原生窗口</span></h1>
+
+          <p class="hero-lead">EsDuo 是基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端——原生 GPU 渲染、零 WebView、纯 Go 无 cgo。连接与鉴权、集群概览、索引管理、文档浏览、结构化查询与任意请求控制台，都在同一个窗口里完成。</p>
+
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-download"/></svg>
+              下载最新版本
+            </a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">
+              <svg class="icon" fill="currentColor" aria-hidden="true"><use href="#i-github"/></svg>
+              GitHub 源码
+            </a>
+          </div>
+
+          <ul class="hero-meta" aria-label="平台与许可">
+            <li>macOS</li>
+            <li>Windows</li>
+            <li>Linux</li>
+            <li>Apache-2.0 开源</li>
+            <li>纯 Go · 无 cgo</li>
+          </ul>
+        </div>
+
+        <figure class="preview">
+          <img src="/assets/img/screenshots/zh-CN/01-overview.png" width="1440" height="900" alt="EsDuo 集群概览界面：侧边栏连接树与集群健康、分片、节点表与索引预览" fetchpriority="high" decoding="async">
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============ 核心特性 ============ -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">核心特性</span>
+          <h2>为真实集群排查而生</h2>
+          <p>不只是把命令行包一层界面。从原生渲染、协议兼容到凭据隔离与应用锁，每一处都围绕「每天都要用、并且敢在 prod 上用」来打磨。</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cpu"/></svg>
+            </div>
+            <h3>原生渲染，轻而快</h3>
+            <p>Go 直接驱动 MyGo Native UI 绘制界面，不打包 Electron，也不内嵌浏览器内核。单个可执行文件，启动即用，内存占用低。</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg>
+            </div>
+            <h3>多连接、搜索与文件夹</h3>
+            <p>KafkaDuo 风格侧边栏：顶部连接搜索与统计、可折叠的集群 / 索引 / 查询分组、右键生命周期菜单、双击连接、全部展开 / 收起，以及拖拽分组与右键空白新建的连接文件夹；多节点地址自动故障转移并记住首选节点。</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg>
+            </div>
+            <h3>集群概览与分片诊断</h3>
+            <p>健康统计卡片、节点堆内存 / CPU / 负载 / 磁盘、别名列表、未就绪分片与全部分片表一屏看清；分片详情接入 <code>_cluster/allocation/explain</code> 在线诊断，节点详情展示属性与统计。</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg>
+            </div>
+            <h3>索引与别名管理</h3>
+            <p>可过滤索引表、新建索引、管理别名、测试分词（<code>_analyze</code>）、Refresh / Flush / Optimize（Force Merge）、打开 / 关闭索引与二次确认删除，全部走真实 REST 接口。</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-message"/></svg>
+            </div>
+            <h3>文档浏览与结构化查询</h3>
+            <p>基于 <code>query_string</code> 的文档浏览、排序与分页、虚拟化命中表格、<code>_source</code> 详情高亮搜索、JSON / CSV 导出；结构化查询提供 bool 条件构建器、类型感知操作符与实时 DSL 预览。</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>
+            </div>
+            <h3>安全、应用锁与设置中心</h3>
+            <p>凭据隔离保存在 0600 文件；应用锁仅保存加盐 PBKDF2 哈希，支持一键锁定、无操作自动锁定与 Touch ID / Windows Hello 解锁；设置中心分类搜索、主题预览卡片、导出导入与应用内更新日志一应俱全。</p>
+          </article>
+        </div>
+
+        <ul class="more-strip" aria-label="更多能力">
+          <li>任意请求控制台</li>
+          <li>侧边栏连接搜索</li>
+          <li>连接文件夹与拖拽分组</li>
+          <li>全部展开 / 收起</li>
+          <li>请求历史去重持久化</li>
+          <li>主题预览卡片</li>
+          <li>自定义应用图标</li>
+          <li>字体族与窗口透明度</li>
+          <li>侧边栏收起</li>
+          <li>导出 / 导入设置</li>
+          <li>应用内更新日志</li>
+          <li>中文 / English</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ 界面预览 ============ -->
+    <section class="section section-soft" id="gallery">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">界面预览</span>
+          <h2>克制、紧凑，信息密度刚刚好</h2>
+          <p>截图取自 v0.2.0 连接示例 Elasticsearch 集群的界面（简体中文，macOS 浅色主题）。点击任意截图可放大查看。</p>
+        </div>
+
+        <div class="gallery">
+          <button class="shot shot-wide" type="button" data-shot="/assets/img/screenshots/zh-CN/01-overview.png" data-title="集群概览与健康监控" data-desc="健康统计卡片、节点堆内存 / CPU / 负载 / 磁盘、分片明细、索引预览与状态栏一屏掌握。">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/zh-CN/01-overview.png" width="1440" height="900" loading="lazy" decoding="async" alt="集群概览与健康监控界面截图">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                点击放大
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>集群概览与健康监控</strong>
+              <span>健康统计卡片、节点堆内存 / CPU / 负载 / 磁盘、分片明细、索引预览与状态栏一屏掌握。</span>
+            </span>
+          </button>
+
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/zh-CN/02-indices.png" data-title="索引管理与快捷操作" data-desc="可过滤索引表，新建索引、管理别名、测试分词、Refresh / Flush / Optimize 与打开 / 关闭 / 删除。">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/zh-CN/02-indices.png" width="1440" height="900" loading="lazy" decoding="async" alt="索引管理界面截图">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                点击放大
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>索引管理与快捷操作</strong>
+              <span>可过滤索引表，新建索引、管理别名、测试分词、Refresh / Flush / Optimize 与打开 / 关闭 / 删除。</span>
+            </span>
+          </button>
+
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/zh-CN/03-browse.png" data-title="文档浏览与 _source 详情" data-desc="query_string 查询、排序与分页、虚拟化命中表格、详情字段高亮搜索与 JSON / CSV 导出。">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/zh-CN/03-browse.png" width="1440" height="900" loading="lazy" decoding="async" alt="文档浏览界面截图">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                点击放大
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>文档浏览与 _source 详情</strong>
+              <span>query_string 查询、排序与分页、虚拟化命中表格、详情字段高亮搜索与 JSON / CSV 导出。</span>
+            </span>
+          </button>
+
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/zh-CN/04-query.png" data-title="结构化查询构建器" data-desc="must / must_not / should 条件行、类型感知操作符、range 上下界与实时 DSL 预览。">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/zh-CN/04-query.png" width="1440" height="900" loading="lazy" decoding="async" alt="结构化查询界面截图">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                点击放大
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>结构化查询构建器</strong>
+              <span>must / must_not / should 条件行、类型感知操作符、range 上下界与实时 DSL 预览。</span>
+            </span>
+          </button>
+
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/zh-CN/05-settings.png" data-title="设置中心与主题预览" data-desc="分类导航与搜索、系统 / 浅色 / 深色主题预览卡片、应用图标、字体与窗口透明度、应用锁与导出导入。">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/zh-CN/05-settings.png" width="1440" height="900" loading="lazy" decoding="async" alt="设置中心与主题预览界面截图">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                点击放大
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>设置中心与主题预览</strong>
+              <span>分类导航与搜索、系统 / 浅色 / 深色主题预览卡片、应用图标、字体与窗口透明度、应用锁与导出导入。</span>
+            </span>
+          </button>
+
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/zh-CN/06-lock.png" data-title="应用锁与生物识别" data-desc="锁定后立即断开全部连接并清空工作区标签，只显示锁屏；支持密码与 Touch ID / Windows Hello 解锁。">
+            <span class="shot-img">
+              <img src="/assets/img/screenshots/zh-CN/06-lock.png" width="1440" height="900" loading="lazy" decoding="async" alt="应用锁屏界面截图">
+              <span class="shot-zoom" aria-hidden="true">
+                <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+                点击放大
+              </span>
+            </span>
+            <span class="shot-meta">
+              <strong>应用锁与生物识别</strong>
+              <span>锁定后立即断开全部连接并清空工作区标签，只显示锁屏；支持密码与 Touch ID / Windows Hello 解锁。</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 安全与隐私 ============ -->
+    <section class="section" id="security">
+      <div class="container">
+        <div class="split">
+          <div class="split-copy">
+            <span class="eyebrow">隐私与安全</span>
+            <h2>集群凭据，只留在你的机器上</h2>
+            <p>EsDuo 没有账号体系、没有遥测，也不会上传任何连接配置、查询或文档内容。所有配置、凭据与请求历史都写入本机配置目录，并按最小权限隔离保存。</p>
+
+            <div class="sec-list">
+              <div class="sec-item">
+                <div class="sec-icon" aria-hidden="true">
+                  <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg>
+                </div>
+                <div>
+                  <h3>凭据与配置分离</h3>
+                  <p>连接地址与认证方式写入 connections.json，不包含密码与 API Key；Basic 密码、API Key、应用锁哈希与更新 Token 只写入 0600 权限的 credentials.json。</p>
+                </div>
+              </div>
+
+              <div class="sec-item">
+                <div class="sec-icon" aria-hidden="true">
+                  <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-key"/></svg>
+                </div>
+                <div>
+                  <h3>应用锁与生物识别</h3>
+                  <p>密码仅保存加盐的 PBKDF2-HMAC-SHA256 哈希（100,000 次迭代）；锁定立即断开全部连接并清空标签页，支持无操作自动锁定；macOS 支持 Touch ID、Windows 支持 Windows Hello，仅在你点击时唤起。</p>
+                </div>
+              </div>
+
+              <div class="sec-item">
+                <div class="sec-icon" aria-hidden="true">
+                  <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>
+                </div>
+                <div>
+                  <h3>导出设置不含密钥</h3>
+                  <p>「导出设置」只保存主题、语言、字体、应用图标、窗口透明度、每页条数等偏好（esduo-settings JSON），不包含密码、API Key、应用锁哈希与更新 Token。</p>
+                </div>
+              </div>
+
+              <div class="sec-item">
+                <div class="sec-icon" aria-hidden="true">
+                  <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"/></svg>
+                </div>
+                <div>
+                  <h3>默认不联网，日志不记密钥</h3>
+                  <p>应用只访问你填写的 Elasticsearch 节点；只有检查更新、打开官网或提交反馈时才会访问 GitHub。调试日志写入 debug.log，不记录密码、API Key 与访问 Token。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vault">
+            <div class="vault-head">
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-folder"/></svg>
+              <span>本机配置目录</span>
+              <span class="vault-path">~/Library/Application Support/EsDuo</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">connections.json</span>
+              <span class="file-desc">连接名称、节点地址、认证方式、TLS 选项、超时</span>
+              <span class="badge">常规</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">credentials.json</span>
+              <span class="file-desc">Basic 密码、API Key、应用锁盐值与哈希、更新 Token</span>
+              <span class="badge badge-perms">0600</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">preferences.json</span>
+              <span class="file-desc">主题、应用图标、字体、透明度、语言、自动锁定与布局偏好</span>
+              <span class="badge">常规</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">request_history.json</span>
+              <span class="file-desc">任意请求历史（按方法与路径去重，最多 100 条）</span>
+              <span class="badge badge-perms">0600</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">debug.log</span>
+              <span class="file-desc">仅调试模式写入，不含密码与 Token</span>
+              <span class="badge badge-perms">0600</span>
+            </div>
+            <div class="file-row">
+              <span class="file-name">custom_icon.png</span>
+              <span class="file-desc">自定义应用图标（本地图片裁为方形）</span>
+              <span class="badge">常规</span>
+            </div>
+            <p class="vault-note">配置目录可用 <code class="inline-code">ESDUO_HOME</code> 覆盖。只有手动开启更新检查或点击官网 / 反馈链接后，应用才会访问 GitHub Releases 或 GitHub。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 下载 ============ -->
+    <section class="section download-section" id="download">
+      <div class="container">
+        <div class="download-panel">
+          <span class="eyebrow">下载</span>
+          <h2>选择你的平台，开始排查</h2>
+          <p class="download-lead">v0.2.0 已发布：安装包由 GitHub Actions 在三个平台分别构建，统一发布在 GitHub Releases。</p>
+
+          <div class="platform-grid">
+            <article class="platform">
+              <div class="platform-head">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg class="icon" fill="currentColor"><use href="#i-apple"/></svg>
+                </div>
+                <div>
+                  <h3>macOS</h3>
+                  <div class="platform-format">arm64 / amd64 · .dmg</div>
+                </div>
+              </div>
+              <p class="platform-desc">Apple Silicon（arm64）与 Intel（amd64）分别提供独立安装包；打开 .dmg 后将 EsDuo 拖入「应用程序」即可。</p>
+              <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span>前往下载 .dmg</span>
+                <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </a>
+            </article>
+
+            <article class="platform">
+              <div class="platform-head">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg class="icon" fill="currentColor"><use href="#i-windows"/></svg>
+                </div>
+                <div>
+                  <h3>Windows</h3>
+                  <div class="platform-format">amd64 · setup .exe</div>
+                </div>
+              </div>
+              <p class="platform-desc">NSIS 安装程序：运行安装向导完成安装，并在开始菜单创建快捷方式。</p>
+              <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span>前往下载 setup .exe</span>
+                <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </a>
+            </article>
+
+            <article class="platform">
+              <div class="platform-head">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-terminal"/></svg>
+                </div>
+                <div>
+                  <h3>Linux</h3>
+                  <div class="platform-format">amd64 · .deb / .rpm</div>
+                </div>
+              </div>
+              <p class="platform-desc">使用发行版的包管理器安装：.deb 使用 dpkg / apt，.rpm 使用 rpm / dnf。</p>
+              <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span>前往下载 .deb / .rpm</span>
+                <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </a>
+            </article>
+          </div>
+
+          <div class="download-foot">
+            <span>当前版本 v0.2.0</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">全部版本与产物</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="https://github.com/ahxwd/esduo/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">中文说明</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">本次更新日志</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 更新日志 ============ -->
+    <section class="section section-soft" id="changelog">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">更新日志</span>
+          <h2>持续打磨，每个版本都有明确的手感提升</h2>
+          <p>版本号遵循语义化版本。本页仅展示本次发布，历史更新日志请查看之前的 GitHub Releases。</p>
+        </div>
+
+        <article class="release">
+          <div class="release-head">
+            <span class="release-ver">v0.2.0</span>
+            <span class="release-date">2026-12-21</span>
+            <span class="release-tag">最新</span>
+          </div>
+          <ul>
+            <li><strong>侧边栏与连接文件夹</strong>：顶部连接搜索与实时统计，单行连接项（箭头、状态点、连接中 spinner、⋯ 生命周期菜单），可折叠的集群 / 索引 / 查询与请求分组，全部展开 / 收起，右键菜单与拖拽分组的连接文件夹。</li>
+            <li><strong>应用锁与生物识别</strong>：在设置中心设置、修改、清除密码；状态栏一键锁定或空闲自动锁定，立即断开全部连接并清空标签；支持 Touch ID / Windows Hello（仅点击时唤起），密码仅保存加盐 PBKDF2-HMAC-SHA256 哈希。</li>
+            <li><strong>设置中心重构</strong>：左侧分类导航（通用 / 浏览与查询 / 日志 / 关于）与中英文关键字搜索自动跳转，恢复默认 / 取消 / 应用 / 保存设置；支持设置导出 / 导入、反馈打包与应用内更新日志。</li>
+            <li><strong>主题预览与外观</strong>：系统 / 浅色 / 深色三组迷你窗口预览卡片取代下拉框；新增字体族、窗口透明度、默认每页条数；应用图标支持深色 / 浅色 / 单色 / 自定义图片。</li>
+            <li><strong>窗口与系统集成</strong>：macOS 风格无边框标题栏、自绘红黄绿窗口按钮与侧栏收起 / 展开；对话框统一外观并将状态栏固定在窗口底部；菜单栏新增「设置…」（⌘,）。</li>
+            <li><strong>打包与官网</strong>：发布产物仅保留安装包（macOS arm64 / amd64 独立 DMG、Windows 安装程序 exe、Linux deb / rpm）；全新双语官网默认英文并提供中文版；MyGo 升级到 v1.0.0-beta.14，修复锁屏光环居中。</li>
+          </ul>
+          <div class="release-links">
+            <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
+              本次更新日志
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+            <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">
+              全部版本
+              <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">常见问题</span>
+          <h2>你可能想先了解这些</h2>
+        </div>
+
+        <div class="faq">
+          <details open>
+            <summary>EsDuo 会把我的数据上传到云端吗？</summary>
+            <div class="faq-a">
+              <p>不会。EsDuo 没有账号体系、遥测或云同步，所有连接配置、凭据、偏好与请求历史只保存在本机配置目录。应用只访问你填写的 Elasticsearch 节点；只有当你检查更新、打开官网或提交反馈时才会访问 GitHub。</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>支持哪些 Elasticsearch 版本与认证方式？</summary>
+            <div class="faq-a">
+              <p>兼容 Elasticsearch 5 / 6 / 7 / 8 与 OpenSearch；支持多节点地址并自动故障转移，认证方式包括无认证、Basic（用户名 / 密码）与 API Key（encoded 或 id:api_key），可跳过 TLS 证书校验并配置请求超时。</p>
+              <p>连接测试分三步展示：配置校验、节点握手（GET /）与集群健康（_cluster/health），逐项给出耗时与结果。</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>应用锁如何保护我的集群访问？</summary>
+            <div class="faq-a">
+              <p>应用锁密码仅以加盐 PBKDF2-HMAC-SHA256（100,000 次迭代）哈希保存在 0600 权限的 credentials.json。锁定后立即断开全部连接并清空标签页，只显示锁屏，解锁需要输入密码或通过生物识别。</p>
+              <p>可设置在无鼠标 / 键盘操作一段时间后自动锁定；macOS 使用 Touch ID，Windows 使用 Windows Hello，仅在您主动点击解锁按钮时才会唤起系统验证。</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>主题、字体和设置可以备份迁移吗？</summary>
+            <div class="faq-a">
+              <p>可以。设置中心的「导出设置」会把偏好保存为 esduo-settings JSON 文件（不包含密码、API Key、应用锁哈希与更新 Token）；在新设备上「导入设置」后会立即应用。主题提供系统 / 浅色 / 深色分组预览卡片，包含跟系统、内置浅色 / 深色与多套扁平配色，支持中英文切换。</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>目前有哪些已知限制？</summary>
+            <div class="faq-a">
+              <p>EsDuo 聚焦单机桌面排查体验：不支持 mTLS、SSH 隧道或 OAuth；写操作（删除索引、关闭索引、修改别名、Force Merge 等）会真实作用到集群，请谨慎执行。</p>
+              <p>结构化查询支持 must / must_not / should、range / exists / missing / match_all 等常用操作符，复杂聚合查询可使用「任意请求」控制台。</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>各平台的验证程度如何？</summary>
+            <div class="faq-a">
+              <p>macOS 已完成 .app 启动与界面截图验证；Windows 与 Linux 安装包由各自的 GitHub Actions runner 原生构建并打包，尚未在真实桌面实机运行验证。欢迎在 Issue 中反馈运行情况。</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>项目是否开源？如何参与贡献？</summary>
+            <div class="faq-a">
+              <p>EsDuo 以 Apache License 2.0 开源，源码托管在 <a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">github.com/ahxwd/esduo</a>。欢迎提交问题复现、文档修正、翻译补充与代码改进；提交前请运行 <code>gofmt</code>、<code>go vet ./...</code>、<code>go tool mygo vet .</code> 与 <code>go test ./...</code>。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ 页脚 ============ -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#top" aria-label="EsDuo 首页">
+            <img class="brand-mark" src="/assets/img/mark-64.png" width="28" height="28" alt="">
+            <span class="brand-name">Es<span>Duo</span></span>
+          </a>
+          <p>基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端。原生 GPU 渲染、零 WebView、纯 Go 无 cgo，让 Elasticsearch 排查回到一个窗口里。</p>
+          <div class="footer-badges">
+            <span>v0.2.0</span>
+            <span>Go 1.27.3</span>
+            <span>Apache-2.0</span>
+            <span>macOS · Windows · Linux</span>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>产品</h4>
+          <a href="#features">核心特性</a>
+          <a href="#gallery">界面预览</a>
+          <a href="#security">隐私与安全</a>
+          <a href="#download">下载安装</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>资源</h4>
+          <a href="/" hreflang="en">English</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">中文说明</a>
+          <a href="#changelog">更新日志</a>
+          <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+          <a href="https://github.com/ahxwd/esduo/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>项目</h4>
+          <a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">源码仓库</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0 许可证</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 EsDuo · 基于 Go 与 MyGo Native UI 构建</span>
+        <span>纯静态站点 · 无追踪脚本 · 托管于 Cloudflare Pages</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============ 灯箱 ============ -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="截图预览" hidden>
+    <button class="lb-btn lb-close" type="button" data-lb="close" aria-label="关闭预览">
+      <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+    <button class="lb-btn lb-prev" type="button" data-lb="prev" aria-label="上一张截图">
+      <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+    </button>
+    <button class="lb-btn lb-next" type="button" data-lb="next" aria-label="下一张截图">
+      <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    </button>
+    <figure class="lb-figure">
+      <img id="lb-img" alt="">
+      <figcaption class="lb-cap">
+        <strong id="lb-title"></strong>
+        <span id="lb-desc"></span>
+        <span class="lb-count" id="lb-count"></span>
+      </figcaption>
+    </figure>
+  </div>
+</body>
+</html>

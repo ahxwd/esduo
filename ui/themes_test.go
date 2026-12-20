@@ -186,9 +186,8 @@ func TestSettingsSelectCustomTheme(t *testing.T) {
 		t.Errorf("default sidebar pixel = %v, want #f4f4f5", got)
 	}
 
-	clickText(t, tt, "设置")
-	if err := tt.Click("主题"); err != nil {
-		t.Fatalf("open theme select: %v (texts=%q)", err, tt.Texts())
+	if err := tt.Click("打开设置"); err != nil {
+		t.Fatalf("open settings: %v (texts=%q)", err, tt.Texts())
 	}
 	tt.Frame()
 	for _, label := range []string{"One Dark Pro Flat", "One Dark Pro Night Flat", "One Light Flat", "GitHub Light", "GitHub Light Flat"} {
@@ -196,10 +195,9 @@ func TestSettingsSelectCustomTheme(t *testing.T) {
 			t.Fatalf("theme option %q missing; texts=%q", label, tt.Texts())
 		}
 	}
-	if err := tt.Click("One Dark Pro Flat"); err != nil {
+	if err := tt.Click("主题：One Dark Pro Flat"); err != nil {
 		t.Fatalf("choose One Dark Pro Flat: %v (texts=%q)", err, tt.Texts())
 	}
-	tt.Frame()
 	if err := tt.Click("保存设置"); err != nil {
 		t.Fatalf("save settings: %v (texts=%q)", err, tt.Texts())
 	}
@@ -227,15 +225,13 @@ func TestSettingsSelectCustomTheme(t *testing.T) {
 		{"GitHub Light Flat", themeGitHubLightFlat, color.RGBA{0xff, 0xff, 0xff, 0xff}},
 		{"One Light Flat", themeOneLightFlat, color.RGBA{0xf2, 0xf2, 0xf3, 0xff}},
 	} {
-		clickText(t, tt, "设置")
-		if err := tt.Click("主题"); err != nil {
-			t.Fatalf("open theme select: %v (texts=%q)", err, tt.Texts())
+		if err := tt.Click("打开设置"); err != nil {
+			t.Fatalf("open settings: %v (texts=%q)", err, tt.Texts())
 		}
 		tt.Frame()
-		if err := tt.Click(step.label); err != nil {
+		if err := tt.Click("主题：" + step.label); err != nil {
 			t.Fatalf("choose %s: %v (texts=%q)", step.label, err, tt.Texts())
 		}
-		tt.Frame()
 		if err := tt.Click("保存设置"); err != nil {
 			t.Fatalf("save settings: %v (texts=%q)", err, tt.Texts())
 		}
@@ -257,6 +253,49 @@ func TestRootRestoresCustomTheme(t *testing.T) {
 	// GitHub Light paints the sidebar with its #f6f8fa Surface token.
 	if got := sidebarPixel(tt); got != (color.RGBA{0xf6, 0xf8, 0xfa, 0xff}) {
 		t.Errorf("restored GitHub Light sidebar pixel = %v, want #f6f8fa", got)
+	}
+	checkTesterClean(t, tt)
+}
+
+// TestThemePreviewGroupsLightAndDark verifies the settings picker separates
+// follow-system, light and dark themes into titled sections in that order.
+func TestThemePreviewGroupsLightAndDark(t *testing.T) {
+	st := newTestState(t)
+	tt := ui.NewTester(func() { Root(st) }, 1380, 920)
+	t.Cleanup(func() {
+		i18n.Set(i18n.LanguageChinese)
+		tt.Close()
+	})
+	if err := tt.Click("打开设置"); err != nil {
+		t.Fatalf("open settings: %v (texts=%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	rect := func(label string) ui.Rect {
+		t.Helper()
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("missing %q; texts=%q", label, tt.Texts())
+		}
+		return r
+	}
+	systemHead := rect("系统主题")
+	lightHead := rect("浅色主题")
+	darkHead := rect("深色主题")
+	if !(systemHead.Y < lightHead.Y && lightHead.Y < darkHead.Y) {
+		t.Errorf("section order wrong: system=%.0f light=%.0f dark=%.0f", systemHead.Y, lightHead.Y, darkHead.Y)
+	}
+	if r := rect("主题：跟随系统"); !(r.Y >= systemHead.Y && r.Y < lightHead.Y) {
+		t.Errorf("follow-system card y=%.0f should sit in the system section", r.Y)
+	}
+	for _, label := range []string{"浅色", "One Light Flat", "GitHub Light", "GitHub Light Flat"} {
+		if r := rect("主题：" + label); !(r.Y > lightHead.Y && r.Y < darkHead.Y) {
+			t.Errorf("light card %q y=%.0f should sit between light and dark headings", label, r.Y)
+		}
+	}
+	for _, label := range []string{"深色", "One Dark Pro Flat", "One Dark Pro Night Flat"} {
+		if r := rect("主题：" + label); !(r.Y > darkHead.Y) {
+			t.Errorf("dark card %q y=%.0f should sit below the dark heading", label, r.Y)
+		}
 	}
 	checkTesterClean(t, tt)
 }

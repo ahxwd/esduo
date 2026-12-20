@@ -38,6 +38,8 @@ type Profile struct {
 	APIKey             string `json:"api_key,omitempty"`
 	InsecureSkipVerify bool   `json:"insecure_skip_verify,omitempty"`
 	TimeoutMs          int    `json:"timeout_ms,omitempty"`
+	// Folder is the user-created sidebar folder this connection belongs to.
+	Folder string `json:"folder,omitempty"`
 }
 
 // NewID returns a random 16-character hex identifier.
@@ -105,6 +107,7 @@ func (p *Profile) Normalize() {
 	p.Username = strings.TrimSpace(p.Username)
 	p.APIKey = strings.TrimSpace(p.APIKey)
 	p.AuthMode = p.EffectiveAuthMode()
+	p.Folder = strings.TrimSpace(p.Folder)
 	if p.TimeoutMs <= 0 {
 		p.TimeoutMs = int(DefaultTimeout / time.Millisecond)
 	}
