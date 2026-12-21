@@ -51,7 +51,7 @@
         "name": "EsDuo",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS, Windows, Linux",
-        "softwareVersion": "0.2.0",
+        "softwareVersion": "0.2.1",
         "datePublished": "2026-12-21",
         "description": "Native cross-platform Elasticsearch desktop client built with Go and MyGo Native UI: GPU-rendered, zero WebView, pure Go without cgo.",
         "url": "https://esduo.pages.dev/",
@@ -150,9 +150,9 @@
         <div class="hero-copy">
           <a class="pill" href="#changelog">
             <span class="pill-dot" aria-hidden="true"></span>
-            <span class="pill-strong">v0.2.0 released</span>
+            <span class="pill-strong">v0.2.1 released</span>
             <span class="pill-sep" aria-hidden="true">·</span>
-            <span class="pill-extra">Biometric app lock · Rebuilt settings center</span>
+            <span class="pill-extra">Environment tags · Read-only mode · Result search &amp; highlighting</span>
             <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
 
@@ -208,8 +208,8 @@
             <div class="card-icon" aria-hidden="true">
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg>
             </div>
-            <h3>Multi-connection sidebar with search and folders</h3>
-            <p>KafkaDuo-style sidebar: connection search and live stats at the top, collapsible Cluster / Indices / Query groups, right-click lifecycle menu, double-click to connect, expand / collapse all, and connection folders created by dragging or from the empty-area context menu. Multiple node addresses fail over automatically and remember the preferred node.</p>
+            <h3>Multi-connection sidebar, folders and safety guardrails</h3>
+            <p>KafkaDuo-style sidebar: connection search and live stats at the top, collapsible Cluster / Indices / Query groups, right-click lifecycle menu, double-click to connect, expand / collapse all, and connection folders created by dragging or from the empty-area context menu. Multiple node addresses fail over automatically and remember the preferred node. Each connection can carry an environment tag (Dev / Test / Staging / Prod) with a coloured guard strip at the top of the workspace, and read-only connections block every write operation before a request is sent.</p>
           </article>
 
           <article class="feature-card">
@@ -217,7 +217,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg>
             </div>
             <h3>Cluster overview and shard diagnostics</h3>
-            <p>Health statistic cards, node heap / CPU / load / disk, alias list, unready shards and a full shard table at a glance; shard details integrate <code>_cluster/allocation/explain</code> for live diagnostics, and node details show attributes and stats.</p>
+            <p>Health statistic cards, node heap / CPU / load / disk, alias list, unready shards and a full shard table at a glance; shard details integrate <code>_cluster/allocation/explain</code> for live diagnostics, and node details show attributes and stats. Tables show the connection's configured address, keeping cluster-internal host / IP values inside diagnostics dialogs.</p>
           </article>
 
           <article class="feature-card">
@@ -233,7 +233,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-message"/></svg>
             </div>
             <h3>Document browser and structured queries</h3>
-            <p>Document browsing over <code>query_string</code>, sorting and paging, virtualized hit table, highlighted search in <code>_source</code> details and JSON / CSV export; structured queries provide a bool condition builder, type-aware operators and a live DSL preview.</p>
+            <p>Document browsing over <code>query_string</code>, sorting and paging, virtualized hit table, highlighted search in <code>_source</code> details and JSON / CSV export; structured queries provide a bool condition builder, type-aware operators and a live DSL preview. Both structured query and Any Request include an in-result search box that highlights matches in tables, <code>_source</code> views, JSON and response bodies.</p>
           </article>
 
           <article class="feature-card">
@@ -251,6 +251,9 @@
           <li>Connection folders and drag grouping</li>
           <li>Expand / collapse all</li>
           <li>Deduplicated request history</li>
+          <li>Environment tags &amp; read-only guard</li>
+          <li>In-result search &amp; highlight</li>
+          <li>Configured-address display</li>
           <li>Theme preview cards</li>
           <li>Custom app icon</li>
           <li>Font family and window opacity</li>
@@ -268,7 +271,7 @@
         <div class="section-head">
           <span class="eyebrow">Interface</span>
           <h2>Restrained, compact, just the right density</h2>
-          <p>Screenshots from v0.2.0 connected to a sample Elasticsearch cluster (English UI, macOS light theme). Click any screenshot to enlarge.</p>
+          <p>Screenshots from v0.2.1 connected to a sample Elasticsearch cluster (English UI, macOS light theme). Click any screenshot to enlarge.</p>
         </div>
 
         <div class="gallery">
@@ -459,7 +462,7 @@
         <div class="download-panel">
           <span class="eyebrow">Download</span>
           <h2>Pick your platform and start troubleshooting</h2>
-          <p class="download-lead">v0.2.0 is out: installers are built on GitHub Actions for all three platforms and published together on GitHub Releases.</p>
+          <p class="download-lead">v0.2.1 is out: installers are built on GitHub Actions for all three platforms and published together on GitHub Releases.</p>
 
           <div class="platform-grid">
             <article class="platform">
@@ -515,7 +518,7 @@
           </div>
 
           <div class="download-foot">
-            <span>Current version v0.2.0</span>
+            <span>Current version v0.2.1</span>
             <span class="sep" aria-hidden="true">·</span>
             <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">All releases and assets</a>
             <span class="sep" aria-hidden="true">·</span>
@@ -538,17 +541,16 @@
 
         <article class="release">
           <div class="release-head">
-            <span class="release-ver">v0.2.0</span>
+            <span class="release-ver">v0.2.1</span>
             <span class="release-date">2026-12-21</span>
             <span class="release-tag">Latest</span>
           </div>
           <ul>
-            <li><strong>Sidebar and connection folders</strong>: connection search and live stats at the top, single-line rows with chevrons, status dots, spinner and a lifecycle menu, collapsible Cluster / Indices / Query &amp; Requests sections, expand / collapse all, right-click menus and drag-and-drop connection folders.</li>
-            <li><strong>App lock and biometrics</strong>: set, change or clear a password in Settings; lock from the status bar or on idle to disconnect every connection and clear tabs; unlock with password or Touch ID / Windows Hello (invoked only on click); only a salted PBKDF2-HMAC-SHA256 hash is stored.</li>
-            <li><strong>Settings center rebuilt</strong>: categorized navigation (General / Browsing &amp; Query / Logs / About) with keyword search that jumps to the first match, plus Reset Defaults / Cancel / Apply / Save Settings, settings export / import, feedback bundle and an in-app changelog.</li>
-            <li><strong>Theme previews and appearance</strong>: System / Light / Dark groups of miniature-window preview cards replace the dropdown; adds font family, window opacity and default page size; app icons support Dark / Light / Mono and custom images.</li>
-            <li><strong>Window and system integration</strong>: macOS-style borderless title bar with custom traffic-light buttons and sidebar collapse / expand; dialogs share the chrome with the status bar pinned to the bottom; menu bar gains Settings… (Cmd+,).</li>
-            <li><strong>Packaging and website</strong>: releases now ship only installers (separate macOS arm64 / amd64 DMGs, Windows setup exe, Linux deb / rpm); a new bilingual website is English by default with a Chinese version; MyGo upgraded to v1.0.0-beta.14 and the lock screen ring is centered.</li>
+            <li><strong>Connection safety guardrails</strong>: tag connections as Dev / Test / Staging / Prod with an optional warning-colour override — the badge shows in the sidebar and top bar, and a coloured guard strip marks the top of the workspace. Read-only connections show a "Read-only" pill and block index creation / deletion, open / close, Refresh, Flush, Force Merge, alias changes and PUT / DELETE / PATCH in Any Request before any network call.</li>
+            <li><strong>Configured address display</strong>: cluster info, node and shard tables and detail dialogs show the connection's configured address instead of pod-internal host / IP / transport addresses; cluster-internal values remain in detail dialogs under explicit "cluster-internal" labels, so K8s / NAT deployments never surface unreachable addresses in the main views.</li>
+            <li><strong>In-result search and keyword highlighting</strong>: structured query filters rows across index, _id and _source ("n / total hits") and Any Request counts occurrences in the response body; matches are highlighted at glyph level in table cells, _source cards, JSON and response bodies, with safety caps of 512 KiB text and 4,000 matches per block.</li>
+            <li><strong>Query and console behaviour</strong>: structured query no longer auto-runs on entry — field mappings load, and the query fires only when Search is clicked; the Any Request header always shows the target cluster address before a request is sent.</li>
+            <li><strong>Scale and isolation hardening</strong>: a boundary suite proves multi-cluster isolation (same index name across clusters never leaks tabs, runtimes, consoles or connection states) and large-scale folder / connection handling; BulkUpsertProfiles persists a batch import in a single write.</li>
           </ul>
           <div class="release-links">
             <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
@@ -640,7 +642,7 @@
           </a>
           <p>A cross-platform Elasticsearch desktop client built with Go and MyGo Native UI. Native GPU rendering, zero WebView, pure Go without cgo — Elasticsearch troubleshooting back in one window.</p>
           <div class="footer-badges">
-            <span>v0.2.0</span>
+            <span>v0.2.1</span>
             <span>Go 1.27.3</span>
             <span>Apache-2.0</span>
             <span>macOS · Windows · Linux</span>

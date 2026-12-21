@@ -598,6 +598,9 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 				})
 				statusDot(func() string { return st.ConnStateOf(p.ID).Status })
 				ui.Text(p.Name).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true))
+				envColorDot(p)
+				envBadge(p)
+				ui.Show(func() bool { return p.ReadOnly }, func() { readOnlyBadge() })
 			})
 			ui.Show(func() bool { return st.ConnStateOf(p.ID).Status == state.StatusConnecting }, func() {
 				ui.Spinner().Style(s.Width(12), s.Height(12))

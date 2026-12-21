@@ -84,6 +84,15 @@ func (s *AppState) SendConsole(c *ui.Context, profileID string) {
 	if method == "" {
 		method = "GET"
 	}
+	// Read-only profiles keep Any Request usable for reads (GET / HEAD and
+	// the POST-based search / analyze APIs) while write methods are blocked.
+	switch method {
+	case "PUT", "DELETE", "PATCH":
+		if err := p.GuardWrite(es.WriteConsoleReq); err != nil {
+			d.Err.Set(es.FriendlyError(err))
+			return
+		}
+	}
 	path := strings.TrimSpace(d.Path.Peek())
 	if path == "" {
 		d.Err.Set(tr("请求路径不能为空，例如 _cluster/health"))

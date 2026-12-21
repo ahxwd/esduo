@@ -15,7 +15,7 @@ import (
 
 // DefaultAppVersion is used when the runtime version is unavailable, such as
 // in development builds and headless tests. It should match mygo.json.
-const DefaultAppVersion = "0.2.0"
+const DefaultAppVersion = "0.2.1"
 
 // UpdateState is the reactive state of the settings dialog's update section.
 type UpdateState struct {

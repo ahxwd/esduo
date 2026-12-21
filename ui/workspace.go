@@ -284,6 +284,23 @@ func tabDisplayTitle(t state.WorkspaceTab) string {
 // and the active tab content. The bottom status bar is pinned at the root.
 func Workspace(st *state.AppState) {
 	ui.Column().Style(mainBox).Children(func() {
+		// Environment guard border: a thick colored strip at the very top of
+		// the workspace so production (red by default) is unmistakable at a
+		// glance even when several windows are open side by side.
+		ui.Dynamic(func() {
+			p, ok := st.ActiveProfile()
+			if !ok {
+				return
+			}
+			hex := p.EffectiveEnvColorHex()
+			if hex == "" {
+				return
+			}
+			ui.Box().Style(
+				s.Width(s.Fill), s.Height(4), s.MinHeight(4), s.NoShrink(true),
+				s.Background(s.Hex(hex)),
+			)
+		})
 		ui.Dynamic(func() {
 			p, ok := st.ActiveProfile()
 			if !ok {
@@ -297,6 +314,8 @@ func Workspace(st *state.AppState) {
 			rt := st.Runtime(p.ID)
 			ui.Row().Style(topBar).Children(func() {
 				ui.Text(p.Name).Style(s.FontSize(14), s.FontWeight(s.Bold), s.SingleLine(true))
+				envBadge(p)
+				ui.Show(func() bool { return p.ReadOnly }, func() { readOnlyBadge() })
 				statusDot(func() string { return cs.Status })
 				ui.Text(func() string {
 					switch cs.Status {

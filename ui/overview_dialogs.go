@@ -317,6 +317,20 @@ func formatUptime(ms int64) string {
 	}
 }
 
+// connAddrFor returns the configured address of the active connection; the
+// detail dialogs show it alongside the cluster-reported internal addresses.
+func connAddrFor(st *state.AppState) string {
+	if id := st.ActiveProfileID.Peek(); id != "" {
+		if p, ok := st.Profile(id); ok {
+			return p.DisplayURLs()
+		}
+	}
+	if p, ok := st.ActiveProfilePeek(); ok {
+		return p.DisplayURLs()
+	}
+	return ""
+}
+
 // nodeDetailDialog shows every collected parameter of one node.
 func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 	appDialogFor(target, st, func(n *es.NodeInfo, panel ui.Element) {
@@ -335,14 +349,15 @@ func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 				ui.Column().Style(cardCol).Children(func() {
 					ui.Text(tr("节点参数")).Style(s.FontSize(13), s.FontWeight(s.Bold))
 					kvList([][2]string{
+						{tr("连接地址"), connAddrFor(st)},
 						{tr("节点名称"), dash(n.Name)},
 						{tr("节点 ID"), dash(n.ID)},
 						{tr("主节点"), yesNo(n.Master)},
 						{tr("版本"), dash(n.Version)},
 						{tr("角色"), n.RoleSummary()},
-						{tr("主机"), dash(n.Host)},
-						{tr("IP"), dash(n.IP)},
-						{tr("传输地址"), dash(n.TransportAddress)},
+						{tr("上报主机（集群内网）"), dash(n.Host)},
+						{tr("上报 IP（集群内网）"), dash(n.IP)},
+						{tr("传输地址（集群内网）"), dash(n.TransportAddress)},
 						{tr("堆内存使用"), heapUsageText(n)},
 						{tr("内存使用"), memUsageText(n)},
 						{tr("CPU 使用率"), cpuText(n)},
@@ -350,6 +365,7 @@ func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 						{tr("磁盘使用"), diskText(n)},
 						{tr("运行时长"), formatUptime(n.UptimeMs)},
 					})
+					ui.Text(tr("客户端始终通过连接地址访问集群；上报主机 / IP / 传输地址是节点在集群内部网络中的地址（K8s 场景下为 pod 内网），外部不可直连，仅用于诊断。")).Style(tiny, muted)
 				})
 				ui.Column().Style(cardCol).Children(func() {
 					ui.Text(tr("节点属性（attributes）")).Style(s.FontSize(13), s.FontWeight(s.Bold))
@@ -422,6 +438,7 @@ func shardDetailDialog(st *state.AppState, target *ui.Signal[*shardTarget],
 					node = "<" + tr("未分配") + ">"
 				}
 				rows := [][2]string{
+					{tr("连接地址"), connAddrFor(st)},
 					{tr("索引"), sh.Index},
 					{tr("分片"), itoa(sh.Shard)},
 					{tr("类型"), primaryReplicaLabel(sh.Primary)},
@@ -429,7 +446,7 @@ func shardDetailDialog(st *state.AppState, target *ui.Signal[*shardTarget],
 					{tr("文档数"), formatExact(sh.Docs)},
 					{tr("存储"), formatBytes(sh.StoreBytes)},
 					{tr("节点"), node},
-					{tr("节点 IP"), dash(sh.IP)},
+					{tr("上报 IP（集群内网）"), dash(sh.IP)},
 					{tr("节点 ID"), dash(sh.NodeID)},
 					{tr("同步 ID"), dash(sh.SyncID)},
 				}
@@ -618,9 +635,6 @@ func nodeAllocationDecision(nd es.NodeAllocationDecision) {
 			pill(nodeDecisionLabel(nd.NodeDecision), nodeDecisionTone(nd.NodeDecision))
 			if nd.HasWeight {
 				ui.Text(fmt.Sprintf("weight %.2f", nd.Weight)).Style(tiny, muted)
-			}
-			if nd.TransportAddress != "" {
-				ui.Text(nd.TransportAddress).Style(tiny, muted, s.NoWrap(true))
 			}
 		})
 		if nd.Explanation != "" {

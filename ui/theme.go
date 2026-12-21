@@ -239,6 +239,79 @@ func pill(text string, tone string) {
 	ui.Text(text).Style(base)
 }
 
+// envLabel returns the short display label of a connection environment.
+func envLabel(env string) string {
+	switch es.NormalizeEnv(env) {
+	case es.EnvProd:
+		return tr("生产")
+	case es.EnvStaging:
+		return tr("预发")
+	case es.EnvTest:
+		return tr("测试")
+	default:
+		return tr("开发")
+	}
+}
+
+// envTone maps an environment to the restrained badge tone.
+func envTone(env string) string {
+	switch es.NormalizeEnv(env) {
+	case es.EnvProd:
+		return "danger"
+	case es.EnvStaging:
+		return "warning"
+	case es.EnvTest:
+		return "accent"
+	default:
+		return ""
+	}
+}
+
+// envBadge renders the environment tag pill of a connection.
+func envBadge(p es.Profile) {
+	pill(envLabel(p.Env), envTone(p.Env))
+}
+
+// envColorLabel returns the localized label of a top-border warning color.
+func envColorLabel(v string) string {
+	switch es.NormalizeEnvColor(v) {
+	case "red":
+		return tr("红色警戒")
+	case "orange":
+		return tr("橙色警戒")
+	case "yellow":
+		return tr("黄色提醒")
+	case "green":
+		return tr("绿色安全")
+	case "blue":
+		return tr("蓝色标识")
+	case "purple":
+		return tr("紫色标识")
+	case "gray":
+		return tr("灰色标识")
+	default:
+		return tr("跟随环境默认")
+	}
+}
+
+// envColorDot renders a small swatch of the connection's effective top-border
+// color (or nothing when no color applies).
+func envColorDot(p es.Profile) {
+	hex := p.EffectiveEnvColorHex()
+	if hex == "" {
+		return
+	}
+	ui.Box().Style(
+		s.Width(8), s.Height(8), s.NoShrink(true), s.Radius(4),
+		s.Background(s.Hex(hex)),
+	)
+}
+
+// readOnlyBadge renders the read-only lock pill.
+func readOnlyBadge() {
+	pill(tr("只读"), "warning")
+}
+
 // healthTone maps an Elasticsearch cluster health color to a pill tone.
 func healthTone(status string) string {
 	switch strings.ToLower(strings.TrimSpace(status)) {

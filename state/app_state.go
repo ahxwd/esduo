@@ -449,6 +449,49 @@ func (s *AppState) UpsertProfile(c *ui.Context, p es.Profile) bool {
 	return true
 }
 
+// BulkUpsertProfiles imports a batch of connections in one pass, persisting
+// connections.json once instead of rewriting the whole file per profile.
+// UpsertProfile is write-through and costs O(list size) bytes per call, so a
+// bulk import looped through it would choke on disk I/O long before memory
+// became a problem; this is the O(N)-write path future import features use.
+// Invalid entries are skipped, existing IDs are updated in place (busy
+// connections are skipped), and duplicates within the batch collapse to the
+// last one. It reports how many entries were stored and skipped.
+func (s *AppState) BulkUpsertProfiles(c *ui.Context, batch []es.Profile) (stored, skipped int) {
+	profiles := append([]es.Profile(nil), s.Profiles.Peek()...)
+	byID := make(map[string]int, len(profiles))
+	for i := range profiles {
+		byID[profiles[i].ID] = i
+	}
+	for _, p := range batch {
+		p.Normalize()
+		if len(p.Validate()) > 0 {
+			skipped++
+			continue
+		}
+		if idx, ok := byID[p.ID]; ok {
+			if s.ProfileBusy(p.ID) {
+				skipped++
+				continue
+			}
+			profiles[idx] = p
+		} else {
+			byID[p.ID] = len(profiles)
+			profiles = append(profiles, p)
+		}
+		stored++
+	}
+	if stored == 0 {
+		return stored, skipped
+	}
+	s.Profiles.Set(profiles)
+	s.SaveProfiles(c)
+	if s.ActiveProfileID.Peek() == "" && len(profiles) > 0 {
+		s.SetActiveProfile(c, profiles[0].ID)
+	}
+	return stored, skipped
+}
+
 // DuplicateProfile copies a profile under a new ID and name.
 func (s *AppState) DuplicateProfile(c *ui.Context, id string) {
 	p, ok := s.Profile(id)
@@ -648,8 +691,9 @@ func (s *AppState) OpenQueryTab(c *ui.Context) {
 	qd := newQueryData(p.ID, tab.ID, index, s.Prefs.Peek().EffectiveDefaultSize())
 	s.queryData[tab.ID] = qd
 	s.addTab(c, tab)
+	// Entering the page must not fire a request automatically; field mappings
+	// load lazily and the search runs when the user clicks 搜索.
 	s.LoadQueryFields(c, tab.ID)
-	s.RunQuery(c, tab.ID)
 }
 
 // OpenConsoleTab opens or focuses the Any Request console tab.
@@ -1028,6 +1072,10 @@ func (s *AppState) CreateIndex(c *ui.Context, profileID, name string, shards, re
 	if !ok {
 		return
 	}
+	if err := p.GuardWrite(es.WriteCreateIndex); err != nil {
+		s.actionFailed(c, tr("创建索引失败"), err)
+		return
+	}
 	RunErrAsync(c, 30*time.Second, func(ctx context.Context) error {
 		client, err := es.NewClient(p)
 		if err != nil {
@@ -1047,6 +1095,10 @@ func (s *AppState) CreateIndex(c *ui.Context, profileID, name string, shards, re
 func (s *AppState) DeleteIndex(c *ui.Context, profileID, name string) {
 	p, ok := s.connectedProfile(profileID)
 	if !ok {
+		return
+	}
+	if err := p.GuardWrite(es.WriteDeleteIndex); err != nil {
+		s.actionFailed(c, tr("删除索引失败"), err)
 		return
 	}
 	RunErrAsync(c, 30*time.Second, func(ctx context.Context) error {
@@ -1086,22 +1138,31 @@ func (s *AppState) RunIndexAction(c *ui.Context, profileID, name, action string)
 	}
 	var (
 		label string
+		op    es.WriteOp
 		fn    func(context.Context, *es.Client, string) error
 	)
 	switch action {
 	case "refresh":
 		label = tr("刷新索引")
+		op = es.WriteRefreshIndex
 		fn = es.RefreshIndex
 	case "flush":
 		label = tr("Flush 索引")
+		op = es.WriteFlushIndex
 		fn = es.FlushIndex
 	case "open":
 		label = tr("打开索引")
+		op = es.WriteOpenIndex
 		fn = es.OpenIndex
 	case "close":
 		label = tr("关闭索引")
+		op = es.WriteCloseIndex
 		fn = es.CloseIndex
 	default:
+		return
+	}
+	if err := p.GuardWrite(op); err != nil {
+		s.actionFailed(c, label+tr("失败"), err)
 		return
 	}
 	RunErrAsync(c, 30*time.Second, func(ctx context.Context) error {
@@ -1125,6 +1186,10 @@ func (s *AppState) ForceMergeIndex(c *ui.Context, profileID, name string, opt es
 	if !ok {
 		return
 	}
+	if err := p.GuardWrite(es.WriteForceMerge); err != nil {
+		s.actionFailed(c, tr("Force Merge 失败"), err)
+		return
+	}
 	RunErrAsync(c, 2*time.Minute, func(ctx context.Context) error {
 		client, err := es.NewClient(p)
 		if err != nil {
@@ -1146,6 +1211,10 @@ func (s *AppState) AddAlias(c *ui.Context, profileID, index, alias string) {
 	if !ok {
 		return
 	}
+	if err := p.GuardWrite(es.WriteAddAlias); err != nil {
+		s.actionFailed(c, tr("创建别名失败"), err)
+		return
+	}
 	RunErrAsync(c, 30*time.Second, func(ctx context.Context) error {
 		client, err := es.NewClient(p)
 		if err != nil {
@@ -1165,6 +1234,10 @@ func (s *AppState) AddAlias(c *ui.Context, profileID, index, alias string) {
 func (s *AppState) RemoveAlias(c *ui.Context, profileID, index, alias string) {
 	p, ok := s.connectedProfile(profileID)
 	if !ok {
+		return
+	}
+	if err := p.GuardWrite(es.WriteRemoveAlias); err != nil {
+		s.actionFailed(c, tr("删除别名失败"), err)
 		return
 	}
 	RunErrAsync(c, 30*time.Second, func(ctx context.Context) error {

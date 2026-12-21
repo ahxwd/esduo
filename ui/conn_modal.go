@@ -59,6 +59,9 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 		apiKey := ui.NewSignal(orig.APIKey)
 		tlsSkip := ui.NewSignal(orig.InsecureSkipVerify)
 		timeoutStr := ui.NewSignal(strconv.Itoa(int(orig.EffectiveTimeout().Milliseconds())))
+		env := ui.NewSignal(orig.EffectiveEnv())
+		envColor := ui.NewSignal(es.NormalizeEnvColor(orig.EnvColor))
+		readOnly := ui.NewSignal(orig.ReadOnly)
 
 		testing := ui.NewSignal(false)
 		testRan := ui.NewSignal(false)
@@ -79,6 +82,9 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 				InsecureSkipVerify: tlsSkip.Get(),
 				TimeoutMs:          atoiDefault(timeoutStr.Get(), int(es.DefaultTimeout/time.Millisecond)),
 				Folder:             orig.Folder,
+				Env:                env.Get(),
+				EnvColor:           envColor.Get(),
+				ReadOnly:           readOnly.Get(),
 			}
 			rawNameEmpty := p.Name == ""
 			p.Normalize()
@@ -218,6 +224,26 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 						}
 					})
 					ui.Switch(tlsSkip, tr("跳过 TLS 证书校验（仅用于自签名 / 测试环境）"))
+				})
+
+				// Environment & safety.
+				ui.Column().Style(cardCol).Children(func() {
+					ui.Text(tr("环境与安全")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+					ui.Row().Style(s.Gap(space3)).Children(func() {
+						ui.Column().Style(s.Gap(space1)).Children(func() {
+							ui.Text(tr("环境标识")).Style(fieldLabelStyle)
+							ui.SelectNamed(env, es.EnvOptions(), envLabel).Label(tr("环境标识")).Style(s.Width(160))
+						})
+						ui.Column().Style(s.Gap(space1)).Children(func() {
+							ui.Text(tr("顶部警戒边框颜色")).Style(fieldLabelStyle)
+							ui.SelectNamed(envColor, es.EnvColorOptions(), envColorLabel).Label(tr("顶部警戒边框颜色")).Style(s.Width(200))
+						})
+					})
+					ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
+						ui.Switch(readOnly, tr("只读模式（拦截所有写操作）"))
+						ui.Show(readOnly, func() { pill(tr("只读"), "warning") })
+					})
+					ui.Text(tr("环境标识用于展示与风险提示；顶部警戒边框会以醒目的颜色条显示在工作区顶部（默认生产红色、预发橙色、测试绿色）。只读模式会在界面与状态层同时拦截索引写入、删除、Force Merge、别名变更与任意请求中的写方法（PUT / DELETE）。")).Style(hintStyle, s.LineHeight(1.5))
 				})
 
 				// Test connection.

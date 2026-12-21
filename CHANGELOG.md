@@ -3,64 +3,48 @@
 Release notes for the current version come first in English, followed by the Chinese version. This file only contains the latest release; older release notes live on previous GitHub Releases: https://github.com/ahxwd/esduo/releases
 本文件仅保留本次发布的更新日志，英文在前、中文在后；历史版本说明请查看之前的 GitHub Releases：https://github.com/ahxwd/esduo/releases
 
-## v0.2.0 (2026-12-21)
+## v0.2.1 (2026-12-21)
 
 ### English
 
-#### Sidebar and connection folders
-- **KafkaDuo-style sidebar**: a top connection search box with live stats (`2 connections · 1 online` / `Matching 1 / 2 connections`), single-line connection rows (chevron, status dot, name, connecting spinner and `⋯` lifecycle menu), collapsible Cluster / Indices / Query & Requests sections, expand / collapse all, and a right-click connection menu with connect / reconnect / disconnect, edit, duplicate, copy name / address, move to folder and delete. Double-clicking a disconnected connection connects it directly.
-- **Connection folders**: create, rename and delete sidebar folders; drag connections onto a folder to group them by environment, team or project and drag them back to the top level; right-click the empty sidebar area to create a connection or folder; searching keeps folders with matches expanded.
+#### Connection address display
+- **Configured address everywhere**: the cluster info card, node table, shard tables, node detail and shard detail dialogs now show the connection's configured address instead of the pod-internal host / IP / transport address reported by `_nodes` and `_cat/shards`. Hover tooltips no longer reveal cluster-internal addresses either; the reported internal host / IP / transport address only appears in the detail dialogs under explicit "cluster-internal" labels for diagnostics, so K8s / NAT deployments never show unreachable internal addresses in the main views.
 
-#### App lock and biometrics
-- **App lock**: set, change and clear a password in Settings; lock from the status bar or after an idle auto-lock interval, which disconnects every cluster session and clears all workspace tabs; unlock with the password or platform biometrics (Touch ID on macOS, Windows Hello on Windows). Only a salted PBKDF2-HMAC-SHA256 hash (100,000 iterations) is stored in `credentials.json` (0600); biometric prompts only run on explicit user action.
-- **Lock screen**: a dedicated full-window lock screen with the app icon, a pulsing ring, password field and biometric unlock button (shown only on supported devices).
+#### Environment tags, warning border and read-only mode (KafkaDuo parity)
+- **Environment badges**: connection rows in the sidebar show the environment tag (Dev / Test / Staging / Prod) plus a warning colour dot; the top bar repeats the badge, and a coloured guard strip is drawn at the very top of the workspace (prod red, staging orange, test green by default, overridable per connection).
+- **Read-only mode**: connections can be locked read-only in the connection editor; the sidebar and top bar show a "Read-only" pill, and the state layer blocks index creation / deletion, open / close, refresh, flush, Force Merge, alias changes and PUT / DELETE / PATCH in Any Request before any network call.
+- **Connection editor**: a new "Environment & safety" card with the environment tag, warning border colour and read-only switch; profiles persist `env`, `env_color` and `read_only` and older configs stay valid.
 
-#### Settings center
-- **Categorized settings with search**: left category navigation (General, Browsing & Query, Logs, About) with a search box that filters categories by Chinese or English keywords and jumps to the first match, plus Reset Defaults / Cancel / Apply / Save Settings actions in the footer.
-- **Settings export / import**: export preferences as an `esduo-settings` JSON file (secrets and per-install state excluded) and import them back with immediate apply.
-- **Feedback bundle and in-app changelog**: zip `debug.log` and open a prefilled GitHub issue page from the Logs page; read the bundled changelog in an About dialog.
-- **Browsing and layout defaults**: configurable default page size for document browsing and structured queries; sidebar collapse state is persisted.
+#### Result search with keyword highlighting
+- **Search inside results**: both the structured query page and the Any Request console have an in-results search box. The structured query table hides rows that do not match the keyword (matched across index, id and _source) and reports "n / total hits"; the console counts occurrences of the keyword in the response body.
+- **Keyword highlighting**: matches are highlighted with a marker background at glyph level (RichText spans) in result tables, the _source view, JSON output and console response bodies. Safety caps (512 KiB text / 4 000 matches per block) keep pathological payloads from stalling the UI.
 
-#### Appearance and window chrome
-- **Theme picker**: grouped miniature-window preview cards for System, Light and Dark themes replacing the dropdown; 5 flat palettes shared with KafkaDuo — One Dark Pro Flat, One Dark Pro Night Flat, One Light Flat, GitHub Light and GitHub Light Flat; added font family selection (System default / Sans / Serif / Monospace) and window opacity.
-- **App icon variants**: Default, Dark, Light, Mono and a custom image (PNG / JPEG, cropped to a square icon) applied to the window and the macOS Dock.
-- **Custom window chrome**: borderless macOS-style title bar with a draggable strip, traffic-light window controls, settings button and sidebar collapse / expand toggle; dialogs share a consistent chrome and pin the status bar to the bottom of the window.
-- **System integration**: macOS menu bar gains Settings… (`CmdOrCtrl+,`); opening settings is ignored while the app is locked.
-- Upgraded MyGo to v1.0.0-beta.14 and completed English translations for all new interface strings.
+#### Query and console behaviour
+- **Structured query no longer fires on entry**: opening the page loads nothing but the field mappings; the search runs only when the user clicks 搜索.
+- **Console shows the target address**: the configured cluster address is always visible in the header before any request is sent.
 
-#### Packaging, release and website
-- **Installer-only release assets**: release builds now publish only installer packages — separate macOS arm64 and amd64 DMGs, a Windows setup executable and Linux deb / rpm packages. App bundles, raw binaries, icons, plist files, install scripts, PKGBUILD files and archives are no longer uploaded.
-- **New project website**: a static bilingual site (English by default, Chinese under `/zh/`) with a light / dark theme, screenshot gallery lightbox, SEO metadata, sitemap and structured data.
-
-#### Fixed
-- Lock screen pulse ring is centered around the app icon.
+#### Bulk import and boundary hardening
+- **BulkUpsertProfiles**: a new one-pass import primitive persists the connection list once instead of rewriting the file per profile (measured 140 000+ records/s vs ~17/s for the per-call path), ready for future batch-import features.
+- **Boundary test suite**: multi-cluster isolation (same index name across clusters cannot bleed state between tabs, runtimes, consoles, connection states) and scale tests (1 000 folders, 100 000 folder names, 1 000 sequential upserts, a 200 000-connection file loading in ~0.3 s, 50 000-record bulk import) all pass; no panic, no cross-cluster leaks, no cap on folders or connections.
 
 ### 中文
 
-#### 侧边栏与连接文件夹
-- **KafkaDuo 风格侧边栏**：顶部连接搜索框与实时统计（`2 个连接 · 1 个在线` / `匹配 1 / 2 个连接`），单行连接项（箭头、状态点、名称、连接中 spinner 与 `⋯` 生命周期菜单），可折叠的集群 / 索引 / 查询与请求分组，全部展开 / 收起，右键菜单提供连接 / 重连 / 断开、编辑、复制、复制名称 / 地址、移动到文件夹与删除；双击断开的连接可直接连接。
-- **连接文件夹**：新建、重命名、删除侧边栏文件夹；把连接拖到文件夹即可按环境 / 团队 / 项目分组，也可拖回顶层；右键空白区域可新建连接或文件夹；搜索时保留有匹配项的文件夹并自动展开。
+#### 连接地址展示
+- **统一显示配置地址**：集群信息卡、节点表、分片表、节点详情与分片详情改为显示连接配置的地址，不再显示 `_nodes` / `_cat/shards` 返回的 pod 内网主机 / IP / 传输地址；悬浮提示也不再出现集群内网地址，集群上报的内网主机 / IP / 传输地址仅在详情对话框中以明确的"集群内网"标注保留用于诊断，K8s / NAT 场景下主界面不再出现不可达的内网地址。
 
-#### 应用锁与生物识别
-- **应用锁**：在设置中心设置、修改、清除密码；可从状态栏或按无操作自动锁定时间一键锁定，锁定后立即断开全部集群连接并清空工作区标签；支持密码解锁，以及平台生物识别（macOS Touch ID、Windows Windows Hello）解锁。密码仅以加盐 PBKDF2-HMAC-SHA256（100,000 次迭代）哈希保存在 `credentials.json`（0600 权限）；生物识别仅在用户主动点击时触发。
-- **锁屏界面**：全窗口锁屏，展示应用图标、脉冲光环、密码输入框与生物识别解锁按钮（仅支持的设备显示）。
+#### 环境标识、警戒边框与只读模式（对齐 KafkaDuo）
+- **环境徽章**：侧边栏连接行显示环境标识（开发 / 测试 / 预发 / 生产）与警戒色圆点；顶栏重复显示徽章，工作区顶部绘制彩色警戒边框（默认生产红色、预发橙色、测试绿色，可按连接覆盖）。
+- **只读模式**：连接编辑器可将连接锁定为只读；侧边栏与顶栏显示"只读"徽章，状态层在任何网络请求发出前拦截索引创建 / 删除、打开 / 关闭、Refresh、Flush、Force Merge、别名变更以及任意请求中的 PUT / DELETE / PATCH。
+- **连接编辑器**：新增"环境与安全"卡片，包含环境标识、警戒边框颜色与只读开关；连接配置持久化 `env`、`env_color`、`read_only` 字段，旧配置完全兼容。
 
-#### 设置中心
-- **分类设置与搜索**：左侧分类导航（通用 / 浏览与查询 / 日志 / 关于）与搜索框——按中英文关键字过滤分类并自动跳到首个匹配分类；底栏提供恢复默认 / 取消 / 应用 / 保存设置。
-- **设置导出 / 导入**：导出为 `esduo-settings` JSON（不含密钥与本机状态），导入后立即应用。
-- **反馈与内嵌更新日志**：日志页可把 `debug.log` 压缩为 zip 并打开预填 GitHub Issue 页面；关于页可在应用内查看更新日志。
-- **浏览与布局默认值**：可配置文档浏览与结构化查询的默认每页条数；侧边栏收起状态持久化。
+#### 结果搜索与关键字高亮
+- **结果内搜索**：结构化查询页与任意请求页均新增结果搜索框。结构化查询表格隐藏不匹配关键字的行（匹配索引、_id 与 _source）并显示"n / 总数 命中"；任意请求统计关键字在响应体中的出现次数。
+- **关键字高亮**：命中关键字以荧光背景在字形级别高亮（RichText spans），覆盖结果表格、_source 视图、JSON 输出与任意请求响应体。安全上限（单块文本 512 KiB / 4 000 次命中）防止超大响应拖慢界面。
 
-#### 外观与窗口
-- **主题预览**：系统 / 浅色 / 深色主题分组展示迷你窗口预览卡片，点击即可选择，取代旧下拉框；提供 5 套与 KafkaDuo 同款的扁平风格配色——One Dark Pro Flat、One Dark Pro Night Flat、One Light Flat、GitHub Light、GitHub Light Flat；新增字体族（系统默认 / 无衬线 / 衬线 / 等宽）与窗口透明度设置。
-- **应用图标**：默认、深色、浅色、单色与自定义图片（PNG / JPEG，自动裁为方形），应用到窗口与 macOS Dock。
-- **自定义窗口外观**：macOS 风格无边框标题栏（可拖拽、红黄绿窗口按钮、设置按钮、侧栏收起 / 展开），对话框统一外观并将状态栏固定在窗口底部。
-- **系统集成**：macOS 菜单栏新增“设置…”（`CmdOrCtrl+,`）；锁定状态下忽略打开设置。
-- MyGo 升级到 v1.0.0-beta.14，并补齐全部新增界面文案的英文翻译。
+#### 查询与请求行为
+- **结构化查询进入不再自动请求**：打开页面只加载字段映射，点击"搜索"才发起查询。
+- **任意请求常驻显示目标地址**：发送前即可看到请求发往的集群配置地址。
 
-#### 打包、发布与官网
-- **仅发布安装包**：发布产物只保留各平台安装包——macOS 分别提供 arm64 与 amd64 的 DMG，Windows 提供安装程序 exe，Linux 提供 deb / rpm。App 包、裸二进制、图标、plist、安装脚本、PKGBUILD 与压缩包不再上传。
-- **全新项目官网**：静态双语站点（默认英文，`/zh/` 为中文），支持浅色 / 深色主题、截图灯箱、SEO 元数据、站点地图与结构化数据。
-
-#### 修复
-- 锁屏界面图标外圈的脉冲光环未居中的问题。
+#### 批量导入与边界加固
+- **BulkUpsertProfiles**：新增单趟批量导入原语，整批连接只落盘一次而非逐条重写文件（实测 14 万条/秒以上，逐条路径约 17 条/秒），供后续批量导入功能使用。
+- **边界测试套件**：多集群隔离（跨集群同名索引不会在标签页、运行时、控制台、连接状态之间串数据）与规模测试（1 000 个文件夹、10 万条文件夹名、1 000 次顺序保存、20 万连接文件约 0.3 秒加载、5 万条批量导入）全部通过；无 panic、无跨集群泄漏，文件夹与连接数量均无上限。

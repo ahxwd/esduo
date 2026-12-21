@@ -72,6 +72,9 @@ func ConsoleView(st *state.AppState, tab state.WorkspaceTab) {
 		ui.Row().Style(topBar).Children(func() {
 			ui.Text(tr("任意请求")).Style(s.FontSize(16), s.FontWeight(s.Bold))
 			ui.Text(p.Name).Style(small, muted)
+			// The target address stays visible before any request is sent,
+			// so the user always knows which cluster the call will hit.
+			ui.Text(p.DisplayURLs()).Style(small, s.TextColor(s.Palette.Accent), s.SingleLine(true)).Tooltip(p.DisplayURLs())
 			ui.Text(tr("向集群发送任意 REST 请求（对应 es-head 的 Any Request）")).Style(hintStyle, s.SingleLine(true))
 			ui.Spacer()
 			ui.Show(d.Loading, func() { ui.Spinner().Style(s.Width(14), s.Height(14)) })
@@ -196,6 +199,32 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 		// Response.
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Radius(radiusLg), s.Background(s.Palette.Surface),
 			s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Overflow(s.Clip)).Children(func() {
+			// In-results search: highlights matches in the response body and
+			// reports how many times the keyword appears.
+			filter := ui.NewSignal("")
+			ui.Row().Style(
+				s.Align(s.Center), s.Gap(space2), s.Padding(4, space3, 0, space3), s.Wrap(true),
+			).Children(func() {
+				ui.TextInput(filter).Placeholder(tr("在响应中搜索并高亮…")).Label(tr("搜索结果")).Style(s.Width(220))
+				ui.Text(func() string {
+					res := d.Result.Get()
+					if res == nil {
+						return ""
+					}
+					text := res.Body
+					if res.IsJSON && res.Pretty != "" {
+						text = res.Pretty
+					}
+					kw := strings.TrimSpace(filter.Get())
+					if kw == "" {
+						return ""
+					}
+					if n := keywordCount(text, kw); n > 0 {
+						return trf("%d 处命中", n)
+					}
+					return tr("无命中")
+				}).Style(hintStyle, s.SingleLine(true))
+			})
 			ui.Row().Style(
 				s.Align(s.Center), s.Gap(space2), s.Padding(6, space3), s.Wrap(true),
 				s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
@@ -246,7 +275,7 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 					return
 				}
 				ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(space3, space4)).Children(func() {
-					ui.Text(text).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true))
+					renderHighlightedText(text, filter)
 				})
 			})
 		})

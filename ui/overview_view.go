@@ -214,10 +214,14 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 						return
 					}
 					healthCard(st, ov)
-					clusterInfoCard(ov, rt.Info.Get())
-					unassignedShardsCard(unreadyShards, selectedShard, openShard)
-					nodesCard(ov.Nodes, selectedNode, openNode)
-					allShardsCard(allShards, shardStats, filter, onlyUnready, selectedShard, openShard)
+					// connAddr is the user-configured address of this
+					// connection; UI shows it wherever ES would otherwise
+					// leak pod-internal addresses (node host/IP, shard IP).
+					connAddr := p.DisplayURLs()
+					clusterInfoCard(ov, rt.Info.Get(), connAddr)
+					unassignedShardsCard(unreadyShards, selectedShard, openShard, connAddr)
+					nodesCard(ov.Nodes, selectedNode, openNode, connAddr)
+					allShardsCard(allShards, shardStats, filter, onlyUnready, selectedShard, openShard, connAddr)
 					indicesPreviewCard(st, ov, p.ID)
 					aliasesCard(ov.Aliases)
 				})
@@ -334,7 +338,7 @@ func toneIf(cond bool, tone string) string {
 
 // clusterInfoCard shows the cluster identity and aggregate counters, the
 // information es-head keeps in its header and info navigation.
-func clusterInfoCard(ov *es.Overview, info *es.Info) {
+func clusterInfoCard(ov *es.Overview, info *es.Info, connAddr string) {
 	h := ov.Health
 	openIdx, closedIdx := 0, 0
 	var docs, deleted, store, priStore int64
@@ -392,6 +396,7 @@ func clusterInfoCard(ov *es.Overview, info *es.Info) {
 	}
 
 	rows := [][2]string{
+		{tr("连接地址"), dash(connAddr)},
 		{tr("集群名称"), dash(h.ClusterName)},
 		{tr("集群 UUID"), uuid},
 		{tr("版本"), version},
@@ -412,7 +417,7 @@ func clusterInfoCard(ov *es.Overview, info *es.Info) {
 	})
 }
 
-func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.NodeInfo)) {
+func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.NodeInfo), connAddr string) {
 	height := float32(38 + 30*len(nodes))
 	if height > 320 {
 		height = 320
@@ -434,7 +439,7 @@ func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.No
 				cols := []ui.TableColumn{
 					{Title: tr("主节点"), Width: 76},
 					{Title: tr("名称"), Width: 0, MinWidth: 140},
-					{Title: tr("主机 / IP"), Width: 160},
+					{Title: tr("连接地址"), Width: 200},
 					{Title: tr("角色"), Width: 130},
 					{Title: tr("堆内存"), Width: 138},
 					{Title: tr("内存"), Width: 138},
@@ -455,11 +460,9 @@ func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.No
 					case 1:
 						ui.Text(n.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(n.Name)
 					case 2:
-						host := n.Host
-						if n.IP != "" && n.IP != n.Host {
-							host = n.Host + " (" + n.IP + ")"
-						}
-						ui.Text(dash(host)).Style(small, s.SingleLine(true)).Tooltip(host)
+						// Show the configured connection address instead of the
+						// pod-internal host/IP reported by _nodes.
+						ui.Text(dash(connAddr)).Style(small, s.SingleLine(true))
 					case 3:
 						ui.Text(n.RoleSummary()).Style(small, s.SingleLine(true)).Tooltip(n.RoleSummary())
 					case 4:
@@ -586,7 +589,7 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string) {
 
 // unassignedShardsCard lists every shard that is not STARTED with its
 // unassigned reason and the button / row click that opens the explain dialog.
-func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[string], open func(es.ShardInfo)) {
+func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[string], open func(es.ShardInfo), connAddr string) {
 	ui.Show(func() bool { return len(rows.Get()) > 0 }, func() {
 		ui.Column().Style(cardCol).Children(func() {
 			ui.Dynamic(func() {
@@ -603,7 +606,7 @@ func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[str
 					ui.Text(trf("共 %d 个分片不处于 STARTED 状态 · 点击行或“查看原因”获取 _cluster/allocation/explain 诊断", len(shown))).Style(hintStyle, s.SingleLine(true))
 				})
 				ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
-					shardsTable(shown, selected, open, tr("未就绪分片"), true)
+					shardsTable(shown, selected, open, tr("未就绪分片"), true, connAddr)
 				})
 			})
 		})
@@ -613,7 +616,7 @@ func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[str
 // allShardsCard lists every shard in the cluster with its parameters and a
 // text filter plus an "unready only" switch.
 func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter *ui.Signal[string],
-	onlyUnready *ui.Signal[bool], selected *ui.Signal[string], open func(es.ShardInfo)) {
+	onlyUnready *ui.Signal[bool], selected *ui.Signal[string], open func(es.ShardInfo), connAddr string) {
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			ui.Text(tr("分片（Shards）")).Style(s.FontSize(13), s.FontWeight(s.Bold))
@@ -644,7 +647,7 @@ func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter
 					height = 400
 				}
 				ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
-					shardsTable(shown, selected, open, tr("全部分片"), false)
+					shardsTable(shown, selected, open, tr("全部分片"), false, connAddr)
 				})
 			})
 		})
@@ -654,7 +657,7 @@ func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter
 // shardsTable renders the shared table used by the unready and all-shard
 // cards. focusUnready adds the unassigned-for column and a "查看原因" button
 // instead of the generic "详情" action.
-func shardsTable(shown []es.ShardInfo, selected *ui.Signal[string], open func(es.ShardInfo), label string, focusUnready bool) {
+func shardsTable(shown []es.ShardInfo, selected *ui.Signal[string], open func(es.ShardInfo), label string, focusUnready bool, connAddr string) {
 	cols := []ui.TableColumn{
 		{Title: tr("索引"), Width: 0, MinWidth: 170},
 		{Title: tr("分片"), Width: 56, Align: s.End},
@@ -675,7 +678,7 @@ func shardsTable(shown []es.ShardInfo, selected *ui.Signal[string], open func(es
 	}
 	cols = append(cols,
 		ui.TableColumn{Title: tr("节点"), Width: 150},
-		ui.TableColumn{Title: tr("IP"), Width: 120},
+		ui.TableColumn{Title: tr("连接地址"), Width: 160},
 	)
 	if !focusUnready {
 		cols = append(cols, ui.TableColumn{Title: tr("未就绪原因"), Width: 0, MinWidth: 220})
@@ -714,8 +717,10 @@ func shardsTable(shown []es.ShardInfo, selected *ui.Signal[string], open func(es
 				node = "<" + tr("未分配") + ">"
 			}
 			ui.Text(node).Style(small, s.SingleLine(true)).Tooltip(node)
-		case tr("IP"):
-			ui.Text(dash(sh.IP)).Style(small, muted, s.NoWrap(true))
+		case tr("连接地址"):
+			// The configured connection address replaces the pod-internal
+			// shard IP reported by _cat/shards.
+			ui.Text(dash(connAddr)).Style(small, muted, s.NoWrap(true))
 		case tr("操作"):
 			text := tr("详情")
 			if focusUnready {

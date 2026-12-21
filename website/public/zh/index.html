@@ -51,7 +51,7 @@
         "name": "EsDuo",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS, Windows, Linux",
-        "softwareVersion": "0.2.0",
+        "softwareVersion": "0.2.1",
         "datePublished": "2026-12-21",
         "description": "基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端：原生 GPU 渲染、零 WebView、纯 Go 无 cgo。",
         "url": "https://esduo.pages.dev/zh/",
@@ -150,9 +150,9 @@
         <div class="hero-copy">
           <a class="pill" href="#changelog">
             <span class="pill-dot" aria-hidden="true"></span>
-            <span class="pill-strong">v0.2.0 已发布</span>
+            <span class="pill-strong">v0.2.1 已发布</span>
             <span class="pill-sep" aria-hidden="true">·</span>
-            <span class="pill-extra">应用锁生物识别 · 设置中心重构</span>
+            <span class="pill-extra">环境标识 · 只读模式 · 结果搜索高亮</span>
             <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
 
@@ -208,8 +208,8 @@
             <div class="card-icon" aria-hidden="true">
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg>
             </div>
-            <h3>多连接、搜索与文件夹</h3>
-            <p>KafkaDuo 风格侧边栏：顶部连接搜索与统计、可折叠的集群 / 索引 / 查询分组、右键生命周期菜单、双击连接、全部展开 / 收起，以及拖拽分组与右键空白新建的连接文件夹；多节点地址自动故障转移并记住首选节点。</p>
+            <h3>多连接、文件夹与安全警戒</h3>
+            <p>KafkaDuo 风格侧边栏：顶部连接搜索与统计、可折叠的集群 / 索引 / 查询分组、右键生命周期菜单、双击连接、全部展开 / 收起，以及拖拽分组与右键空白新建的连接文件夹；多节点地址自动故障转移并记住首选节点。每个连接可标记环境（开发 / 测试 / 预发 / 生产），工作区顶部显示彩色警戒边框；只读连接会在请求发出前拦截所有写操作。</p>
           </article>
 
           <article class="feature-card">
@@ -217,7 +217,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg>
             </div>
             <h3>集群概览与分片诊断</h3>
-            <p>健康统计卡片、节点堆内存 / CPU / 负载 / 磁盘、别名列表、未就绪分片与全部分片表一屏看清；分片详情接入 <code>_cluster/allocation/explain</code> 在线诊断，节点详情展示属性与统计。</p>
+            <p>健康统计卡片、节点堆内存 / CPU / 负载 / 磁盘、别名列表、未就绪分片与全部分片表一屏看清；分片详情接入 <code>_cluster/allocation/explain</code> 在线诊断，节点详情展示属性与统计。表格统一显示连接配置地址，集群内网主机 / IP 仅保留在详情诊断对话框中。</p>
           </article>
 
           <article class="feature-card">
@@ -233,7 +233,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-message"/></svg>
             </div>
             <h3>文档浏览与结构化查询</h3>
-            <p>基于 <code>query_string</code> 的文档浏览、排序与分页、虚拟化命中表格、<code>_source</code> 详情高亮搜索、JSON / CSV 导出；结构化查询提供 bool 条件构建器、类型感知操作符与实时 DSL 预览。</p>
+            <p>基于 <code>query_string</code> 的文档浏览、排序与分页、虚拟化命中表格、<code>_source</code> 详情高亮搜索、JSON / CSV 导出；结构化查询提供 bool 条件构建器、类型感知操作符与实时 DSL 预览。结构化查询与任意请求均提供结果内搜索框，在表格、<code>_source</code> 视图、JSON 与响应体中高亮命中。</p>
           </article>
 
           <article class="feature-card">
@@ -251,6 +251,9 @@
           <li>连接文件夹与拖拽分组</li>
           <li>全部展开 / 收起</li>
           <li>请求历史去重持久化</li>
+          <li>环境标识与只读保护</li>
+          <li>结果内搜索与高亮</li>
+          <li>配置地址统一展示</li>
           <li>主题预览卡片</li>
           <li>自定义应用图标</li>
           <li>字体族与窗口透明度</li>
@@ -268,7 +271,7 @@
         <div class="section-head">
           <span class="eyebrow">界面预览</span>
           <h2>克制、紧凑，信息密度刚刚好</h2>
-          <p>截图取自 v0.2.0 连接示例 Elasticsearch 集群的界面（简体中文，macOS 浅色主题）。点击任意截图可放大查看。</p>
+          <p>截图取自 v0.2.1 连接示例 Elasticsearch 集群的界面（简体中文，macOS 浅色主题）。点击任意截图可放大查看。</p>
         </div>
 
         <div class="gallery">
@@ -459,7 +462,7 @@
         <div class="download-panel">
           <span class="eyebrow">下载</span>
           <h2>选择你的平台，开始排查</h2>
-          <p class="download-lead">v0.2.0 已发布：安装包由 GitHub Actions 在三个平台分别构建，统一发布在 GitHub Releases。</p>
+          <p class="download-lead">v0.2.1 已发布：安装包由 GitHub Actions 在三个平台分别构建，统一发布在 GitHub Releases。</p>
 
           <div class="platform-grid">
             <article class="platform">
@@ -515,7 +518,7 @@
           </div>
 
           <div class="download-foot">
-            <span>当前版本 v0.2.0</span>
+            <span>当前版本 v0.2.1</span>
             <span class="sep" aria-hidden="true">·</span>
             <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">全部版本与产物</a>
             <span class="sep" aria-hidden="true">·</span>
@@ -538,17 +541,16 @@
 
         <article class="release">
           <div class="release-head">
-            <span class="release-ver">v0.2.0</span>
+            <span class="release-ver">v0.2.1</span>
             <span class="release-date">2026-12-21</span>
             <span class="release-tag">最新</span>
           </div>
           <ul>
-            <li><strong>侧边栏与连接文件夹</strong>：顶部连接搜索与实时统计，单行连接项（箭头、状态点、连接中 spinner、⋯ 生命周期菜单），可折叠的集群 / 索引 / 查询与请求分组，全部展开 / 收起，右键菜单与拖拽分组的连接文件夹。</li>
-            <li><strong>应用锁与生物识别</strong>：在设置中心设置、修改、清除密码；状态栏一键锁定或空闲自动锁定，立即断开全部连接并清空标签；支持 Touch ID / Windows Hello（仅点击时唤起），密码仅保存加盐 PBKDF2-HMAC-SHA256 哈希。</li>
-            <li><strong>设置中心重构</strong>：左侧分类导航（通用 / 浏览与查询 / 日志 / 关于）与中英文关键字搜索自动跳转，恢复默认 / 取消 / 应用 / 保存设置；支持设置导出 / 导入、反馈打包与应用内更新日志。</li>
-            <li><strong>主题预览与外观</strong>：系统 / 浅色 / 深色三组迷你窗口预览卡片取代下拉框；新增字体族、窗口透明度、默认每页条数；应用图标支持深色 / 浅色 / 单色 / 自定义图片。</li>
-            <li><strong>窗口与系统集成</strong>：macOS 风格无边框标题栏、自绘红黄绿窗口按钮与侧栏收起 / 展开；对话框统一外观并将状态栏固定在窗口底部；菜单栏新增「设置…」（⌘,）。</li>
-            <li><strong>打包与官网</strong>：发布产物仅保留安装包（macOS arm64 / amd64 独立 DMG、Windows 安装程序 exe、Linux deb / rpm）；全新双语官网默认英文并提供中文版；MyGo 升级到 v1.0.0-beta.14，修复锁屏光环居中。</li>
+            <li><strong>连接安全警戒</strong>：可为连接标记开发 / 测试 / 预发 / 生产环境并覆盖警戒色——侧边栏与顶栏显示徽章，工作区顶部绘制彩色警戒边框；只读连接显示「只读」徽章，并在任何网络请求发出前拦截索引创建 / 删除、打开 / 关闭、Refresh、Flush、Force Merge、别名变更与任意请求中的 PUT / DELETE / PATCH。</li>
+            <li><strong>配置地址统一展示</strong>：集群信息、节点表、分片表与详情对话框改为显示连接配置地址，不再显示 pod 内网主机 / IP / 传输地址；集群内网信息仅在详情对话框中以「集群内网」标注保留，K8s / NAT 场景下主界面不再出现不可达地址。</li>
+            <li><strong>结果内搜索与关键字高亮</strong>：结构化查询按索引、_id 与 _source 过滤行并显示「n / 总数 条命中」，任意请求统计关键字在响应体中的出现次数；命中以字形级背景高亮覆盖表格单元格、_source 卡片、JSON 与响应体，并设 512 KiB / 4,000 次安全上限。</li>
+            <li><strong>查询与请求行为</strong>：结构化查询进入页面仅加载字段映射，点击「搜索」才发起查询；任意请求顶栏在发送前常驻显示目标集群地址。</li>
+            <li><strong>规模与隔离加固</strong>：边界测试验证多集群隔离（跨集群同名索引不会在标签页、运行时、控制台与连接状态之间串数据）以及大规模文件夹 / 连接场景；BulkUpsertProfiles 单次落盘完成批量导入。</li>
           </ul>
           <div class="release-links">
             <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
@@ -640,7 +642,7 @@
           </a>
           <p>基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端。原生 GPU 渲染、零 WebView、纯 Go 无 cgo，让 Elasticsearch 排查回到一个窗口里。</p>
           <div class="footer-badges">
-            <span>v0.2.0</span>
+            <span>v0.2.1</span>
             <span>Go 1.27.3</span>
             <span>Apache-2.0</span>
             <span>macOS · Windows · Linux</span>

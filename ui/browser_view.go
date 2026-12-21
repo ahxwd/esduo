@@ -171,7 +171,7 @@ func resultsArea(st *state.AppState, b *state.BrowserData) {
 				})
 			})
 			ui.Show(func() bool { return b.Result.Get() != nil }, func() {
-				searchResultTable(b.Result, b.Selected, 30, tr("没有找到匹配的文档"), tr("搜索结果"))
+				searchResultTable(b.Result, b.Selected, 30, tr("没有找到匹配的文档"), tr("搜索结果"), nil)
 			})
 		})
 		paginationBar(st, b)

@@ -1,6 +1,6 @@
 # EsDuo
 
-![version](https://img.shields.io/badge/version-0.2.0-blue)
+![version](https://img.shields.io/badge/version-0.2.1-blue)
 ![Go](https://img.shields.io/badge/Go-1.27.3-00ADD8)
 ![platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 ![UI](https://img.shields.io/badge/UI-MyGo%20Native-6E56CF)
@@ -23,6 +23,7 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 - **Collapsible tree**: expanded connections show 集群 (cluster overview), 索引 (index management + searchable index list with refresh) and 查询与请求 (structured query, Any Request) sections, each collapsible; expand / collapse all connections with one click.
 - **Connection folders**: create, rename and delete sidebar folders; drag connections onto a folder to group by environment, team or project, drag them back to the top level, or right-click the empty sidebar area to create a connection or folder. Searching keeps folders with matches expanded.
 - **Multiple concurrent connections**: each connection owns an independent runtime session (health, node/index tree, request-history draft); switching or disconnecting never interferes with others.
+- **Environment tags & read-only mode**: tag each connection as Dev / Test / Staging / Prod with an optional warning-colour override; the badge appears in the sidebar and top bar, and a coloured guard strip marks the top of the workspace (prod red, staging orange, test green by default). Read-only connections show a "Read-only" pill and block index creation / deletion, open / close, Refresh, Flush, Force Merge, alias changes and PUT / DELETE / PATCH in Any Request before any network call.
 - **Connection-state protection**: editing, copying and deleting are blocked while connecting or connected; disconnecting closes all tabs of that connection and clears its runtime snapshot while keeping the saved profile.
 - **Access & auth**:
   - Multiple node addresses (comma / newline / space separated); missing schemes default to `http://`; failed requests automatically fail over and remember the preferred node;
@@ -35,7 +36,7 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 ### Cluster overview
 
 - Health card: status (GREEN / YELLOW / RED), nodes / data nodes, active shards, active primary shards, unassigned shards, initializing / relocating shards, active shards percentage and delayed unassigned shards.
-- Node table: master badge, name, host / IP, version, roles, heap usage and percentage (plus memory, CPU, load, disk and uptime from `_nodes/stats`), with node detail dialog.
+- Node table: master badge, name, configured connection address, version, roles, heap usage and percentage (plus memory, CPU, load, disk and uptime from `_nodes/stats`), with node detail dialog. Cluster-internal host / IP / transport addresses reported by `_nodes` and `_cat/shards` only appear in the detail dialogs under explicit "cluster-internal" labels, so K8s / NAT deployments never show unreachable internal addresses in the main views.
 - Alias list, index preview table and unready-shard warnings.
 - Shard table with keyword filter and unready-only toggle; clicking a row opens shard details with online `POST _cluster/allocation/explain` diagnostics (`can_allocate`, unassigned info, per-node deciders, raw JSON).
 - Top bar and status bar always show the active connection, health pill, cluster name, node count, version and index count.
@@ -69,6 +70,7 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 - `range` supports lower / upper bounds and comparison operators; `exists` / `missing` need no value.
 - Add / remove clauses; empty clauses or `match_all` produce `{"match_all":{}}`.
 - Live DSL preview, table / JSON / `_source` result views, copy and JSON / CSV export.
+- Results search box: filter rows by keyword across index, `_id` and `_source` (`n / total hits`) with glyph-level highlighting in table cells, `_source` cards and raw JSON; opening the page only loads field mappings and does not run a query until Search is clicked.
 
 ### Any Request
 
@@ -77,6 +79,7 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 - 14 preset endpoint menu items (cluster info, health, state, nodes, stats, `_cat/*`, templates, `_search`, …).
 - Request history sidebar: deduplicated by method and path, up to 100 entries, click to restore, persisted to `request_history.json`.
 - Response viewer with status code, method / path, actual node address, duration, byte count, pretty-printed JSON and one-click copy.
+- The configured cluster address is always visible in the header before any request is sent; a response search box highlights matches in the body and reports the hit count.
 
 ### Appearance, settings center, app lock
 
@@ -196,6 +199,7 @@ App bundles, raw binaries, icons, plist files, install scripts, package build fi
 │   ├── query_view.go        # Structured query
 │   ├── console_view.go      # Any Request
 │   ├── hit_table.go         # Virtualized hit table
+│   ├── highlight.go         # In-result keyword search, highlighting spans and safety caps
 │   ├── themes.go            # Flat theme palettes, grouping and font family resolution
 │   ├── changelog_view.go    # In-app changelog dialog (embedded copy of CHANGELOG.md)
 │   ├── appicon.go           # App icon variants and custom icon storage
@@ -241,7 +245,7 @@ go tool mygo vet .   # MyGo native UI static checks (untracked reads, writes ins
 ```
 
 - `es/`: httptest-driven protocol tests (address normalization, auth, failover, overview / mapping / search parsing, query building, index actions, Any Request).
-- `biometric/`, `storage/`, `state/`: app-lock hashing, persistence and state transitions.
+- `biometric/`, `storage/`, `state/`: app-lock hashing, persistence and state transitions, plus multi-cluster isolation and boundary / scale tests.
 - `i18n/`: language normalization and format-verb consistency in the catalog.
 - `ui/`: MyGo Tester headless view tests (empty state, connection editor, connected sidebar and views, document browser, language switch, theme previews, settings center search and categorization, app-lock flow, lock screen, settings export/import, changelog sync).
 - Regenerate website screenshots with `ESDUO_SCREENSHOTS=1 go test ./ui/ -run TestGenerateScreenshots`.

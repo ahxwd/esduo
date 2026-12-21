@@ -145,6 +145,9 @@ func QueryView(st *state.AppState, tab state.WorkspaceTab) {
 	detailHeight := ui.NewSignal[float32](240)
 	builderHeight := ui.NewSignal[float32](330)
 	showDSL := ui.NewSignal(false)
+	// filter is the in-results search keyword: rows not matching it are
+	// hidden and matches are highlighted.
+	filter := ui.NewSignal("")
 	run := func() { st.RunQuery(c, tab.ID) }
 
 	ui.Column().Style(fillCol).Children(func() {
@@ -171,7 +174,7 @@ func QueryView(st *state.AppState, tab state.WorkspaceTab) {
 			ui.SplitVertical(builderHeight, func() {
 				queryBuilder(st, tab.ID, d, run, showDSL)
 			}, func() {
-				queryResults(st, d, selected, detailHeight, run)
+				queryResults(st, d, selected, detailHeight, run, filter)
 			}).Reset(330).Limits(ui.SplitLimits{FirstMin: 170, SecondMin: 150}).Style(s.Width(s.Fill), s.Height(s.Fill))
 		})
 	})
@@ -373,7 +376,8 @@ func queryClauseRow(st *state.AppState, tabID string, d *state.QueryData, r *sta
 }
 
 // queryResults renders the result toolbar and the current result view.
-func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[int], detailHeight *ui.Signal[float32], run func()) {
+func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[int],
+	detailHeight *ui.Signal[float32], run func(), filter *ui.Signal[string]) {
 	c := ui.Current()
 	ui.Column().Style(fillCol, s.Gap(space2)).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
@@ -383,6 +387,24 @@ func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[in
 				}
 				return tr("尚无查询结果")
 			}).Style(hintStyle)
+			ui.TextInput(filter).Placeholder(tr("在结果中搜索…")).Label(tr("搜索结果")).Style(s.Width(200))
+			ui.Text(func() string {
+				res := d.Result.Get()
+				if res == nil {
+					return ""
+				}
+				kw := strings.TrimSpace(filter.Get())
+				if kw == "" {
+					return trf("共 %d 条", len(res.Hits))
+				}
+				n := 0
+				for _, h := range res.Hits {
+					if hitMatches(h, kw) {
+						n++
+					}
+				}
+				return trf("%d / %d 条命中", n, len(res.Hits))
+			}).Style(hintStyle, s.SingleLine(true))
 			ui.Spacer()
 			ui.Show(func() bool { return d.Output.Get() == "table" }, func() {
 				ui.Switch(d.ShowSource, tr("以 _source JSON 展示"))
@@ -408,6 +430,7 @@ func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[in
 				res := d.Result.Get()
 				mode := d.Output.Get()
 				showSource := d.ShowSource.Get()
+				kw := strings.TrimSpace(filter.Get())
 				if d.Loading.Get() && res == nil {
 					ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 						ui.Row().Style(s.Gap(space2), s.Align(s.Center)).Children(func() {
@@ -425,7 +448,7 @@ func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[in
 				}
 				if mode == "json" {
 					ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(space3)).Children(func() {
-						ui.Text(resultJSONText(res)).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true))
+						renderHighlightedText(resultJSONText(res), filter)
 					})
 					return
 				}
@@ -435,6 +458,9 @@ func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[in
 							ui.Text(tr("没有找到匹配的文档")).Style(hintStyle)
 						}
 						for i, h := range res.Hits {
+							if !hitMatches(h, kw) {
+								continue
+							}
 							ui.Column().Style(
 								s.Gap(2), s.Padding(space2, space3), s.Radius(radiusMd),
 								s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
@@ -449,14 +475,14 @@ func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[in
 										c.Toast(tr("已复制 _source JSON"))
 									})
 								})
-								ui.Text(h.SourceText()).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true))
+								renderHighlightedText(h.SourceText(), filter)
 							})
 						}
 					})
 					return
 				}
 				ui.SplitVertical(detailHeight, func() {
-					searchResultTable(d.Result, selected, 24, tr("没有找到匹配的文档"), tr("查询结果"))
+					searchResultTable(d.Result, selected, 24, tr("没有找到匹配的文档"), tr("查询结果"), filter)
 				}, func() {
 					ui.Dynamic(func() {
 						sel := selected.Get()
