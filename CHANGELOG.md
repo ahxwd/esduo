@@ -35,6 +35,10 @@ Release notes for the current version come first in English, followed by the Chi
 - **Settings as a workspace page**: settings now open as an independent workspace page (the sidebar and status anchors stay interactive) instead of a modal dialog.
 - **Safer new-connection defaults**: new connections start as production (red guard strip) and read-only; users opt in to writes explicitly.
 
+#### Packaging and user guide
+- **Portable packages**: `scripts/build-all.sh` now builds a portable no-install package alongside each installer (macOS `.app` zip, Windows portable zip, Linux `.tar.gz`) and accepts explicit `GOOS/GOARCH` targets. GitHub Actions runs the same script per target, uploads both installers and portable packages, and publishes a combined `SHA256SUMS.txt`.
+- **Bilingual user guide**: added `docs/guide.md` and `docs/guide.en.md`, and generated standalone site pages at `/docs` and `/zh/docs` with 11 chapters and screenshots in both languages, linked from homepage navigation, footer and download sections.
+
 ### 中文
 
 #### 连接地址展示
@@ -64,3 +68,7 @@ Release notes for the current version come first in English, followed by the Chi
 - **侧边栏与连接编辑器**：新建文件夹改为侧边栏底部内联输入；索引搜索改为可开关的临时行；树行统一 22px 紧凑高度；连接后的状态点合并环境警戒色。连接编辑器加宽至 860px，按卡片分组，新增分组选择与字段就地校验。
 - **设置独立页面**：设置中心从模态弹窗改为独立工作区页面，侧边栏与状态栏锚点保持可交互。
 - **更安全的新建连接默认值**：新建连接默认标记为生产环境（红色警戒条）并开启只读模式，写操作需用户主动开启。
+
+#### 便携打包与使用手册
+- **便携包**：`scripts/build-all.sh` 现在会在每个安装包之外同时生成免安装便携包（macOS `.app` zip、Windows 便携 zip、Linux `.tar.gz`），并支持显式指定 `GOOS/GOARCH` 目标。GitHub Actions 对每个平台目标运行同一脚本，同时上传安装包与便携包，并发布汇总的 `SHA256SUMS.txt`。
+- **双语使用手册**：新增 `docs/guide.md` 与 `docs/guide.en.md`，并在官网生成中英文独立手册页面 `/docs` 与 `/zh/docs`（11 个章节、中英文对照截图），入口已加入首页导航、页脚与下载区。

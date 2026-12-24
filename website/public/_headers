@@ -21,6 +21,24 @@
 /zh/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/docs
+  Cache-Control: public, max-age=0, must-revalidate
+
+/docs/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/docs/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/zh/docs
+  Cache-Control: public, max-age=0, must-revalidate
+
+/zh/docs/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/zh/docs/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
 /404.html
   Cache-Control: public, max-age=0, must-revalidate
 

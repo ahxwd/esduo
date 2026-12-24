@@ -11,7 +11,7 @@
 
 EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) into a native desktop application following KafkaDuo's tech stack and architecture: multi-connection management, isolated credential storage, bilingual UI, flat themes with preview cards, an app lock with biometrics, debug logging and online updates.
 
-[中文说明](README.zh-CN.md) · [Website](https://esduo.pages.dev/) · [Releases](https://github.com/ahxwd/esduo/releases)
+[中文说明](README.zh-CN.md) · [Website](https://esduo.pages.dev/) · [User guide](https://esduo.pages.dev/docs) · [Releases](https://github.com/ahxwd/esduo/releases)
 
 ---
 
@@ -117,15 +117,15 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 
 Download the installer for your platform from [Releases](https://github.com/ahxwd/esduo/releases):
 
-- **macOS**: open `esduo-<version>-arm64.dmg` (Apple Silicon) or `esduo-<version>-amd64.dmg` (Intel), then drag EsDuo into Applications.
-- **Windows**: run the NSIS setup `esduo-setup-<version>-amd64.exe`.
-- **Linux**: install `esduo_<version>_amd64.deb` with `apt` / `dpkg`, or the matching `.rpm` package with `dnf` / `rpm`.
+- **macOS**: open `esduo-<version>-arm64.dmg` (Apple Silicon) or `esduo-<version>-amd64.dmg` (Intel), then drag EsDuo into Applications; or download `esduo-<version>-<arch>-portable.zip` and run `EsDuo.app` directly.
+- **Windows**: run the NSIS setup `esduo-setup-<version>-amd64.exe`; or use `esduo-<version>-windows-amd64-portable.zip` and run `EsDuo/EsDuo.exe`.
+- **Linux**: install `esduo_<version>_amd64.deb` with `apt` / `dpkg`, or the matching `.rpm` package with `dnf` / `rpm`; or extract `esduo-<version>-linux-amd64.tar.gz` and run it directly.
 
-Releases publish installers only — app bundles, raw binaries, icons, plist files, install scripts and archives are not uploaded.
+Releases publish installers and portable packages for every platform, together with `SHA256SUMS.txt`.
 
 On first launch:
 
-1. Click **New Connection** in the sidebar and enter node addresses (e.g. `http://localhost:9200`) and auth mode;
+1. Click **New Connection** in the top chrome row and enter node addresses (e.g. `http://localhost:9200`) and auth mode;
 2. Click **Connect** on the row to test and connect; health, nodes and indices load automatically;
 3. Open Overview, Indices, Structured Query or Any Request from the sidebar tree, or click an index name to browse documents.
 
@@ -142,19 +142,24 @@ Requirements: Go 1.27.3 (pinned in `go.mod`) and the `github.com/egoist/mygo` CL
 go test ./...
 go tool mygo vet .
 
-# Build installers for the host platform only
+# Build the current host platform's installers and portable packages
 ./scripts/build-all.sh
+# or build a specific target
+./scripts/build-all.sh darwin/arm64
+
+# Regenerate the website guide pages /docs and /zh/docs from docs/guide*.md
+python3 scripts/build-site-docs.py
 ```
 
-`scripts/build-all.sh` builds only the current host platform's installers with `go tool mygo build`:
+`scripts/build-all.sh` builds installers and portable packages for the current host platform (or explicit targets) with `go tool mygo build`:
 
-| Host | Installers under `build/` |
-| --- | --- |
-| macOS | `darwin-arm64/esduo-<version>-arm64.dmg`, `darwin-amd64/esduo-<version>-amd64.dmg` |
-| Windows | `windows-amd64/esduo-setup-<version>-amd64.exe` (NSIS) |
-| Linux | `linux-<arch>/esduo_<version>_<arch>.deb`, `linux-<arch>/esduo-<version>-1.<arch>.rpm` |
+| Host | Installers under `build/` | Portable package |
+| --- | --- | --- |
+| macOS | `darwin-<arch>/esduo-<version>-<arch>.dmg` | `darwin-<arch>/esduo-<version>-<arch>-portable.zip` (contains `EsDuo.app`) |
+| Windows | `windows-amd64/esduo-setup-<version>-amd64.exe` (NSIS) | `windows-amd64/esduo-<version>-windows-amd64-portable.zip` |
+| Linux | `linux-<arch>/esduo_<version>_<arch>.deb`, `esduo-<version>-1.<rpm-arch>.rpm` | `linux-<arch>/esduo-<version>-linux-<arch>.tar.gz` |
 
-App bundles, raw binaries, icons, plist files, install scripts, package build files and archives are discarded from `build/` after packaging.
+App bundles, raw binaries, icons, plist files, install scripts, package build files and intermediate archives are discarded from `build/` after packaging.
 
 ---
 

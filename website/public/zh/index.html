@@ -39,9 +39,9 @@
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" as="image" href="/assets/img/screenshots/zh-CN/01-overview.png" fetchpriority="high">
-  <link rel="stylesheet" href="/assets/css/style.css">
-  <script src="/assets/js/theme.js"></script>
-  <script src="/assets/js/main.js" defer></script>
+  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.1">
+  <script src="/assets/js/theme.js?v=0.2.1"></script>
+  <script src="/assets/js/main.js?v=0.2.1" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -122,6 +122,7 @@
         <a href="#security">安全</a>
         <a href="#download">下载</a>
         <a href="#changelog">更新</a>
+        <a href="/zh/docs">手册</a>
         <a href="#faq">FAQ</a>
       </nav>
 
@@ -465,7 +466,7 @@
         <div class="download-panel">
           <span class="eyebrow">下载</span>
           <h2>选择你的平台，开始排查</h2>
-          <p class="download-lead">v0.2.1 已发布：安装包由 GitHub Actions 在三个平台分别构建，统一发布在 GitHub Releases。</p>
+          <p class="download-lead">v0.2.1 已发布：安装包与免安装便携包由 GitHub Actions 在三个平台分别构建，统一发布在 GitHub Releases。</p>
 
           <div class="platform-grid">
             <article class="platform">
@@ -475,10 +476,10 @@
                 </div>
                 <div>
                   <h3>macOS</h3>
-                  <div class="platform-format">arm64 / amd64 · .dmg</div>
+                  <div class="platform-format">arm64 / amd64 · .dmg / 便携 .zip</div>
                 </div>
               </div>
-              <p class="platform-desc">Apple Silicon（arm64）与 Intel（amd64）分别提供独立安装包；打开 .dmg 后将 EsDuo 拖入「应用程序」即可。</p>
+              <p class="platform-desc">Apple Silicon（arm64）与 Intel（amd64）分别提供独立 .dmg 安装包，并提供免安装便携 .zip —— 解压后直接运行 EsDuo.app。</p>
               <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
                 <span>前往下载 .dmg</span>
                 <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
@@ -492,10 +493,10 @@
                 </div>
                 <div>
                   <h3>Windows</h3>
-                  <div class="platform-format">amd64 · setup .exe</div>
+                  <div class="platform-format">amd64 · setup .exe / 便携 .zip</div>
                 </div>
               </div>
-              <p class="platform-desc">NSIS 安装程序：运行安装向导完成安装，并在开始菜单创建快捷方式。</p>
+              <p class="platform-desc">NSIS 安装向导完成常规安装，或使用便携 .zip —— 解压后直接运行 EsDuo/EsDuo.exe，无需管理员权限。</p>
               <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
                 <span>前往下载 setup .exe</span>
                 <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
@@ -509,10 +510,10 @@
                 </div>
                 <div>
                   <h3>Linux</h3>
-                  <div class="platform-format">amd64 · .deb / .rpm</div>
+                  <div class="platform-format">amd64 · .deb / .rpm / 便携 .tar.gz</div>
                 </div>
               </div>
-              <p class="platform-desc">使用发行版的包管理器安装：.deb 使用 dpkg / apt，.rpm 使用 rpm / dnf。</p>
+              <p class="platform-desc">使用 dpkg / apt 安装 .deb，或 rpm / dnf 安装 .rpm；也可解压便携 .tar.gz 直接运行。</p>
               <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
                 <span>前往下载 .deb / .rpm</span>
                 <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
@@ -525,9 +526,12 @@
             <span class="sep" aria-hidden="true">·</span>
             <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">全部版本与产物</a>
             <span class="sep" aria-hidden="true">·</span>
-            <a href="https://github.com/ahxwd/esduo/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">中文说明</a>
+            <a href="/zh/docs">使用手册</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">README</a>
             <span class="sep" aria-hidden="true">·</span>
             <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">本次更新日志</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="/zh/docs">使用手册</a>
           </div>
         </div>
       </div>

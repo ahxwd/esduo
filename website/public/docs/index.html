@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EsDuo User Guide — Connections, Overview Diagnostics, Indices and Settings</title>
+  <meta name="description" content="Step-by-step EsDuo user guide: Elasticsearch connections and safe defaults, cluster overview and health diagnostics, index management, document browser, structured query, Any Request console, settings page, app lock, portable packages and credential safety.">
+  <meta name="author" content="EsDuo">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://esduo.pages.dev/docs">
+  <link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs">
+  <link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs">
+  <link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="EsDuo">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="EsDuo User Guide — Connections, Overview Diagnostics, Indices and Settings">
+  <meta property="og:description" content="Step-by-step EsDuo user guide: Elasticsearch connections and safe defaults, cluster overview and health diagnostics, index management, document browser, structured query, Any Request console, settings page, app lock, portable packages and credential safety.">
+  <meta property="og:url" content="https://esduo.pages.dev/docs">
+  <meta property="og:image" content="https://esduo.pages.dev/assets/img/screenshots/en/01-overview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.1">
+  <script src="/assets/js/theme.js?v=0.2.1"></script>
+  <script src="/assets/js/main.js?v=0.2.1" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.2-3.1-.12-.3-.52-1.48.11-3.08 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.6.23 2.78.11 3.08.75.81 1.2 1.84 1.2 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  </svg>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="EsDuo">
+        <img class="brand-mark" src="/assets/img/mark-64.png" width="28" height="28" alt="">
+        <span class="brand-name">Es<span>Duo</span></span>
+      </a>
+      <nav class="nav" id="primary-nav" aria-label="Primary">
+                <a href="/#features">Features</a>
+        <a href="/#gallery">Interface</a>
+        <a href="/#security">Security</a>
+        <a href="/#download">Download</a>
+        <a href="/#changelog">Changelog</a>
+        <a href="/docs" class="active" aria-current="page">Guide</a>
+      </nav>
+      <div class="header-actions">
+        <a class="lang-switch" href="/zh/docs" hreflang="zh-CN" lang="zh-CN" aria-label="中文">中文</a>
+        <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Toggle light / dark theme" title="Toggle light / dark theme">
+          <svg class="icon icon-sun" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="icon icon-moon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+        <a class="icon-btn gh-link" href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer" aria-label="View source on GitHub" title="GitHub repository">
+          <svg class="icon" fill="currentColor" aria-hidden="true"><use href="#i-github"/></svg>
+        </a>
+        <a class="btn btn-primary btn-sm" href="/#download">Download</a>
+        <button class="icon-btn nav-toggle" id="nav-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="primary-nav">
+          <svg class="icon icon-menu" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-menu"/></svg>
+          <svg class="icon icon-close" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="doc-hero">
+      <div class="container">
+        <span class="eyebrow">Documentation · v0.2.1</span>
+        <h1>EsDuo User Guide</h1>
+        <p>From the first connection and cluster health diagnostics to index management, document browsing, structured query, the Any Request console, the settings workspace page, app lock and portable packages.</p>
+        <div class="doc-hero-actions">
+          <a class="btn btn-primary" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
+            <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-download"/></svg>
+            Download latest
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">GitHub repository</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="container doc-layout">
+      <aside class="doc-toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <a href="#chapter-1">Interface overview</a>
+          <a href="#chapter-2">1. Connect to an Elasticsearch cluster</a>
+          <a href="#chapter-3">2. Cluster overview and health diagnostics</a>
+          <a href="#chapter-4">3. Index management</a>
+          <a href="#chapter-5">4. Document browser, search and export</a>
+          <a href="#chapter-6">5. Structured query</a>
+          <a href="#chapter-7">6. Any Request console</a>
+          <a href="#chapter-8">7. Appearance, settings page and app lock</a>
+          <a href="#chapter-9">8. Installation: installers and portable packages</a>
+          <a href="#chapter-10">9. Debug logs, notifications and troubleshooting</a>
+          <a href="#chapter-11">10. Credential safety and write protection</a>
+        <div class="doc-toc-links">
+          <a href="/zh/docs">中文文档</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/docs/guide.en.md" target="_blank" rel="noopener noreferrer">Markdown source</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+        </div>
+      </aside>
+      <article class="doc-content">
+        <p>This guide walks through EsDuo&#x27;s everyday workflow: creating your first connection, checking cluster health and diagnostics, managing indices, browsing documents, building structured queries and using the Any Request console, followed by the settings workspace page, app lock, portable installation and credential safety. For the complete feature list see the <a href="https://github.com/ahxwd/esduo/blob/main/README.md">README</a> and <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md">CHANGELOG</a>.</p>
+<blockquote class="doc-callout">
+<p>Screenshots were captured from v0.2.1 (2026-12-25) against a sample Elasticsearch cluster (English UI, macOS light theme, 1440×900). The Chinese version is available at <a href="https://esduo.pages.dev/zh/docs">esduo.pages.dev/zh/docs</a> and the Markdown source lives at <a href="https://github.com/ahxwd/esduo/blob/main/docs/guide.en.md">docs/guide.en.md</a>.</p>
+</blockquote>
+<h2 id="chapter-1">Interface overview</h2>
+<p>The main window is made up of these regions:</p>
+<ul>
+<li><strong>Merged chrome row</strong>: New Connection and the sidebar collapse / expand toggle on the left, workspace tabs on the right. The title bar and tab strip share one 38px row that reserves safe space for macOS traffic lights or Windows / Linux caption buttons. Right-clicking a tab offers Close tab / Close all to the left / Close all to the right; blank space remains draggable.</li>
+<li><strong>Dockable sidebar</strong>: connection search and live stats (<code>1 connection · 1 online</code> / <code>Matching 1 / 2 connections</code>) at the top, folders and the connection tree below, and an inline &quot;+ New Folder&quot; entry pinned at the bottom. Each connection row is one compact line: expander, status dot, name, environment badge, read-only badge and the <code>...</code> menu. Once connected, the status dot uses the environment guard colour (production red, staging orange, test green); connecting, error and idle keep warning, danger and neutral colours.</li>
+<li><strong>Connection tree</strong>: expanding a connection shows three collapsible groups — Cluster, Indices and Query &amp; Request. The Indices group header carries a search toggle and a refresh button; clicking search reveals the index search field temporarily. Tree rows use a compact 22px height.</li>
+<li><strong>Workspace</strong>: a 4px environment guard strip sits at the top of the right-hand workspace in the connection&#x27;s guard colour, followed by the active tab or the settings page. Page headers show the connection name, environment badge, health pill and page-level actions; there is no duplicated global connection bar.</li>
+<li><strong>Content-driven heights and collapsing</strong>: node / shard / index preview / alias cards collapse with a compact 22px chevron. Tables size to their actual rows (up to 8 rows for overview cards and 12 for detail tables on wide windows, dropping to 5 / 7 below 1180px) and scroll internally past the cap, while empty and short states shrink automatically.</li>
+<li><strong>Status bar</strong>: pinned to the bottom of the window across tabs, pages and dialogs. The left shows active connection status; wide windows add the active tab label and index count; the right pins <code>[All tabs] [Notifications] [Settings] [Lock]</code> (Lock is hidden when no app-lock password is configured), and Settings / Lock stay clickable until the app is locked.</li>
+</ul>
+<h3>All tabs and notifications</h3>
+<ul>
+<li><strong>All tabs</strong> (status-bar search anchor): opens a quick switcher over open tabs, filterable by connection name, environment, tab kind and title; click a row to switch and close the overlay.</li>
+<li><strong>Notifications</strong> (status-bar bell anchor): aggregates in-app events such as a new release, connection failures and local configuration read errors. It shows an unread count and can be cleared in one click.</li>
+</ul>
+<h2 id="chapter-2">1. Connect to an Elasticsearch cluster</h2>
+<p>Click <strong>New Connection</strong> on the left of the top chrome row to open the connection dialog. It is grouped into <strong>Basic info</strong>, <strong>Node addresses</strong>, <strong>Authentication &amp; TLS</strong>, <strong>Environment &amp; safety</strong> and <strong>Connection test</strong> cards. Clicking the backdrop or pressing Esc does not close the dialog; entered values are preserved.</p>
+<h3>Basic info</h3>
+<div class="doc-table"><table>
+<thead><tr><th>Field</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Connection name</td><td>Required; shown in the sidebar, tabs and status bar, e.g. <code>Local dev cluster</code></td></tr>
+<tr><td>Folder (optional)</td><td>Empty means top level; pick an existing folder from the select, or create one at the bottom of the sidebar first</td></tr>
+<tr><td>Request timeout (ms)</td><td>Defaults to <code>10000</code>; must be a positive number up to 120000</td></tr>
+</tbody></table></div>
+<p>Node addresses live in their own <strong>Node addresses</strong> card: multiple addresses are supported (comma or newline separated), missing schemes default to <code>http://</code>, and failed requests automatically fail over to healthy nodes while remembering the preferred node.</p>
+<h3>Authentication &amp; TLS</h3>
+<div class="doc-table"><table>
+<thead><tr><th>Auth mode</th><th>Fields</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>None</td><td>—</td><td>Sends no auth header; choose Basic or API Key if the cluster has security enabled</td></tr>
+<tr><td>Basic (username / password)</td><td>Username, password</td><td>Sent as <code>Authorization: Basic</code></td></tr>
+<tr><td>API Key</td><td>API Key</td><td>Accepts an encoded API Key (Base64) or <code>id:api_key</code>, sent as <code>Authorization: ApiKey</code></td></tr>
+</tbody></table></div>
+<p>The card also provides <strong>Skip TLS certificate verification (self-signed / test only)</strong>. Passwords and API keys are stored only in <code>credentials.json</code> (0600), never in <code>connections.json</code>.</p>
+<h3>Environment &amp; safety</h3>
+<div class="doc-table"><table>
+<thead><tr><th>Field</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Environment</td><td>Dev / Test / Staging / Prod; new connections default to Production</td></tr>
+<tr><td>Top guard border colour</td><td>Follow environment default / Red / Orange / Yellow / Green / Blue / Purple / Gray</td></tr>
+<tr><td>Read-only mode</td><td>On by default for new connections; when enabled it blocks index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and PUT / DELETE / PATCH in Any Request in the UI, the state layer and before any request is sent</td></tr>
+</tbody></table></div>
+<p><strong>Safe defaults</strong>: new connections start in the production environment (red guard strip at the top of the workspace) with read-only mode enabled. To perform writes, turn read-only off explicitly in the connection editor and save.</p>
+<h3>Test and save</h3>
+<ul>
+<li><strong>Test connection</strong> steps through configuration validation, node handshake (<code>GET /</code>) and cluster health (<code>_cluster/health</code>), showing per-step duration, pass / fail state and details.</li>
+<li><strong>Inline validation</strong>: missing name, invalid addresses, missing credentials or invalid timeout errors appear directly under the matching field.</li>
+<li><strong>Save / Save &amp; Connect</strong>: saved connections appear in the sidebar; double-click a disconnected row or use the <code>...</code> / right-click menu to connect.</li>
+</ul>
+<h3>Sidebar and connection folders</h3>
+<ul>
+<li>The top search box filters by connection name, address and auth mode, reports the match count and automatically expands folders that contain matches.</li>
+<li>Connection row context menus / the <code>...</code> menu offer connect, reconnect, disconnect, edit, duplicate, copy name / address, move to folder and delete. Editing, duplicating and deleting are blocked while connecting or connected; disconnecting closes every tab of that connection and clears its runtime snapshot.</li>
+<li>Click <strong>+ New Folder</strong> at the bottom of the sidebar to type a name inline and save (Enter works) without a modal dialog. Right-click a folder to rename or delete it; deleting a folder moves its connections back to the top level instead of deleting them.</li>
+<li>Drag a connection row onto a folder to group it, or onto empty space to move it back to the top level. Right-click empty sidebar space to create a connection or folder.</li>
+</ul>
+<h2 id="chapter-3">2. Cluster overview and health diagnostics</h2>
+<figure class="doc-figure"><a href="/assets/img/screenshots/en/01-overview.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/en/01-overview.png" alt="Cluster overview and health diagnostics" width="1440" height="900" loading="lazy"></a><figcaption>Cluster overview and health diagnostics</figcaption></figure>
+<p>Click <strong>Cluster Overview</strong> in the sidebar (or the shortcut on the empty workspace) after connecting. From top to bottom:</p>
+<ul>
+<li><strong>Cluster health</strong>: status badge, nodes / data nodes, active shards, active primary shards, unassigned shards, initializing / relocating shards, active shards percentage and delayed unassigned shards.</li>
+<li><strong>Diagnostic strip</strong>: when anomalies exist, clickable counters appear below the statistic tiles (Unassigned / Initializing / Relocating / Delayed unassigned). Clicking a counter turns on &quot;Unready only&quot;, fills the shard filter below and expands the shard card; a healthy cluster shows just one line, &quot;No anomalies&quot;.</li>
+<li><strong>Cluster info</strong>: configured connection address, cluster name, UUID, version (including distribution and Lucene version), master node, node count, index count, shard count, document count, storage and fetch time.</li>
+<li><strong>Unready shards</strong>: shown only when some shards are not <code>STARTED</code>, listing the reason and duration. Click a row or <strong>View reason</strong> to open shard details and run <code>POST _cluster/allocation/explain</code> for the diagnosis and raw JSON response.</li>
+<li><strong>Nodes</strong>: master marker, name, configured connection address, roles, heap, memory, CPU, load, disk, uptime and <strong>Details</strong>. Clicking a row or Details opens the node dialog with all node parameters and attributes.</li>
+<li><strong>Shards</strong>: filter by index / node / state / reason, the &quot;Unready only&quot; switch and a <strong>Clear shard filters</strong> action. The table supports dynamic height and horizontal scrolling; click a row or <strong>Details</strong> for shard parameters and allocation diagnostics.</li>
+<li><strong>Index overview</strong>: total index, document and storage counts plus the first 10 indices; when indices are unhealthy or closed, shared <code>All / RED / YELLOW / Closed</code> health chips appear to filter the preview rows; <strong>View all indices</strong> opens the index management page.</li>
+<li><strong>Aliases</strong>: lists related indices and index counts per alias.</li>
+</ul>
+<p>All overview tables show the connection&#x27;s configured address instead of pod-internal addresses reported by <code>_nodes</code> / <code>_cat/shards</code>; cluster-internal host / IP / transport values remain only in node and shard detail dialogs under explicit &quot;cluster-internal&quot; labels for diagnostics. Long explanations live in tooltips, and the 22px chevron at the left of each card title collapses its body.</p>
+<h2 id="chapter-4">3. Index management</h2>
+<figure class="doc-figure"><a href="/assets/img/screenshots/en/02-indices.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/en/02-indices.png" alt="Index management and health filters" width="1440" height="900" loading="lazy"></a><figcaption>Index management and health filters</figcaption></figure>
+<p>Click <strong>Index Management</strong> in the sidebar. The header provides Refresh and <strong>New Index</strong>, while the toolbar contains:</p>
+<ul>
+<li><strong>Index-name filter</strong>: type to filter by name in real time; when filtering, <code>Showing x / y indices</code> appears next to the filter.</li>
+<li><strong>Health filter chips</strong>: the same <code>All / RED / YELLOW / Closed</code> chips as the overview, showing only categories that exist; they combine with the name filter.</li>
+<li><strong>Clear index filters</strong>: resets both name and health filters.</li>
+<li><strong>Row-hugging table</strong>: the table sizes to its rows and caps with internal scrolling when long (up to 12 rows on wide windows, 7 on narrow windows).</li>
+</ul>
+<p>Columns are index name, health, status (open / closed), primaries, replicas, docs, deleted docs, store size and aliases. Double-clicking a row opens the document browser; the right-click / <code>...</code> menu offers:</p>
+<ul>
+<li><strong>Browse documents</strong>: opens the index in a document browser tab.</li>
+<li><strong>Manage aliases…</strong>: list existing aliases, remove aliases and add a new alias via <code>POST _aliases</code>.</li>
+<li><strong>Test analyzer…</strong>: calls <code>POST {index}/_analyze</code> with an optional analyzer and shows position / token / type / offset.</li>
+<li><strong>Refresh / Flush</strong>: executes the real refresh and flush requests.</li>
+<li><strong>Optimize (Force Merge)…</strong>: max segments, only expunge deletes and flush options.</li>
+<li><strong>Open / Close index</strong>: shown according to the current state.</li>
+<li><strong>Delete index…</strong>: requires confirmation and is irreversible.</li>
+</ul>
+<p>The <strong>New Index</strong> dialog validates the index name (lowercase; must not contain spaces, commas, quotes, <code>* ? &quot; &lt; &gt; / \</code>, and must not start with <code>- _ +</code>), primaries (1–1024) and replicas (0–1024). With zero replicas cluster health may show YELLOW.</p>
+<h2 id="chapter-5">4. Document browser, search and export</h2>
+<figure class="doc-figure"><a href="/assets/img/screenshots/en/03-browse.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/en/03-browse.png" alt="Document browser and field details" width="1440" height="900" loading="lazy"></a><figcaption>Document browser and field details</figcaption></figure>
+<p>Click an index name in the sidebar index list (or double-click an index table row) to open a document browser tab.</p>
+<h3>Query toolbar</h3>
+<ul>
+<li><strong>Query</strong>: Elasticsearch <code>query_string</code> syntax such as <code>status:200 AND message:error</code>; empty matches all. Press Enter or click Search to run.</li>
+<li><strong>Page size</strong>: 1–10000; the default comes from the settings page.</li>
+<li><strong>Sort field</strong>: unsorted (by relevance), <code>_doc</code>, <code>_score</code> and fields from the index mapping; a descending switch appears for an explicit field.</li>
+<li><strong>Search</strong>: the primary action; the header also offers Refresh, Structured Query, Export JSON and Export CSV.</li>
+</ul>
+<h3>Results and paging</h3>
+<p>Hits appear in a virtualized table with <code>_index</code>, <code>_id</code>, <code>_score</code> and flattened <code>_source</code> field columns; the column set follows the current result fields, with resizable columns and horizontal scrolling. The paging bar shows total hits, current range and elapsed time, plus first / previous / next page.</p>
+<h3>Document details</h3>
+<p>Selecting a hit opens the detail pane below the split (click it again to deselect):</p>
+<ul>
+<li><strong>Table / JSON views</strong>: the table view lists flattened fields and values (including nested paths such as <code>nested.path</code>), while JSON shows formatted <code>_source</code>. Copy <code>_source</code> / <code>_id</code> or individual field values.</li>
+<li><strong>Detail search</strong>: type a keyword to count and highlight matches with previous / next navigation.</li>
+<li><strong>Export</strong>: Export JSON saves the raw search response; Export CSV writes <code>_index,_type,_id,_score</code> plus all <code>_source</code> columns.</li>
+</ul>
+<h2 id="chapter-6">5. Structured query</h2>
+<figure class="doc-figure"><a href="/assets/img/screenshots/en/04-query.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/en/04-query.png" alt="Structured query builder" width="1440" height="900" loading="lazy"></a><figcaption>Structured query builder</figcaption></figure>
+<p>Click <strong>Structured Query</strong> in the sidebar. Opening the page only loads index field mappings; no search runs until you click Search.</p>
+<h3>Building a query</h3>
+<ul>
+<li><strong>Index</strong>: pick from the cluster index list (including <code>_all</code>), choose <strong>Page size</strong>, <strong>Output</strong> (table / JSON), <strong>Load fields</strong> and <strong>Show query DSL</strong>.</li>
+<li><strong>Condition rows</strong>: each row combines a <code>must</code> / <code>must_not</code> / <code>should</code> slot, a field, an operator and a value. Operators follow the field type: <code>term</code>, <code>match</code>, <code>match_phrase</code>, <code>wildcard</code>, <code>prefix</code>, <code>fuzzy</code>, <code>query_string</code>, <code>range</code>, <code>exists</code>, <code>missing</code>.</li>
+<li><strong>range</strong>: supports lower / upper bounds with <code>gt</code> / <code>gte</code> / <code>lt</code> / <code>lte</code> and needs at least one bound; <code>exists</code> / <code>missing</code> need no value.</li>
+<li><strong>Add / remove clauses</strong>: <strong>+ Add condition</strong> appends a row and Delete removes it; empty clauses or <code>match_all</code> produce <code>{&quot;match_all&quot;:{}}</code>.</li>
+<li><strong>Live DSL</strong>: <strong>Show query DSL</strong> expands the request body preview, which can be copied to the clipboard or reused in Any Request.</li>
+</ul>
+<h3>Viewing results</h3>
+<ul>
+<li><strong>Output views</strong>: table, raw JSON response, or <strong>Show as <code>_source</code> JSON</strong> to inspect each hit&#x27;s source.</li>
+<li><strong>Result search</strong>: filters rows by keyword and reports <code>n / total hits</code>, highlighting matches at glyph level in table cells, <code>_source</code> cards and raw JSON; copy result JSON or export JSON / CSV.</li>
+<li><strong>Paging</strong>: the result table follows the page size and scrolls through hits.</li>
+</ul>
+<h2 id="chapter-7">6. Any Request console</h2>
+<p>Click <strong>Any Request</strong> in the sidebar. The configured cluster address is always visible in the header before sending. On read-only connections <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> requests are blocked before they leave the app.</p>
+<ul>
+<li><strong>Method and path</strong>: <code>GET</code> / <code>POST</code> / <code>PUT</code> / <code>DELETE</code> / <code>HEAD</code> / <code>PATCH</code>; a missing leading <code>/</code> is added automatically.</li>
+<li><strong>Body</strong>: JSON editor with live validation, Pretty formatting and Clear.</li>
+<li><strong>Presets</strong>: a menu of common endpoints including cluster info, health, state, nodes, stats, <code>_cat/*</code>, templates and <code>_search</code>.</li>
+<li><strong>Request history</strong>: deduplicated by method and path, keeping up to 100 entries; click to restore into the editor; persisted to <code>request_history.json</code> (0600).</li>
+<li><strong>Send and response</strong>: shows status code, method / path, actual node address, elapsed time and byte count, with pretty-printed JSON; copy or export the response as <code>.json</code> / <code>.txt</code>.</li>
+<li><strong>Response search</strong>: find keywords in the response body with highlights and a hit count.</li>
+</ul>
+<h2 id="chapter-8">7. Appearance, settings page and app lock</h2>
+<figure class="doc-figure"><a href="/assets/img/screenshots/en/05-settings.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/en/05-settings.png" alt="Settings workspace page and theme previews" width="1440" height="900" loading="lazy"></a><figcaption>Settings workspace page and theme previews</figcaption></figure>
+<p>Click the gear anchor <strong>Open settings</strong> in the status bar to open the settings page. Settings are now an <strong>independent workspace page</strong>: the sidebar and status bar anchors remain interactive, and clicking any tab or sidebar entry closes settings and returns to that page; Close or Cancel returns to the previous tab. The left column holds category navigation (General / Browsing &amp; Query / Logs / About) with a search box, and the footer stays pinned with Reset Defaults / Cancel / Apply / Save Settings.</p>
+<h3>General: appearance, display and layout</h3>
+<ul>
+<li><strong>Theme</strong>: follow-system, built-in light / dark, and five flat native palettes (One Dark Pro Flat, One Dark Pro Night Flat, One Light Flat, GitHub Light, GitHub Light Flat), grouped into System / Light / Dark preview cards.</li>
+<li><strong>App icon</strong>: Default, Dark, Light, Mono or a custom image (PNG / JPEG, automatically cropped to a square).</li>
+<li><strong>Interface language</strong>: Chinese / English.</li>
+<li><strong>Font and font size</strong>: font family (System default / Sans / Serif / Monospace) and font size (80%–140%, default 100%) applied to all interface text.</li>
+<li><strong>Window opacity</strong>: 75%–100%.</li>
+<li><strong>Startup</strong>: optionally auto-connect the last active connection (off by default).</li>
+<li><strong>Config directory</strong>: shows the local config directory path with a button to open it.</li>
+<li><strong>Export / import settings</strong>: <code>esduo-settings</code> JSON contains preferences only — never passwords, API keys, the app-lock hash or update tokens; imports apply immediately.</li>
+<li><strong>App lock</strong>: set / change / clear the password, configure idle auto-lock and biometric unlock, or lock immediately.</li>
+</ul>
+<h3>Browsing &amp; Query</h3>
+<p>Default page size controls the page size of subsequently opened document browser and structured query tabs (1–10000).</p>
+<h3>Logs and About</h3>
+<ul>
+<li><strong>Logs</strong>: enable debug mode to write <code>debug.log</code> in the config directory (never passwords, API keys or tokens); copy, export, clear and open the log directory, or use <strong>Report an issue</strong> to bundle the zipped log with a prefilled GitHub Issue.</li>
+<li><strong>About</strong>: current version, in-app changelog for the current release, update channel / feed URL / access token, check for updates and install updates.</li>
+</ul>
+<h3>App lock and biometrics</h3>
+<figure class="doc-figure"><a href="/assets/img/screenshots/en/06-lock.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/en/06-lock.png" alt="App lock screen" width="1440" height="900" loading="lazy"></a><figcaption>App lock screen</figcaption></figure>
+<ul>
+<li>After setting an app-lock password, a lock anchor appears in the status bar. Clicking <strong>Lock</strong> or exceeding the idle auto-lock interval immediately disconnects all connections and clears workspace tabs, leaving only the lock screen.</li>
+<li>Unlock with the app-lock password (press Enter to submit) or platform biometrics (Touch ID on macOS, Windows Hello on Windows), invoked only when you click unlock.</li>
+<li>The app-lock password is stored only as a salted PBKDF2-HMAC-SHA256 hash (100,000 iterations) in <code>credentials.json</code> with 0600 permissions.</li>
+</ul>
+<h2 id="chapter-9">8. Installation: installers and portable packages</h2>
+<p>Every release ships both installers and no-install portable packages on GitHub Releases:</p>
+<div class="doc-table"><table>
+<thead><tr><th>Platform</th><th>Installer</th><th>Portable package (unpack and run)</th></tr></thead>
+<tbody>
+<tr><td>macOS</td><td><code>esduo-&lt;version&gt;-arm64.dmg</code> (Apple Silicon), <code>esduo-&lt;version&gt;-amd64.dmg</code> (Intel); drag into Applications</td><td><code>esduo-&lt;version&gt;-arm64-portable.zip</code>, <code>esduo-&lt;version&gt;-amd64-portable.zip</code>; unzip and run <code>EsDuo.app</code></td></tr>
+<tr><td>Windows</td><td><code>esduo-setup-&lt;version&gt;-amd64.exe</code> (NSIS installer)</td><td><code>esduo-&lt;version&gt;-windows-amd64-portable.zip</code>; unzip and run <code>EsDuo/EsDuo.exe</code></td></tr>
+<tr><td>Linux</td><td><code>esduo_&lt;version&gt;_amd64.deb</code>, <code>esduo-&lt;version&gt;-1.x86_64.rpm</code></td><td><code>esduo-&lt;version&gt;-linux-amd64.tar.gz</code>; extract and run the launcher script / executable inside</td></tr>
+</tbody></table></div>
+<ul>
+<li>Portable packages do not touch system install directories and need no administrator rights, which suits USB drives or temporary troubleshooting. Settings, credentials and request history still stay in the local config directory (override with <code>ESDUO_HOME</code>).</li>
+<li>Releases also include <code>SHA256SUMS.txt</code> so downloads can be verified with <code>shasum -a 256 -c</code> or <code>sha256sum -c</code>.</li>
+</ul>
+<h2 id="chapter-10">9. Debug logs, notifications and troubleshooting</h2>
+<ul>
+<li><strong>Notification center</strong> records update notices, connection failure reasons and config read errors; the status-bar bell shows the unread count, opening it marks entries read and it can be cleared in one click.</li>
+<li><strong>Debug mode</strong> enabled under Settings → Logs records connection tests, overview refreshes, searches, index actions, Any Request calls and errors to <code>debug.log</code> in the config directory; logs never contain passwords, API keys, the app-lock hash or tokens.</li>
+<li><strong>Report an issue</strong> zips the debug log, copies its path and opens a prefilled GitHub Issue page; attach the zip to the issue.</li>
+<li>Startup problems such as a config read error appear in the top banner and the notification center; all connection profiles, credentials and preferences stay in the local config directory.</li>
+</ul>
+<h2 id="chapter-11">10. Credential safety and write protection</h2>
+<ul>
+<li><strong>Credential isolation</strong>: <code>connections.json</code> stores only non-sensitive fields (name, addresses, auth mode, TLS, timeout, environment, read-only); Basic passwords, API keys, the app-lock hash and update tokens live in <code>credentials.json</code> with 0600 permissions.</li>
+<li><strong>Safe defaults</strong>: new connections default to production + read-only, with the environment guard colour reflected on the sidebar status dot and the workspace top strip.</li>
+<li><strong>Read-only interception</strong>: read-only connections disable write actions in the UI and reject them again in the state layer and before any request — index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> in Any Request.</li>
+<li><strong>High-risk confirmations</strong>: index delete, Force Merge, alias changes and similar dialogs require explicit confirmation and explain the impact of irreversible actions.</li>
+<li><strong>Local first</strong>: the app only contacts the Elasticsearch nodes you configure; GitHub is contacted only for update checks, the website or issue feedback. Locking the app disconnects every connection and clears workspace tabs immediately.</li>
+</ul>
+        <div class="doc-end">
+          <a href="https://github.com/ahxwd/esduo/blob/main/docs/guide.en.md" target="_blank" rel="noopener noreferrer">User guide Markdown</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+          <a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/" aria-label="EsDuo home">
+            <img class="brand-mark" src="/assets/img/mark-64.png" width="28" height="28" alt="">
+            <span class="brand-name">Es<span>Duo</span></span>
+          </a>
+          <p>A cross-platform Elasticsearch desktop client built with Go and MyGo Native UI. Native GPU rendering, zero WebView, pure Go without cgo.</p>
+          <div class="footer-badges">
+            <span>v0.2.1</span>
+            <span>Go 1.27.3</span>
+            <span>Apache-2.0</span>
+            <span>macOS · Windows · Linux</span>
+          </div>
+        </div>
+        <div class="footer-col"><h4>Product</h4><a href="/#features">Core features</a><a href="/#gallery">Interface preview</a><a href="/#download">Download</a></div>
+        <div class="footer-col"><h4>Resources</h4><a href="/docs">User guide</a><a href="/zh/docs">中文文档</a><a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a><a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a></div>
+        <div class="footer-col"><h4>Project</h4><a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">Source repository</a><a href="https://github.com/ahxwd/esduo/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a><a href="https://github.com/ahxwd/esduo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0 License</a></div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 EsDuo · Built with Go and MyGo Native UI</span>
+        <span>Static site · no tracking scripts · hosted on Cloudflare Pages</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

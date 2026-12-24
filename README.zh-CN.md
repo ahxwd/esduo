@@ -11,7 +11,7 @@
 
 EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群概览、索引管理、文档浏览、结构化查询与任意 REST 请求功能，重写为参考 KafkaDuo 技术栈与架构风格的原生桌面应用，并补齐了多连接管理、凭据隔离存储、中英双语、多套扁平主题与预览卡片、带生物识别的应用锁、分类设置中心、调试日志与在线更新。
 
-[English](README.md) · [官网](https://esduo.pages.dev/) · [Releases](https://github.com/ahxwd/esduo/releases)
+[English](README.md) · [官网](https://esduo.pages.dev/) · [使用手册](https://esduo.pages.dev/zh/docs) · [Releases](https://github.com/ahxwd/esduo/releases)
 
 ---
 
@@ -118,15 +118,15 @@ EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群�
 
 从 [Releases](https://github.com/ahxwd/esduo/releases) 下载对应平台安装包：
 
-- **macOS**：打开 `esduo-<version>-arm64.dmg`（Apple Silicon）或 `esduo-<version>-amd64.dmg`（Intel），将 EsDuo 拖入「应用程序」。
-- **Windows**：运行 NSIS 安装程序 `esduo-setup-<version>-amd64.exe`。
-- **Linux**：使用 `apt` / `dpkg` 安装 `esduo_<version>_amd64.deb`，或使用 `dnf` / `rpm` 安装对应的 `.rpm` 包。
+- **macOS**：打开 `esduo-<version>-arm64.dmg`（Apple Silicon）或 `esduo-<version>-amd64.dmg`（Intel），将 EsDuo 拖入「应用程序」；也可下载 `esduo-<version>-<arch>-portable.zip`，解压后直接运行 `EsDuo.app`。
+- **Windows**：运行 NSIS 安装程序 `esduo-setup-<version>-amd64.exe`；也可使用 `esduo-<version>-windows-amd64-portable.zip`，解压后运行 `EsDuo/EsDuo.exe`。
+- **Linux**：使用 `apt` / `dpkg` 安装 `esduo_<version>_amd64.deb`，或使用 `dnf` / `rpm` 安装对应的 `.rpm` 包；也可解压 `esduo-<version>-linux-amd64.tar.gz` 直接运行。
 
-Release 只发布安装包——App 包、裸二进制、图标、plist、安装脚本与压缩包都不再上传。
+Release 发布各平台安装包与免安装便携包，并附带 `SHA256SUMS.txt` 校验文件。
 
 首次启动后：
 
-1. 点击左侧「新建连接」，填写节点地址（如 `http://localhost:9200`）与认证方式；
+1. 点击顶栏「新建连接」，填写节点地址（如 `http://localhost:9200`）与认证方式；
 2. 点击连接行上的「连接」测试并接入集群，自动加载健康状态、节点与索引；
 3. 在左侧展开树中打开集群概览、索引管理、结构化查询、任意请求，或点击索引名称浏览文档。
 
@@ -143,19 +143,24 @@ Release 只发布安装包——App 包、裸二进制、图标、plist、安装
 go test ./...
 go tool mygo vet .
 
-# 仅构建当前宿主平台的安装包
+# 仅构建当前宿主平台的安装包与便携包
 ./scripts/build-all.sh
+# 或指定目标
+./scripts/build-all.sh darwin/arm64
+
+# 由 docs/guide*.md 重新生成官网手册页面 /docs 与 /zh/docs
+python3 scripts/build-site-docs.py
 ```
 
-`scripts/build-all.sh` 只调用 `go tool mygo build` 构建当前宿主平台的安装包：
+`scripts/build-all.sh` 只调用 `go tool mygo build` 构建当前宿主平台（或指定目标）的安装包与便携包：
 
-| 宿主平台 | `build/` 下的安装包 |
-| --- | --- |
-| macOS | `darwin-arm64/esduo-<version>-arm64.dmg`、`darwin-amd64/esduo-<version>-amd64.dmg` |
-| Windows | `windows-amd64/esduo-setup-<version>-amd64.exe`（NSIS） |
-| Linux | `linux-<arch>/esduo_<version>_<arch>.deb`、`linux-<arch>/esduo-<version>-1.<arch>.rpm` |
+| 宿主平台 | `build/` 下的安装包 | 便携包 |
+| --- | --- | --- |
+| macOS | `darwin-<arch>/esduo-<version>-<arch>.dmg` | `darwin-<arch>/esduo-<version>-<arch>-portable.zip`（内含 `EsDuo.app`） |
+| Windows | `windows-amd64/esduo-setup-<version>-amd64.exe`（NSIS） | `windows-amd64/esduo-<version>-windows-amd64-portable.zip` |
+| Linux | `linux-<arch>/esduo_<version>_<arch>.deb`、`esduo-<version>-1.<rpm-arch>.rpm` | `linux-<arch>/esduo-<version>-linux-<arch>.tar.gz` |
 
-App 包、裸二进制、图标、plist、安装脚本、包构建文件与压缩包在打包后都会从 `build/` 中丢弃。
+App 包、裸二进制、图标、plist、安装脚本、包构建文件等中间产物在打包后都会从 `build/` 中丢弃。
 
 ---
 

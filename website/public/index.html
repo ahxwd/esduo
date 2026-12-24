@@ -39,9 +39,9 @@
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" as="image" href="/assets/img/screenshots/en/01-overview.png" fetchpriority="high">
-  <link rel="stylesheet" href="/assets/css/style.css">
-  <script src="/assets/js/theme.js"></script>
-  <script src="/assets/js/main.js" defer></script>
+  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.1">
+  <script src="/assets/js/theme.js?v=0.2.1"></script>
+  <script src="/assets/js/main.js?v=0.2.1" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -122,6 +122,7 @@
         <a href="#security">Security</a>
         <a href="#download">Download</a>
         <a href="#changelog">Changelog</a>
+        <a href="/docs">Guide</a>
         <a href="#faq">FAQ</a>
       </nav>
 
@@ -465,7 +466,7 @@
         <div class="download-panel">
           <span class="eyebrow">Download</span>
           <h2>Pick your platform and start troubleshooting</h2>
-          <p class="download-lead">v0.2.1 is out: installers are built on GitHub Actions for all three platforms and published together on GitHub Releases.</p>
+          <p class="download-lead">v0.2.1 is out: installers and portable (no-install) packages are built on GitHub Actions for all three platforms and published together on GitHub Releases.</p>
 
           <div class="platform-grid">
             <article class="platform">
@@ -475,10 +476,10 @@
                 </div>
                 <div>
                   <h3>macOS</h3>
-                  <div class="platform-format">arm64 / amd64 · .dmg</div>
+                  <div class="platform-format">arm64 / amd64 · .dmg / portable .zip</div>
                 </div>
               </div>
-              <p class="platform-desc">Separate installers for Apple Silicon (arm64) and Intel (amd64). Open the .dmg and drag EsDuo into Applications.</p>
+              <p class="platform-desc">Separate .dmg installers for Apple Silicon (arm64) and Intel (amd64), plus portable .zip packages — unzip and run EsDuo.app without installing.</p>
               <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
                 <span>Download .dmg</span>
                 <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
@@ -492,10 +493,10 @@
                 </div>
                 <div>
                   <h3>Windows</h3>
-                  <div class="platform-format">amd64 · setup .exe</div>
+                  <div class="platform-format">amd64 · setup .exe / portable .zip</div>
                 </div>
               </div>
-              <p class="platform-desc">NSIS setup: run the installer wizard to install EsDuo and create Start Menu shortcuts.</p>
+              <p class="platform-desc">NSIS setup wizard for a regular install, or a portable .zip — unzip and run EsDuo/EsDuo.exe with no admin rights.</p>
               <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
                 <span>Download setup .exe</span>
                 <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
@@ -509,10 +510,10 @@
                 </div>
                 <div>
                   <h3>Linux</h3>
-                  <div class="platform-format">amd64 · .deb / .rpm</div>
+                  <div class="platform-format">amd64 · .deb / .rpm / portable .tar.gz</div>
                 </div>
               </div>
-              <p class="platform-desc">Install with your distribution's package manager: dpkg / apt for .deb, or rpm / dnf for .rpm.</p>
+              <p class="platform-desc">Install with dpkg / apt (.deb) or rpm / dnf (.rpm), or extract the portable .tar.gz and run it directly.</p>
               <a class="platform-link" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
                 <span>Download .deb / .rpm</span>
                 <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
@@ -528,6 +529,8 @@
             <a href="https://github.com/ahxwd/esduo/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
             <span class="sep" aria-hidden="true">·</span>
             <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Release notes</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="/docs">User guide</a>
           </div>
         </div>
       </div>
@@ -665,7 +668,8 @@
         <div class="footer-col">
           <h4>Resources</h4>
           <a href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a>
-          <a href="https://github.com/ahxwd/esduo/blob/main/README.md" target="_blank" rel="noopener noreferrer">Documentation</a>
+          <a href="/docs">User guide</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
           <a href="#changelog">Changelog</a>
           <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
           <a href="https://github.com/ahxwd/esduo/issues" target="_blank" rel="noopener noreferrer">Issues</a>

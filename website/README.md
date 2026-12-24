@@ -27,7 +27,9 @@ EOF
 website/
 ├── public/                        # 部署目录（Cloudflare Pages 输出目录）
 │   ├── index.html                 # 英文首页（默认语言）
+│   ├── docs/index.html            # 英文使用手册（/docs）
 │   ├── zh/index.html              # 中文首页
+│   ├── zh/docs/index.html         # 中文使用手册（/zh/docs）
 │   ├── 404.html                   # 自定义 404 页面（英文默认，附中文提示）
 │   ├── sitemap.xml                # 站点地图（en / zh-CN + hreflang）
 │   ├── robots.txt                 # 抓取规则与 Sitemap 声明
@@ -35,7 +37,7 @@ website/
 │   ├── _headers                   # Cloudflare Pages 响应头（安全头 + CSP 哈希 + 缓存）
 │   ├── _redirects                 # 便捷短链（/download、/releases、/github、/guide、/zh/*）
 │   └── assets/
-│       ├── css/style.css          # 设计令牌、浅色 / 深色主题与响应式样式
+│       ├── css/style.css          # 设计令牌、浅色 / 深色主题、响应式样式与文档页样式
 │       ├── js/theme.js            # 首屏前应用已保存主题，避免闪烁（localStorage: esduo-site-theme）
 │       ├── js/main.js             # 导航、主题切换、截图灯箱与滚动状态（中英文标签自适应）
 │       └── img/                   # 图标、品牌标记与截图（screenshots/en、screenshots/zh-CN 各 6 张）
@@ -90,14 +92,15 @@ npx wrangler pages deploy public --project-name esduo
 ## 维护说明
 
 - **站点域名**：`index.html` 与 `zh/index.html` 中的 `<link rel="canonical">`、`hreflang`、`og:url`、`og:image`、`twitter:image`、JSON-LD 里的 URL，以及 `sitemap.xml`、`robots.txt` 目前统一使用 `https://esduo.pages.dev/`；绑定自定义域名后请全局替换为正式域名。
-- **每次发版同步官网**：更新 `index.html` 与 `zh/index.html` 的版本号、下载面板（macOS arm64 / amd64 独立 DMG、Windows setup exe、Linux deb / rpm）、FAQ 与「仅本次」更新日志；中文页保持对应翻译。页面更新日志只展示本次发布，历史版本以 GitHub Releases 为准。
+- **每次发版同步官网**：更新 `index.html` 与 `zh/index.html` 的版本号、下载面板（macOS arm64 / amd64 DMG 与便携 zip、Windows setup exe 与便携 zip、Linux deb / rpm 与便携 tar.gz）、FAQ 与「仅本次」更新日志；中文页保持对应翻译。页面更新日志只展示本次发布，历史版本以 GitHub Releases 为准。
+- **使用手册**：手册 Markdown 位于仓库 `docs/guide.en.md`（英文）与 `docs/guide.md`（中文）；修改后运行 `python3 scripts/build-site-docs.py` 重新生成 `public/docs/index.html` 与 `public/zh/docs/index.html`。手册页不包含内联脚本或 JSON-LD，因此不会影响 CSP 哈希；首页导航、页脚与下载区链接到 `/docs` 与 `/zh/docs`，`/guide`、`/zh/guide` 通过 `_redirects` 跳到手册页。
 - **界面截图**：`public/assets/img/screenshots/en/` 与 `zh-CN/` 各 6 张，取自当前版本；在仓库根目录运行 `ESDUO_SCREENSHOTS=1 go test ./ui/ -run TestGenerateScreenshots` 会重新生成 `docs/screenshots/en/*.png` 与 `docs/screenshots/zh-CN/*.png`，再分别复制到 `public/assets/img/screenshots/en/` 与 `zh-CN/`。页面按 1440×900 比例展示；修改截图后如已部署需 Purge Cache。
 - **图标**：`public/assets/img/` 下各尺寸 PNG 由 `resources/icon.png` 缩放生成。
 - **缓存策略**：静态资源未做文件名哈希，`_headers` 采用按天 / 按周的缓存并配合 `stale-while-revalidate`；替换图片后如需立即生效，可在 Cloudflare 控制台 Purge Cache。
 
 ## 页面特性
 
-- **内容来源**：功能描述、版本号与更新日志整理自仓库的 `README.md`、`README.zh-CN.md` 与仅含本次发布的 `CHANGELOG.md`。
+- **内容来源**：功能描述、版本号与更新日志整理自仓库的 `README.md`、`README.zh-CN.md`、仅含本次发布的 `CHANGELOG.md` 与双语使用手册 `docs/guide*.md`。
 - **设计**：简洁的单栏与卡片布局，充足留白，克制的蓝 / 青色强调；浅色 / 深色双主题默认跟随系统，右上角可手动切换并记忆到 `localStorage`。
 - **响应式**：桌面、平板与移动端布局；移动端提供折叠导航。
 - **可访问性**：语义化地标、跳转链接、键盘可操作的灯箱（`Esc` 关闭、`←/→` 切换、焦点循环）与 `prefers-reduced-motion` 支持；界面标签随页面语言（`<html lang>`）切换。
