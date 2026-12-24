@@ -28,18 +28,38 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 	c := ui.Current()
 
 	selected := ui.NewSignal("")
+	indexQuery := ui.NewSignal("")
+	healthFilter := ui.NewSignal("")
 	createOpen := ui.NewSignal(false)
 	deleteTarget := ui.NewSignal("")
 	forceTarget := ui.NewSignal("")
 	aliasTarget := ui.NewSignal("")
 	analyzeTarget := ui.NewSignal("")
 
+	filterActive := func() bool {
+		return strings.TrimSpace(indexQuery.Get()) != "" || healthFilter.Get() != ""
+	}
 	rows := ui.NewMemoFunc(func() []es.IndexSummary {
 		ov := rt.Overview.Get()
 		if ov == nil {
 			return nil
 		}
-		return ov.Indices
+		q := strings.ToLower(strings.TrimSpace(indexQuery.Get()))
+		health := healthFilter.Get()
+		if q == "" && health == "" {
+			return ov.Indices
+		}
+		out := make([]es.IndexSummary, 0, len(ov.Indices))
+		for _, idx := range ov.Indices {
+			if q != "" && !strings.Contains(strings.ToLower(idx.Name), q) {
+				continue
+			}
+			if !indexMatchesHealthFilter(idx, health) {
+				continue
+			}
+			out = append(out, idx)
+		}
+		return out
 	}, nil)
 
 	summary := ui.NewMemoFunc(func() string {
@@ -64,7 +84,7 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 	ui.Column().Style(fillCol).Children(func() {
 		// Header.
 		ui.Row().Style(topBar).Children(func() {
-			ui.Text(tr("索引管理")).Style(s.FontSize(16), s.FontWeight(s.Bold))
+			ui.Text(tr("索引管理")).Style(pageTitle)
 			ui.Text(p.Name).Style(small, muted)
 			ui.Text(summary.Get).Style(hintStyle, s.SingleLine(true))
 			ui.Spacer()
@@ -75,23 +95,51 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 			ui.PrimaryButton(tr("新建索引")).Style(smallBtn).OnClick(func() { createOpen.Set(true) })
 		})
 
-		// Hint + error.
+		// Filter toolbar + hint + error.
 		ui.Column().Style(s.Padding(space2, space4, 0, space4), s.Gap(space2)).Children(func() {
+			ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
+				ui.SearchField(indexQuery).Placeholder(tr("按索引名过滤…")).Label(tr("过滤索引")).
+					Style(s.Width(280), s.MinHeight(rowHeight))
+				ui.Dynamic(func() {
+					ov := rt.Overview.Get()
+					if ov == nil {
+						return
+					}
+					_, _, _, hasAnomaly := indexFilterCounts(ov.Indices)
+					selectedHealth := healthFilter.Get()
+					if hasAnomaly || selectedHealth != "" {
+						indexHealthFilterChips(healthFilter, ov.Indices)
+					}
+				})
+				ui.Show(filterActive, func() {
+					ui.Button(tr("清除索引筛选")).Label(tr("清除索引筛选")).Style(ghostBtn).OnClick(func() {
+						indexQuery.Set("")
+						healthFilter.Set("")
+					})
+				})
+				ui.Spacer()
+				ui.Text(func() string {
+					if !filterActive() {
+						return ""
+					}
+					return trf("显示 %d / %d 个索引", len(rows.Get()), len(rt.Overview.Get().Indices))
+				}).Style(hintStyle, s.NoWrap(true))
+			})
 			ui.Text(tr("双击行浏览文档；右键行执行别名、刷新、Flush、Optimize、分词、打开 / 关闭与删除等操作。查询与排序文档请使用“结构化查询”或“任意请求”。")).Style(hintStyle)
 			errorBanner(func() string { return rt.OverviewError.Get() })
 		})
 
-		// Table area.
-		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Padding(space2, space4, space3, space4)).Children(func() {
+		// Table area: the table hugs its rows (capped) and scrolls inside.
+		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(space2, space4, space3, space4)).Children(func() {
 			ui.Show(func() bool {
 				return rt.Overview.Get() == nil && !rt.OverviewLoading.Get() && rt.OverviewError.Get() == ""
 			}, func() {
-				ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				ui.Box().Style(s.Width(s.Fill), s.Height(180), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 					ui.Text(tr("暂无索引数据，点击右上角“刷新”重新加载。")).Style(hintStyle)
 				})
 			})
 			ui.Show(func() bool { return rt.Overview.Get() == nil && rt.OverviewLoading.Get() }, func() {
-				ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				ui.Box().Style(s.Width(s.Fill), s.Height(180), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 					ui.Row().Style(s.Gap(space2), s.Align(s.Center)).Children(func() {
 						ui.Spinner().Style(s.Width(16), s.Height(16))
 						ui.Text(tr("正在加载索引列表…")).Style(hintStyle)
@@ -100,61 +148,73 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 			})
 			ui.Show(func() bool { return rt.Overview.Get() != nil }, func() {
 				ui.Show(func() bool { return len(rows.Get()) == 0 }, func() {
-					ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-						ui.Text(tr("集群中还没有索引，点击右上角“新建索引”创建第一个索引。")).Style(hintStyle)
+					ui.Box().Style(s.Width(s.Fill), s.Height(180), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+						ui.Text(func() string {
+							if filterActive() {
+								return tr("没有匹配的索引")
+							}
+							return tr("集群中还没有索引，点击右上角“新建索引”创建第一个索引。")
+						}).Style(hintStyle)
 					})
 				})
 				ui.Show(func() bool { return len(rows.Get()) > 0 }, func() {
-					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-						cols := []ui.TableColumn{
-							{Title: tr("索引名称"), Width: 0, MinWidth: 200},
-							{Title: tr("健康"), Width: 84},
-							{Title: tr("状态"), Width: 76},
-							{Title: tr("主分片"), Width: 74, Align: s.End},
-							{Title: tr("副本"), Width: 64, Align: s.End},
-							{Title: tr("文档数"), Width: 116, Align: s.End},
-							{Title: tr("已删除文档"), Width: 104, Align: s.End},
-							{Title: tr("存储"), Width: 100, Align: s.End},
-							{Title: tr("别名"), Width: 180},
+					ui.Dynamic(func() {
+						shown := rows.Get()
+						if len(shown) == 0 {
+							return
 						}
-						ui.Table(rows, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
-							switch col {
-							case 0:
-								ui.Text(idx.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(idx.Name)
-							case 1:
-								pill(healthLabel(idx.Health), indexHealthTone(idx.Health))
-							case 2:
-								if idx.IsClosed() {
-									pill(tr("关闭"), "warning")
-								} else {
-									ui.Text(tr("打开")).Style(small, muted)
-								}
-							case 3:
-								ui.Textf("%d", idx.Pri).Style(small, s.NoWrap(true))
-							case 4:
-								ui.Textf("%d", idx.Rep).Style(small, s.NoWrap(true))
-							case 5:
-								ui.Text(formatExact(idx.DocsCount)).Style(small, s.NoWrap(true))
-							case 6:
-								ui.Text(formatExact(idx.DocsDeleted)).Style(small, muted, s.NoWrap(true))
-							case 7:
-								ui.Text(formatBytes(idx.StoreSizeBytes)).Style(small, s.NoWrap(true))
-							case 8:
-								if len(idx.Aliases) == 0 {
-									ui.Text("-").Style(small, muted)
-								} else {
-									joined := strings.Join(idx.Aliases, ", ")
-									ui.Text(joined).Style(small, s.SingleLine(true)).Tooltip(joined)
-								}
+						height := fitTableHeight(len(shown), 30, 1, fitCap(detailTableMaxRows, detailTableMaxRowsNarrow))
+						ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
+							cols := []ui.TableColumn{
+								{Title: tr("索引名称"), Width: 0, MinWidth: 200},
+								{Title: tr("健康"), Width: 84},
+								{Title: tr("状态"), Width: 76},
+								{Title: tr("主分片"), Width: 74, Align: s.End},
+								{Title: tr("副本"), Width: 64, Align: s.End},
+								{Title: tr("文档数"), Width: 116, Align: s.End},
+								{Title: tr("已删除文档"), Width: 104, Align: s.End},
+								{Title: tr("存储"), Width: 100, Align: s.End},
+								{Title: tr("别名"), Width: 180},
 							}
-						}).RowHeight(30).Select(selected).Label(tr("索引列表")).
-							OnActivate(func(idx es.IndexSummary) {
-								st.OpenBrowserTab(c, idx.Name)
-							}).
-							CellMenu(func(m *ui.Menu, idx es.IndexSummary, col int) {
-								indexRowMenu(m, st, p.ID, idx, c, aliasTarget, analyzeTarget, forceTarget, deleteTarget)
-							}).
-							Style(s.Grow(1), s.MinHeight(0))
+							ui.Table(shown, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
+								switch col {
+								case 0:
+									ui.Text(idx.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(idx.Name)
+								case 1:
+									pill(healthLabel(idx.Health), indexHealthTone(idx.Health))
+								case 2:
+									if idx.IsClosed() {
+										pill(tr("关闭"), "warning")
+									} else {
+										ui.Text(tr("打开")).Style(small, muted)
+									}
+								case 3:
+									ui.Textf("%d", idx.Pri).Style(small, s.NoWrap(true))
+								case 4:
+									ui.Textf("%d", idx.Rep).Style(small, s.NoWrap(true))
+								case 5:
+									ui.Text(formatExact(idx.DocsCount)).Style(small, s.NoWrap(true))
+								case 6:
+									ui.Text(formatExact(idx.DocsDeleted)).Style(small, muted, s.NoWrap(true))
+								case 7:
+									ui.Text(formatBytes(idx.StoreSizeBytes)).Style(small, s.NoWrap(true))
+								case 8:
+									if len(idx.Aliases) == 0 {
+										ui.Text("-").Style(small, muted)
+									} else {
+										joined := strings.Join(idx.Aliases, ", ")
+										ui.Text(joined).Style(small, s.SingleLine(true)).Tooltip(joined)
+									}
+								}
+							}).RowHeight(30).Select(selected).Label(tr("索引列表")).
+								OnActivate(func(idx es.IndexSummary) {
+									st.OpenBrowserTab(c, idx.Name)
+								}).
+								CellMenu(func(m *ui.Menu, idx es.IndexSummary, col int) {
+									indexRowMenu(m, st, p.ID, idx, c, aliasTarget, analyzeTarget, forceTarget, deleteTarget)
+								}).
+								Style(s.Grow(1), s.MinHeight(0))
+						})
 					})
 				})
 			})
@@ -199,7 +259,7 @@ func indexRowMenu(m *ui.Menu, st *state.AppState, profileID string, idx es.Index
 func createIndexDialog(st *state.AppState, profileID string, open *ui.Signal[bool]) {
 	appDialog(open, st, func(panel ui.Element) {
 		panel.Label(tr("新建索引"))
-		panel.Style(s.Width(500), s.Padding(18), s.Gap(12))
+		panel.Style(s.Width(500), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
 		name := ui.NewSignal("")
 		shards := ui.NewSignal("1")
@@ -227,7 +287,7 @@ func createIndexDialog(st *state.AppState, profileID string, open *ui.Signal[boo
 			st.CreateIndex(c, profileID, n, sh, rep)
 		}
 
-		ui.Text(tr("新建索引")).Style(s.FontSize(16), s.FontWeight(s.Bold))
+		ui.Text(tr("新建索引")).Style(pageTitle)
 		ui.Text(tr("索引名称须为小写，且不能包含空格、逗号、引号、* ? \" < > | / \\ 等字符，也不能以 - _ + 开头。")).Style(hintStyle, s.LineHeight(1.5))
 		field(tr("索引名称 *"), tr("例如 logs-2026.01"), func() {
 			ui.TextInput(name).Placeholder("logs-2026.01").OnSubmit(submit).Label(tr("索引名称")).Style(s.Width(s.Fill))
@@ -244,7 +304,7 @@ func createIndexDialog(st *state.AppState, profileID string, open *ui.Signal[boo
 		})
 		ui.Text(tr("副本数为 0 时集群健康可能显示 yellow；创建时会发送 PUT /{index} 与 settings。")).Style(tiny, muted)
 		errorBanner(func() string { return formErr.Get() })
-		ui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
+		ui.Row().Style(s.Justify(s.End), s.Gap(space2)).Children(func() {
 			ui.Button(tr("取消")).Style(smallBtn).OnClick(func() { open.Set(false) })
 			ui.PrimaryButton(tr("创建索引")).Style(smallBtn).OnClick(submit)
 		})
@@ -254,12 +314,12 @@ func createIndexDialog(st *state.AppState, profileID string, open *ui.Signal[boo
 func deleteIndexDialog(st *state.AppState, profileID string, target *ui.Signal[string]) {
 	appDialogFor(target, st, func(name string, panel ui.Element) {
 		panel.Label(tr("删除索引"))
-		panel.Style(s.Width(480), s.Padding(18), s.Gap(12))
+		panel.Style(s.Width(480), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
-		ui.Text(tr("删除索引")).Style(s.FontSize(16), s.FontWeight(s.Bold))
+		ui.Text(tr("删除索引")).Style(pageTitle)
 		ui.Text(fmt.Sprintf(tr("确定删除索引 “%s” 吗？该操作不可恢复，索引中的全部文档与配置都会被删除。"), name)).
-			Style(s.FontSize(13), s.TextColor(s.Palette.Danger), s.LineHeight(1.5))
-		ui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
+			Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Danger), s.LineHeight(1.5))
+		ui.Row().Style(s.Justify(s.End), s.Gap(space2)).Children(func() {
 			ui.Button(tr("取消")).Style(smallBtn).OnClick(func() { target.Set("") })
 			ui.Button(tr("确认删除")).Style(primaryDanger).OnClick(func() {
 				target.Set("")
@@ -272,7 +332,7 @@ func deleteIndexDialog(st *state.AppState, profileID string, target *ui.Signal[s
 func forceMergeDialog(st *state.AppState, profileID string, target *ui.Signal[string]) {
 	appDialogFor(target, st, func(name string, panel ui.Element) {
 		panel.Label(tr("Optimize（Force Merge）"))
-		panel.Style(s.Width(540), s.Padding(18), s.Gap(12))
+		panel.Style(s.Width(540), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
 		maxSegments := ui.NewSignal("1")
 		onlyExpunge := ui.NewSignal(false)
@@ -294,7 +354,7 @@ func forceMergeDialog(st *state.AppState, profileID string, target *ui.Signal[st
 			st.ForceMergeIndex(c, profileID, name, opt)
 		}
 
-		ui.Text(tr("Optimize（Force Merge）")).Style(s.FontSize(16), s.FontWeight(s.Bold))
+		ui.Text(tr("Optimize（Force Merge）")).Style(pageTitle)
 		ui.Text(fmt.Sprintf(tr("对索引 “%s” 执行 _forcemerge，合并段并回收已删除文档的空间。该操作可能耗时较长并占用磁盘 IO，请避免在业务高峰执行。"), name)).
 			Style(small, muted, s.LineHeight(1.5))
 		field(tr("最大段数（max_num_segments）"), tr("合并后每个分片的目标段数；留空则不指定，使用集群默认行为。"), func() {
@@ -303,7 +363,7 @@ func forceMergeDialog(st *state.AppState, profileID string, target *ui.Signal[st
 		ui.Switch(onlyExpunge, tr("仅清理已删除文档（only_expunge_deletes）"))
 		ui.Switch(flush, tr("合并完成后执行 flush（flush）"))
 		errorBanner(func() string { return formErr.Get() })
-		ui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
+		ui.Row().Style(s.Justify(s.End), s.Gap(space2)).Children(func() {
 			ui.Button(tr("取消")).Style(smallBtn).OnClick(func() { target.Set("") })
 			ui.PrimaryButton(tr("执行 Optimize")).Style(smallBtn).OnClick(submit)
 		})
@@ -313,7 +373,7 @@ func forceMergeDialog(st *state.AppState, profileID string, target *ui.Signal[st
 func aliasDialog(st *state.AppState, profileID string, target *ui.Signal[string], rt *state.ProfileRuntime) {
 	appDialogFor(target, st, func(index string, panel ui.Element) {
 		panel.Label(tr("管理别名"))
-		panel.Style(s.Width(620), s.Height(560), s.MaxHeight(640), s.Padding(18), s.Gap(12))
+		panel.Style(s.Width(620), s.Height(560), s.MaxHeight(640), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
 		aliasInput := ui.NewSignal("")
 		formErr := ui.NewSignal("")
@@ -333,7 +393,7 @@ func aliasDialog(st *state.AppState, profileID string, target *ui.Signal[string]
 			st.AddAlias(c, profileID, index, alias)
 		}
 
-		ui.Text(tr("管理别名")).Style(s.FontSize(16), s.FontWeight(s.Bold))
+		ui.Text(tr("管理别名")).Style(pageTitle)
 		ui.Text(trf("索引：%s", index)).Style(small, s.TextColor(s.Palette.Accent))
 		ui.Text(tr("为索引添加或移除别名，变更通过 POST _aliases 立即作用到集群。")).Style(hintStyle)
 		ui.Column().Style(s.Gap(space1)).Children(func() {
@@ -383,7 +443,7 @@ func aliasDialog(st *state.AppState, profileID string, target *ui.Signal[string]
 func analyzeDialog(st *state.AppState, profileID string, target *ui.Signal[string]) {
 	appDialogFor(target, st, func(index string, panel ui.Element) {
 		panel.Label(tr("测试分词"))
-		panel.Style(s.Width(720), s.Height(620), s.MaxHeight(700), s.Padding(18), s.Gap(12))
+		panel.Style(s.Width(720), s.Height(620), s.MaxHeight(700), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
 		analyzer := ui.NewSignal("")
 		text := ui.NewSignal("")
@@ -409,7 +469,7 @@ func analyzeDialog(st *state.AppState, profileID string, target *ui.Signal[strin
 			})
 		}
 
-		ui.Text(tr("测试分词（_analyze）")).Style(s.FontSize(16), s.FontWeight(s.Bold))
+		ui.Text(tr("测试分词（_analyze）")).Style(pageTitle)
 		ui.Text(trf("索引：%s · POST /%s/_analyze", index, index)).Style(hintStyle)
 		ui.Row().Style(s.Align(s.End), s.Gap(space2), s.Wrap(true)).Children(func() {
 			ui.Column().Style(s.Width(180), s.Gap(space1)).Children(func() {

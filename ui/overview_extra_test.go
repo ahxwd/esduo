@@ -149,10 +149,10 @@ func TestOverviewShardExplainAndNodeDetails(t *testing.T) {
 	}
 	clickText(t, tt, "关闭")
 
-	// Index management no longer carries a query/filter box.
+	// Index management carries a name filter box and keeps the usage hint.
 	clickText(t, tt, "索引管理")
-	if tt.HasText("过滤索引") {
-		t.Errorf("index filter should be removed; texts=%q", tt.Texts())
+	if _, ok := tt.Find("过滤索引"); !ok {
+		t.Errorf("index filter missing; texts=%q", tt.Texts())
 	}
 	if !tt.HasText("查询与排序文档请使用“结构化查询”或“任意请求”。") && !strings.Contains(strings.Join(tt.Texts(), "\n"), "查询与排序文档请使用") {
 		t.Errorf("index management hint missing; texts=%q", tt.Texts())

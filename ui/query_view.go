@@ -153,7 +153,7 @@ func QueryView(st *state.AppState, tab state.WorkspaceTab) {
 	ui.Column().Style(fillCol).Children(func() {
 		// Header.
 		ui.Row().Style(topBar).Children(func() {
-			ui.Text(tr("结构化查询")).Style(s.FontSize(16), s.FontWeight(s.Bold))
+			ui.Text(tr("结构化查询")).Style(pageTitle)
 			ui.Text(p.Name).Style(small, muted)
 			ui.Text(func() string {
 				if res := d.Result.Get(); res != nil {
@@ -230,7 +230,7 @@ func queryBuilder(st *state.AppState, tabID string, d *state.QueryData, run func
 		})
 
 		// Clause rows.
-		ui.Column().Style(s.Gap(6)).Children(func() {
+		ui.Column().Style(s.Gap(space1)).Children(func() {
 			ui.For(d.Clauses, func(r *state.ClauseRow) int { return r.ID }, func(r *state.ClauseRow) {
 				queryClauseRow(st, tabID, d, r, run)
 			})
@@ -304,7 +304,7 @@ func queryClauseRow(st *state.AppState, tabID string, d *state.QueryData, r *sta
 			op := r.Op.Get()
 			if op == es.OpMatchAll {
 				ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-					ui.Text(tr("匹配全部文档")).Style(s.FontSize(12), s.FontWeight(s.Medium))
+					ui.Text(tr("匹配全部文档")).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Medium))
 					pill("match_all", "accent")
 					ui.Text(tr("该行不添加过滤条件；若要过滤请删除该行后添加具体条件。")).Style(hintStyle)
 					ui.Spacer()
@@ -462,7 +462,7 @@ func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[in
 								continue
 							}
 							ui.Column().Style(
-								s.Gap(2), s.Padding(space2, space3), s.Radius(radiusMd),
+								s.Gap(space0), s.Padding(space2, space3), s.Radius(radiusMd),
 								s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 							).Children(func() {
 								ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {

@@ -61,11 +61,17 @@ func NewID() string {
 
 // NewProfile returns a profile prefilled with the conventional local node.
 func NewProfile() Profile {
+	// New connections start with the safest defaults: production environment
+	// (red warning border) and read-only mode so an accidental click cannot
+	// issue a write against a freshly added cluster. Users opt in to writes and
+	// to a lower-risk environment explicitly in the connection editor.
 	return Profile{
 		Name:      "",
 		URLs:      "http://localhost:9200",
 		AuthMode:  AuthNone,
 		TimeoutMs: int(DefaultTimeout / time.Millisecond),
+		Env:       EnvProd,
+		ReadOnly:  true,
 	}
 }
 

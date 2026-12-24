@@ -43,26 +43,31 @@ func scrollSettingsTo(t *testing.T, tt *ui.Tester, label string) {
 	t.Fatalf("could not scroll settings item %q into view", label)
 }
 
-// TestWindowTitleBarHostsSettingsAndSidebarToggle verifies that the settings
-// button and the sidebar collapse/expand toggle live in the custom title bar,
-// so both stay reachable while the sidebar is collapsed.
-func TestWindowTitleBarHostsSettingsAndSidebarToggle(t *testing.T) {
+// TestMergedChromeHostsActionsAndStatusAnchors verifies that the merged top
+// chrome row keeps the sidebar collapse / expand toggle and the new
+// connection action reachable, while the status bar keeps the settings
+// anchor working even when the sidebar is collapsed.
+func TestMergedChromeHostsActionsAndStatusAnchors(t *testing.T) {
 	st := newTestState(t)
 	tt := ui.NewTester(func() { Root(st) }, 1280, 820)
 	t.Cleanup(tt.Close)
 	tt.Frame()
 
 	if err := tt.Click("收起侧边栏"); err != nil {
-		t.Fatalf("collapse sidebar from title bar: %v (texts=%q)", err, tt.Texts())
+		t.Fatalf("collapse sidebar from chrome row: %v (texts=%q)", err, tt.Texts())
 	}
 	tt.Frame()
 	if !st.Prefs.Peek().SidebarCollapsed {
 		t.Fatal("sidebar collapse not persisted")
 	}
-	if _, ok := tt.Find("新建连接"); ok {
-		t.Errorf("sidebar still visible after collapse; texts=%q", tt.Texts())
+	// The sidebar is gone but the top chrome keeps the new connection action.
+	if _, ok := tt.Find("搜索连接"); ok {
+		t.Errorf("sidebar search still visible after collapse; texts=%q", tt.Texts())
 	}
-	// Settings stays in the title bar and still opens while collapsed.
+	if _, ok := tt.Find("新建连接"); !ok {
+		t.Errorf("new connection action should stay in the merged chrome row; texts=%q", tt.Texts())
+	}
+	// Settings stays reachable through the status bar anchor.
 	if err := tt.Click("打开设置"); err != nil {
 		t.Fatalf("open settings while collapsed: %v (texts=%q)", err, tt.Texts())
 	}
@@ -75,13 +80,13 @@ func TestWindowTitleBarHostsSettingsAndSidebarToggle(t *testing.T) {
 	}
 	tt.Frame()
 	if err := tt.Click("展开侧边栏"); err != nil {
-		t.Fatalf("expand sidebar from title bar: %v (texts=%q)", err, tt.Texts())
+		t.Fatalf("expand sidebar from chrome row: %v (texts=%q)", err, tt.Texts())
 	}
 	tt.Frame()
 	if st.Prefs.Peek().SidebarCollapsed {
 		t.Fatal("sidebar expand not persisted")
 	}
-	if _, ok := tt.Find("新建连接"); !ok {
+	if _, ok := tt.Find("搜索连接"); !ok {
 		t.Errorf("sidebar not restored; texts=%q", tt.Texts())
 	}
 	checkTesterClean(t, tt)
@@ -497,14 +502,14 @@ func TestSidebarSearchFoldersAndExpandAll(t *testing.T) {
 	if !tt.HasText("连接后加载集群入口与索引信息") {
 		t.Errorf("active connection should start expanded; texts=%q", tt.Texts())
 	}
-	if err := tt.Click("全部收起"); err != nil {
+	if err := tt.Click("全部展开或收起连接"); err != nil {
 		t.Fatalf("collapse all: %v (texts=%q)", err, tt.Texts())
 	}
 	tt.Frame()
 	if tt.HasText("连接后加载集群入口与索引信息") {
 		t.Errorf("connection tree should collapse; texts=%q", tt.Texts())
 	}
-	if err := tt.Click("全部展开"); err != nil {
+	if err := tt.Click("全部展开或收起连接"); err != nil {
 		t.Fatalf("expand all: %v (texts=%q)", err, tt.Texts())
 	}
 	tt.Frame()
@@ -512,16 +517,16 @@ func TestSidebarSearchFoldersAndExpandAll(t *testing.T) {
 		t.Errorf("connection tree should expand; texts=%q", tt.Texts())
 	}
 
-	// Create a folder through the header button and dialog.
+	// Create a folder through the inline creator at the bottom of the sidebar.
 	if err := tt.Click("新建文件夹"); err != nil {
-		t.Fatalf("open new folder dialog: %v (texts=%q)", err, tt.Texts())
+		t.Fatalf("open inline folder creator: %v (texts=%q)", err, tt.Texts())
 	}
 	tt.Frame()
-	if !tt.HasText("文件夹名称") {
-		t.Fatalf("folder dialog missing name field; texts=%q", tt.Texts())
+	if _, ok := tt.Find("文件夹名称"); !ok {
+		t.Fatalf("inline folder creator missing name field; texts=%q", tt.Texts())
 	}
 	if err := tt.Click("文件夹名称"); err != nil {
-		t.Fatalf("focus folder name: %v (texts=%q)", err, tt.Texts())
+		t.Fatalf("focus folder name: %v", err)
 	}
 	tt.Type("测试团队")
 	if err := tt.Click("保存"); err != nil {

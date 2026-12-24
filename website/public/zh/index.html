@@ -152,7 +152,7 @@
             <span class="pill-dot" aria-hidden="true"></span>
             <span class="pill-strong">v0.2.1 已发布</span>
             <span class="pill-sep" aria-hidden="true">·</span>
-            <span class="pill-extra">环境标识 · 只读模式 · 结果搜索高亮</span>
+            <span class="pill-extra">合并顶栏 · 健康诊断 · 设置页面 · 默认只读</span>
             <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
 
@@ -209,7 +209,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg>
             </div>
             <h3>多连接、文件夹与安全警戒</h3>
-            <p>KafkaDuo 风格侧边栏：顶部连接搜索与统计、可折叠的集群 / 索引 / 查询分组、右键生命周期菜单、双击连接、全部展开 / 收起，以及拖拽分组与右键空白新建的连接文件夹；多节点地址自动故障转移并记住首选节点。每个连接可标记环境（开发 / 测试 / 预发 / 生产），工作区顶部显示彩色警戒边框；只读连接会在请求发出前拦截所有写操作。</p>
+            <p>KafkaDuo 风格侧边栏：顶部连接搜索与统计、底部内联新建文件夹、可开关的索引搜索行、可折叠的集群 / 索引 / 查询分组、右键生命周期菜单、双击连接、22px 紧凑树行，以及连接后合并环境警戒色的单个状态点；多节点地址自动故障转移并记住首选节点。新建连接默认标记为生产环境（红色警戒边框）并开启只读模式，在请求发出前拦截所有写操作；也可以在连接编辑器中按连接调整环境与写权限。</p>
           </article>
 
           <article class="feature-card">
@@ -217,7 +217,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg>
             </div>
             <h3>集群概览与分片诊断</h3>
-            <p>健康统计卡片、节点堆内存 / CPU / 负载 / 磁盘、别名列表、未就绪分片与全部分片表一屏看清；分片详情接入 <code>_cluster/allocation/explain</code> 在线诊断，节点详情展示属性与统计。表格统一显示连接配置地址，集群内网主机 / IP 仅保留在详情诊断对话框中。</p>
+            <p>健康统计卡片带可点击异常诊断计数，索引概览与索引管理共享 RED / YELLOW / 关闭筛选芯片；节点堆内存 / CPU / 负载 / 磁盘、别名列表、未就绪分片与全部分片表一屏看清。表格按行数自适应高度并表内滚动，卡片使用 22px 紧凑箭头折叠；分片详情接入 <code>_cluster/allocation/explain</code> 在线诊断，节点详情展示属性与统计。表格统一显示连接配置地址，集群内网主机 / IP 仅保留在详情诊断对话框中。</p>
           </article>
 
           <article class="feature-card">
@@ -225,7 +225,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg>
             </div>
             <h3>索引与别名管理</h3>
-            <p>可过滤索引表、新建索引、管理别名、测试分词（<code>_analyze</code>）、Refresh / Flush / Optimize（Force Merge）、打开 / 关闭索引与二次确认删除，全部走真实 REST 接口。</p>
+            <p>索引名搜索与共享 RED / YELLOW / 关闭健康筛选芯片，表格按行数自适应并表内滚动；新建索引、管理别名、测试分词（<code>_analyze</code>）、Refresh / Flush / Optimize（Force Merge）、打开 / 关闭索引与二次确认删除，全部走真实 REST 接口。</p>
           </article>
 
           <article class="feature-card">
@@ -241,7 +241,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>
             </div>
             <h3>安全、应用锁与设置中心</h3>
-            <p>凭据隔离保存在 0600 文件；应用锁仅保存加盐 PBKDF2 哈希，支持一键锁定、无操作自动锁定与 Touch ID / Windows Hello 解锁；设置中心分类搜索、主题预览卡片、导出导入与应用内更新日志一应俱全。</p>
+            <p>凭据隔离保存在 0600 文件；应用锁仅保存加盐 PBKDF2 哈希，支持一键锁定、无操作自动锁定与 Touch ID / Windows Hello 解锁。设置中心升级为独立工作区页面（侧栏与状态栏仍可交互），支持分类搜索、主题预览卡片、80%–140% 字体大小、应用图标、导出导入与应用内更新日志；连接编辑器加宽为分组卡片，支持分组选择与字段就地校验，新建连接默认生产环境 + 只读模式。</p>
           </article>
         </div>
 
@@ -254,12 +254,15 @@
           <li>环境标识与只读保护</li>
           <li>结果内搜索与高亮</li>
           <li>配置地址统一展示</li>
+          <li>合并顶栏与状态栏锚点</li>
+          <li>全部标签切换浮层</li>
+          <li>通知中心</li>
+          <li>健康诊断与筛选芯片</li>
+          <li>动态高度与紧凑折叠卡片</li>
           <li>主题预览卡片</li>
-          <li>自定义应用图标</li>
-          <li>字体族与窗口透明度</li>
-          <li>侧边栏收起</li>
-          <li>导出 / 导入设置</li>
-          <li>应用内更新日志</li>
+          <li>字体大小 80%–140%</li>
+          <li>设置独立页面</li>
+          <li>新建连接默认生产 + 只读</li>
           <li>中文 / English</li>
         </ul>
       </div>
@@ -275,21 +278,21 @@
         </div>
 
         <div class="gallery">
-          <button class="shot shot-wide" type="button" data-shot="/assets/img/screenshots/zh-CN/01-overview.png" data-title="集群概览与健康监控" data-desc="健康统计卡片、节点堆内存 / CPU / 负载 / 磁盘、分片明细、索引预览与状态栏一屏掌握。">
+          <button class="shot shot-wide" type="button" data-shot="/assets/img/screenshots/zh-CN/01-overview.png" data-title="集群概览与健康诊断" data-desc="健康统计卡片与可点击异常计数、按行数自适应的表格、22px 折叠卡片、索引健康筛选芯片与状态栏锚点一屏掌握。">
             <span class="shot-img">
-              <img src="/assets/img/screenshots/zh-CN/01-overview.png" width="1440" height="900" loading="lazy" decoding="async" alt="集群概览与健康监控界面截图">
+              <img src="/assets/img/screenshots/zh-CN/01-overview.png" width="1440" height="900" loading="lazy" decoding="async" alt="集群概览与健康诊断界面截图">
               <span class="shot-zoom" aria-hidden="true">
                 <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
                 点击放大
               </span>
             </span>
             <span class="shot-meta">
-              <strong>集群概览与健康监控</strong>
-              <span>健康统计卡片、节点堆内存 / CPU / 负载 / 磁盘、分片明细、索引预览与状态栏一屏掌握。</span>
+              <strong>集群概览与健康诊断</strong>
+              <span>健康统计卡片与可点击异常计数、按行数自适应的表格、22px 折叠卡片、索引健康筛选芯片与状态栏锚点一屏掌握。</span>
             </span>
           </button>
 
-          <button class="shot" type="button" data-shot="/assets/img/screenshots/zh-CN/02-indices.png" data-title="索引管理与快捷操作" data-desc="可过滤索引表，新建索引、管理别名、测试分词、Refresh / Flush / Optimize 与打开 / 关闭 / 删除。">
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/zh-CN/02-indices.png" data-title="索引管理与快捷操作" data-desc="索引名搜索与 RED / YELLOW / 关闭健康筛选芯片、按行数自适应的表格，新建索引、管理别名、测试分词、Refresh / Flush / Optimize 与打开 / 关闭 / 删除。">
             <span class="shot-img">
               <img src="/assets/img/screenshots/zh-CN/02-indices.png" width="1440" height="900" loading="lazy" decoding="async" alt="索引管理界面截图">
               <span class="shot-zoom" aria-hidden="true">
@@ -299,7 +302,7 @@
             </span>
             <span class="shot-meta">
               <strong>索引管理与快捷操作</strong>
-              <span>可过滤索引表，新建索引、管理别名、测试分词、Refresh / Flush / Optimize 与打开 / 关闭 / 删除。</span>
+              <span>索引名搜索与 RED / YELLOW / 关闭健康筛选芯片、按行数自适应的表格，新建索引、管理别名、测试分词、Refresh / Flush / Optimize 与打开 / 关闭 / 删除。</span>
             </span>
           </button>
 
@@ -331,17 +334,17 @@
             </span>
           </button>
 
-          <button class="shot" type="button" data-shot="/assets/img/screenshots/zh-CN/05-settings.png" data-title="设置中心与主题预览" data-desc="分类导航与搜索、系统 / 浅色 / 深色主题预览卡片、应用图标、字体与窗口透明度、应用锁与导出导入。">
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/zh-CN/05-settings.png" data-title="设置独立页面与主题预览" data-desc="设置以独立工作区页面呈现，侧栏保持可交互；分类导航与搜索、系统 / 浅色 / 深色主题预览卡片、应用图标、字体大小 80%–140%、窗口透明度、应用锁与导出导入。">
             <span class="shot-img">
-              <img src="/assets/img/screenshots/zh-CN/05-settings.png" width="1440" height="900" loading="lazy" decoding="async" alt="设置中心与主题预览界面截图">
+              <img src="/assets/img/screenshots/zh-CN/05-settings.png" width="1440" height="900" loading="lazy" decoding="async" alt="设置独立页面与主题预览界面截图">
               <span class="shot-zoom" aria-hidden="true">
                 <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
                 点击放大
               </span>
             </span>
             <span class="shot-meta">
-              <strong>设置中心与主题预览</strong>
-              <span>分类导航与搜索、系统 / 浅色 / 深色主题预览卡片、应用图标、字体与窗口透明度、应用锁与导出导入。</span>
+              <strong>设置独立页面与主题预览</strong>
+              <span>设置以独立工作区页面呈现，侧栏保持可交互；分类导航与搜索、系统 / 浅色 / 深色主题预览卡片、应用图标、字体大小 80%–140%、窗口透明度、应用锁与导出导入。</span>
             </span>
           </button>
 
@@ -398,7 +401,7 @@
                 </div>
                 <div>
                   <h3>导出设置不含密钥</h3>
-                  <p>「导出设置」只保存主题、语言、字体、应用图标、窗口透明度、每页条数等偏好（esduo-settings JSON），不包含密码、API Key、应用锁哈希与更新 Token。</p>
+                  <p>「导出设置」只保存主题、语言、字体族与字体大小、应用图标、窗口透明度、每页条数等偏好（esduo-settings JSON），不包含密码、API Key、应用锁哈希与更新 Token。</p>
                 </div>
               </div>
 
@@ -542,10 +545,12 @@
         <article class="release">
           <div class="release-head">
             <span class="release-ver">v0.2.1</span>
-            <span class="release-date">2026-12-21</span>
+            <span class="release-date">2026-12-25</span>
             <span class="release-tag">最新</span>
           </div>
           <ul>
+            <li><strong>界面布局与设置中心升级</strong>：标题栏与标签栏合并为 38px 顶栏并按平台预留窗口按钮安全区；28px 状态栏固定 [全部标签] [通知中心] [设置] [锁定] 锚点，标签右键支持关闭当前 / 左侧 / 右侧全部，新增可搜索的全部标签切换浮层与通知中心；统一 5 档语义字号、4 点间距与 28/22px 控件行高并增加门禁测试，新增 80%–140% 字体大小设置；设置中心改为独立工作区页面；连接编辑器加宽至 860px，按卡片分组并支持分组选择与字段就地校验。</li>
+            <li><strong>概览、索引与侧边栏</strong>：健康诊断计数可点击筛选分片表，概览预览与索引管理共享 RED / YELLOW / 关闭健康芯片；表格按行数自适应高度并表内滚动，卡片支持 22px 紧凑折叠，索引管理新增索引名过滤；侧边栏底部内联新建文件夹、索引搜索改为可开关的临时行。新建连接默认标记为生产环境（红色警戒条）并开启只读模式。</li>
             <li><strong>连接安全警戒</strong>：可为连接标记开发 / 测试 / 预发 / 生产环境并覆盖警戒色——侧边栏与顶栏显示徽章，工作区顶部绘制彩色警戒边框；只读连接显示「只读」徽章，并在任何网络请求发出前拦截索引创建 / 删除、打开 / 关闭、Refresh、Flush、Force Merge、别名变更与任意请求中的 PUT / DELETE / PATCH。</li>
             <li><strong>配置地址统一展示</strong>：集群信息、节点表、分片表与详情对话框改为显示连接配置地址，不再显示 pod 内网主机 / IP / 传输地址；集群内网信息仅在详情对话框中以「集群内网」标注保留，K8s / NAT 场景下主界面不再出现不可达地址。</li>
             <li><strong>结果内搜索与关键字高亮</strong>：结构化查询按索引、_id 与 _source 过滤行并显示「n / 总数 条命中」，任意请求统计关键字在响应体中的出现次数；命中以字形级背景高亮覆盖表格单元格、_source 卡片、JSON 与响应体，并设 512 KiB / 4,000 次安全上限。</li>
@@ -601,14 +606,14 @@
           <details>
             <summary>主题、字体和设置可以备份迁移吗？</summary>
             <div class="faq-a">
-              <p>可以。设置中心的「导出设置」会把偏好保存为 esduo-settings JSON 文件（不包含密码、API Key、应用锁哈希与更新 Token）；在新设备上「导入设置」后会立即应用。主题提供系统 / 浅色 / 深色分组预览卡片，包含跟系统、内置浅色 / 深色与多套扁平配色，支持中英文切换。</p>
+              <p>可以。设置独立页面中的「导出设置」会把偏好保存为 esduo-settings JSON 文件（不包含密码、API Key、应用锁哈希与更新 Token）；在新设备上「导入设置」后会立即应用。主题提供系统 / 浅色 / 深色分组预览卡片，包含跟系统、内置浅色 / 深色与多套扁平配色；字体族、字体大小（80%–140%）、窗口透明度与中英文切换都包含在内。</p>
             </div>
           </details>
 
           <details>
             <summary>目前有哪些已知限制？</summary>
             <div class="faq-a">
-              <p>EsDuo 聚焦单机桌面排查体验：不支持 mTLS、SSH 隧道或 OAuth；写操作（删除索引、关闭索引、修改别名、Force Merge 等）会真实作用到集群，请谨慎执行。</p>
+              <p>EsDuo 聚焦单机桌面排查体验：不支持 mTLS、SSH 隧道或 OAuth；写操作（删除索引、关闭索引、修改别名、Force Merge 等）会真实作用到集群，请谨慎执行。新建连接默认标记为生产环境并开启只读模式，需要写操作时请在连接编辑器中主动关闭只读。</p>
               <p>结构化查询支持 must / must_not / should、range / exists / missing / match_all 等常用操作符，复杂聚合查询可使用「任意请求」控制台。</p>
             </div>
           </details>

@@ -240,7 +240,7 @@ func deciderTone(decision string) string {
 }
 
 func pillRow(label, text, tone string) {
-	ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+	ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {
 		ui.Text(label).Style(s.Width(120), s.NoShrink(true), hintStyle)
 		pill(text, tone)
 	})
@@ -335,10 +335,10 @@ func connAddrFor(st *state.AppState) string {
 func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 	appDialogFor(target, st, func(n *es.NodeInfo, panel ui.Element) {
 		panel.Label(tr("节点详情"))
-		panel.Style(s.Width(640), s.Height(660), s.MaxHeight(760), s.Padding(18), s.Gap(10))
+		panel.Style(s.Width(640), s.Height(660), s.MaxHeight(760), s.Padding(18), s.Gap(space2))
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-			ui.Text(tr("节点详情")).Style(s.FontSize(16), s.FontWeight(s.Bold))
-			ui.Text(n.Name).Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
+			ui.Text(tr("节点详情")).Style(pageTitle)
+			ui.Text(n.Name).Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Accent))
 			if n.Master {
 				pill("★ Master", "accent")
 			}
@@ -347,7 +347,7 @@ func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 			ui.Column().Style(s.Gap(space3)).Children(func() {
 				ui.Column().Style(cardCol).Children(func() {
-					ui.Text(tr("节点参数")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+					ui.Text(tr("节点参数")).Style(cardTitle)
 					kvList([][2]string{
 						{tr("连接地址"), connAddrFor(st)},
 						{tr("节点名称"), dash(n.Name)},
@@ -368,15 +368,15 @@ func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 					ui.Text(tr("客户端始终通过连接地址访问集群；上报主机 / IP / 传输地址是节点在集群内部网络中的地址（K8s 场景下为 pod 内网），外部不可直连，仅用于诊断。")).Style(tiny, muted)
 				})
 				ui.Column().Style(cardCol).Children(func() {
-					ui.Text(tr("节点属性（attributes）")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+					ui.Text(tr("节点属性（attributes）")).Style(cardTitle)
 					if len(n.Attributes) == 0 {
 						ui.Text(tr("无节点属性")).Style(hintStyle)
 						return
 					}
 					keys := slices.Sorted(maps.Keys(n.Attributes))
-					ui.Column().Style(s.Gap(4)).Children(func() {
+					ui.Column().Style(s.Gap(space1)).Children(func() {
 						for _, k := range keys {
-							ui.Row().Style(s.Align(s.Start), s.Gap(10)).Children(func() {
+							ui.Row().Style(s.Align(s.Start), s.Gap(space2)).Children(func() {
 								ui.Text(k).Style(s.Width(190), s.NoShrink(true), hintStyle)
 								ui.Text(n.Attributes[k]).Style(s.Grow(1), small)
 							})
@@ -408,12 +408,12 @@ func shardDetailDialog(st *state.AppState, target *ui.Signal[*shardTarget],
 	appDialogFor(target, st, func(t *shardTarget, panel ui.Element) {
 		sh := t.Shard
 		panel.Label(tr("分片详情") + " " + sh.Key())
-		panel.Style(s.Width(820), s.Height(700), s.MaxHeight(800), s.Padding(18), s.Gap(10))
+		panel.Style(s.Width(820), s.Height(700), s.MaxHeight(800), s.Padding(18), s.Gap(space2))
 		c := ui.Current()
 
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-			ui.Text(tr("分片详情")).Style(s.FontSize(16), s.FontWeight(s.Bold))
-			ui.Text(trf("%s · 分片 %d", sh.Index, sh.Shard)).Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
+			ui.Text(tr("分片详情")).Style(pageTitle)
+			ui.Text(trf("%s · 分片 %d", sh.Index, sh.Shard)).Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Accent))
 			if sh.Primary {
 				pill(tr("主分片"), "accent")
 			} else {
@@ -428,7 +428,7 @@ func shardDetailDialog(st *state.AppState, target *ui.Signal[*shardTarget],
 		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(space3)).Children(func() {
 			// Basic shard parameters.
 			ui.Column().Style(cardCol).Children(func() {
-				ui.Text(tr("分片参数")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+				ui.Text(tr("分片参数")).Style(cardTitle)
 				stateText := dash(sh.State)
 				if sh.State != "" {
 					stateText = fmt.Sprintf("%s（%s）", shardStateLabel(sh.State), sh.State)
@@ -475,7 +475,7 @@ func shardDetailDialog(st *state.AppState, target *ui.Signal[*shardTarget],
 			// Unassigned info from cat/shards.
 			if infoRows := unassignedInfoRows(sh); len(infoRows) > 0 {
 				ui.Column().Style(cardCol).Children(func() {
-					ui.Text(tr("未就绪信息")).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Palette.Warning))
+					ui.Text(tr("未就绪信息")).Style(cardTitle, s.TextColor(s.Palette.Warning))
 					kvList(infoRows)
 					ui.Text(tr("以上来自 _cat/shards 的 unassigned.* 字段；完整原因与各节点判定见下方分配诊断。")).Style(tiny, muted)
 				})
@@ -484,7 +484,7 @@ func shardDetailDialog(st *state.AppState, target *ui.Signal[*shardTarget],
 			// Allocation explain.
 			ui.Column().Style(cardCol).Children(func() {
 				ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-					ui.Text(tr("分配诊断（_cluster/allocation/explain）")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+					ui.Text(tr("分配诊断（_cluster/allocation/explain）")).Style(cardTitle)
 					ui.Text("POST _cluster/allocation/explain").Style(tiny, muted)
 					ui.Spacer()
 					ui.Show(loading, func() { ui.Spinner().Style(s.Width(14), s.Height(14)) })
@@ -644,7 +644,7 @@ func nodeAllocationDecision(nd es.NodeAllocationDecision) {
 			ui.Text(tr("该节点没有返回分配器（deciders）说明")).Style(hintStyle)
 			return
 		}
-		ui.Column().Style(s.Gap(3)).Children(func() {
+		ui.Column().Style(s.Gap(space0)).Children(func() {
 			for _, d := range nd.Deciders {
 				d := d
 				ui.Row().Style(s.Align(s.Start), s.Gap(space2)).Children(func() {
@@ -655,7 +655,7 @@ func nodeAllocationDecision(nd es.NodeAllocationDecision) {
 						}
 						pill(decision, deciderTone(decision))
 					})
-					ui.Column().Style(s.Grow(1), s.Gap(1)).Children(func() {
+					ui.Column().Style(s.Grow(1), s.Gap(space0)).Children(func() {
 						ui.Text(d.Decider).Style(small, s.FontWeight(s.Medium), s.NoWrap(true))
 						if d.Explanation != "" {
 							ui.Text(d.Explanation).Style(small, muted, s.LineHeight(1.5))

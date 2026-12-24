@@ -13,22 +13,88 @@ import (
 	"mygo-esduo/es"
 )
 
-// Design tokens: a compact 4/8/12/16 spacing scale and a 4/6/8 radius scale
-// shared by every view.
+// Design tokens. Layout spacing sits on a 4-point grid (space0 is the only
+// hairline step), radii follow a 4/6/8 scale and controls share one 28px row
+// height; the surface/border bundles below build the hierarchy from quiet
+// canvas (Background) to raised card (Surface) to interactive feedback
+// (SurfaceHover / SurfacePressed).
 const (
+	space0 float32 = 2
 	space1 float32 = 4
 	space2 float32 = 8
 	space3 float32 = 12
 	space4 float32 = 16
+	space5 float32 = 24
 
 	radiusSm float32 = 4
 	radiusMd float32 = 6
 	radiusLg float32 = 8
+
+	// Control metrics shared across the chrome, sidebar, toolbars and cards.
+	rowHeight     float32 = 28 // buttons, card header rows, top-level list rows
+	treeRowHeight float32 = 22 // nested sidebar tree rows (dense lists)
+	iconSm        float32 = 12
+	iconMd        float32 = 14
+	iconLg        float32 = 16
 )
 
+// Typography scale (DIP at 1.0 font scale). Every explicit font size goes
+// through fs with one of these tokens; a regression test rejects raw numeric
+// sizes outside this file so views cannot drift into ad-hoc sizes again.
+const (
+	fontCaption float32 = 11 // hints, labels, badges, table headers
+	fontBody    float32 = 12 // body copy, table cells, controls
+	fontSection float32 = 13 // card and section titles
+	fontTitle   float32 = 16 // page / dialog titles, KPI values
+	fontHero    float32 = 22 // empty-state brand, lock screen
+)
+
+// Shared style bundles. Later attributes win, so these compose by listing.
+// rebuildStyles fills them in and runs again whenever the font size setting
+// changes, so every font size is multiplied by fs.
 var (
 	fillCol = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Vertical))
 
+	sidebarBox       s.Attr
+	mainBox          s.Attr
+	topBar           s.Attr
+	statusBar        s.Attr
+	tabBar           s.Attr
+	cardCol          s.Attr
+	tableBox         s.Attr
+	insetBox         s.Attr
+	sectionTitle     s.Attr
+	fieldLabelStyle  s.Attr
+	hintStyle        s.Attr
+	monoStyle        s.Attr
+	pageTitle        s.Attr
+	cardTitle        s.Attr
+	heroTitle        s.Attr
+	muted            s.Attr
+	small            s.Attr
+	tiny             s.Attr
+	bold             s.Attr
+	rowSelected      s.Attr
+	clickRow         s.Attr
+	smallBtn         s.Attr
+	iconBtn          s.Attr
+	sidebarIconBtn   s.Attr
+	compactActionBtn s.Attr
+	titleBarIconBtn  s.Attr
+	ghostBtn         s.Attr
+	dangerBtn        s.Attr
+	primaryDanger    s.Attr
+	tabChip          s.Attr
+	tabChipActive    s.Attr
+	statusAnchorBtn  s.Attr
+)
+
+func init() { rebuildStyles() }
+
+// rebuildStyles recomputes the shared style bundles with the active font
+// scale. It runs at package init and whenever the font size preference
+// changes.
+func rebuildStyles() {
 	sidebarBox = s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Vertical),
 		s.Background(s.Palette.Surface),
@@ -36,10 +102,13 @@ var (
 	)
 	mainBox = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Vertical), s.Background(s.Palette.Background))
 
-	sectionTitle    = s.Of(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), s.LetterSpacing(0.5))
-	fieldLabelStyle = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
-	hintStyle       = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-	monoStyle       = s.Of(s.FontSize(12), s.LineHeight(1.65))
+	sectionTitle = s.Of(s.FontSize(fs(fontCaption)), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), s.LetterSpacing(0.5))
+	fieldLabelStyle = s.Of(s.FontSize(fs(fontCaption)), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
+	hintStyle = s.Of(s.FontSize(fs(fontCaption)), s.TextColor(s.Palette.TextMuted))
+	monoStyle = s.Of(s.FontSize(fs(fontBody)), s.LineHeight(1.65))
+	pageTitle = s.Of(s.FontSize(fs(fontTitle)), s.FontWeight(s.Bold))
+	cardTitle = s.Of(s.FontSize(fs(fontSection)), s.FontWeight(s.Bold))
+	heroTitle = s.Of(s.FontSize(fs(fontHero)), s.FontWeight(s.Bold))
 
 	topBar = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space2),
@@ -53,8 +122,8 @@ var (
 		s.Background(s.Palette.Surface),
 	)
 	statusBar = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space3),
-		s.Padding(0, space4), s.Height(26),
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space2),
+		s.Padding(0, space2, 0, space3), s.Height(statusBarHeight),
 		s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border),
 		s.Background(s.Palette.Surface),
 	)
@@ -76,9 +145,9 @@ var (
 	)
 
 	muted = s.TextColor(s.Palette.TextMuted)
-	small = s.FontSize(12)
-	tiny  = s.FontSize(11)
-	bold  = s.FontWeight(s.Semibold)
+	small = s.FontSize(fs(fontBody))
+	tiny = s.FontSize(fs(fontCaption))
+	bold = s.FontWeight(s.Semibold)
 
 	rowSelected = s.Of(
 		s.Background(s.Palette.SurfacePressed),
@@ -88,19 +157,19 @@ var (
 
 	clickRow = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1),
-		s.Padding(3, space2), s.Radius(radiusSm),
+		s.Padding(space0, space2), s.Radius(radiusSm),
 		s.Cursor(s.CursorPointer), s.Hover(s.Background(s.Palette.SurfaceHover)),
 	)
 
-	smallBtn = s.Of(s.Padding(4, 10), s.FontSize(12), s.Radius(radiusMd), s.MinHeight(26), s.NoShrink(true))
-	iconBtn  = s.Of(
-		s.Padding(2, 6), s.FontSize(12), s.Radius(radiusSm), s.MinWidth(0), s.MinHeight(22),
+	smallBtn = s.Of(s.Padding(space1, 10), s.FontSize(fs(fontBody)), s.Radius(radiusMd), s.MinHeight(rowHeight), s.NoShrink(true))
+	iconBtn = s.Of(
+		s.Padding(space0, 6), s.FontSize(fs(fontBody)), s.Radius(radiusSm), s.MinWidth(0), s.MinHeight(treeRowHeight),
 		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
 	)
 	sidebarIconBtn = s.Of(
-		s.Width(28), s.Height(28), s.MinWidth(28), s.MinHeight(28), s.Padding(0),
-		s.FontSize(16), s.FontWeight(s.Medium), s.LineHeight(1), s.Radius(radiusMd),
+		s.Width(rowHeight), s.Height(rowHeight), s.MinWidth(rowHeight), s.MinHeight(rowHeight), s.Padding(0),
+		s.FontSize(fs(fontTitle)), s.FontWeight(s.Medium), s.LineHeight(1), s.Radius(radiusMd),
 		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
@@ -108,38 +177,38 @@ var (
 	// compactActionBtn is the small inline action on a sidebar connection row
 	// and header controls (folder / expand-all).
 	compactActionBtn = s.Of(
-		s.Padding(1, 5), s.FontSize(10), s.Radius(radiusSm), s.MinWidth(0), s.MinHeight(20),
+		s.Padding(space0, space1), s.FontSize(fs(fontCaption)), s.Radius(radiusSm), s.MinWidth(0), s.MinHeight(20),
 		s.NoShrink(true), s.NoWrap(true),
 		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
 	)
 	// titleBarIconBtn is the compact icon-only button used in the window
-	// title bar (settings, sidebar toggle).
+	// title bar (new connection, sidebar toggle).
 	titleBarIconBtn = s.Of(
-		s.Width(30), s.Height(28), s.MinWidth(30), s.MinHeight(28), s.Padding(0),
+		s.Width(rowHeight), s.Height(rowHeight), s.MinWidth(rowHeight), s.MinHeight(rowHeight), s.Padding(0),
 		s.Radius(radiusMd), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
 	)
 	ghostBtn = s.Of(
-		s.Padding(3, 7), s.FontSize(11), s.Radius(radiusSm), s.MinWidth(0), s.MinHeight(22),
+		s.Padding(space0, space1+space0), s.FontSize(fs(fontCaption)), s.Radius(radiusSm), s.MinWidth(0), s.MinHeight(treeRowHeight),
 		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
 	)
 	dangerBtn = s.Of(
-		s.Padding(4, 10), s.FontSize(12), s.Radius(radiusMd), s.MinHeight(26), s.NoShrink(true),
+		s.Padding(space1, 10), s.FontSize(fs(fontBody)), s.Radius(radiusMd), s.MinHeight(rowHeight), s.NoShrink(true),
 		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(s.Palette.Danger.Alpha(0.12)), s.TextColor(s.Palette.Danger)),
 	)
 	primaryDanger = s.Of(
-		s.Padding(5, 14), s.FontSize(12), s.Radius(radiusMd), s.MinHeight(28),
+		s.Padding(space1, 14), s.FontSize(fs(fontBody)), s.Radius(radiusMd), s.MinHeight(rowHeight),
 		s.Background(s.Palette.Danger), s.TextColor(s.Palette.AccentText),
 		s.Hover(s.Background(s.Palette.Danger)),
 	)
 
 	tabChip = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1),
-		s.Padding(4, 10), s.Radius(radiusMd),
+		s.Padding(space0, 10), s.Radius(radiusMd),
 		s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		s.Cursor(s.CursorPointer), s.Hover(s.Background(s.Palette.SurfaceHover)),
 	)
@@ -148,7 +217,15 @@ var (
 		s.BorderColor(s.Palette.Accent.Alpha(0.45)),
 		s.TextColor(s.Palette.Accent),
 	)
-)
+	// statusAnchorBtn is the compact icon button in the status bar's fixed
+	// right anchor group (all tabs, notifications, settings, lock).
+	statusAnchorBtn = s.Of(
+		s.Width(24), s.Height(24), s.MinWidth(24), s.MinHeight(24), s.Padding(0),
+		s.Radius(radiusSm), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
+	)
+}
 
 func field(label string, hint string, control func()) {
 	ui.Column().Style(s.Gap(space1)).Children(func() {
@@ -161,7 +238,7 @@ func field(label string, hint string, control func()) {
 }
 
 func kvRow(label, value string) {
-	ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Start), s.Gap(10)).Children(func() {
+	ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Start), s.Gap(space2)).Children(func() {
 		ui.Text(label).Style(s.Width(110), s.NoShrink(true), hintStyle)
 		ui.Text(value).Style(s.Grow(1), small)
 	})
@@ -205,12 +282,23 @@ func toneDot(tone string) {
 	)
 }
 
-func statusDot(status func() string) {
+func statusDot(status func() string) { statusDotEnv(status, nil) }
+
+// statusDotEnv draws the connection status dot. When a connection is live and
+// envHex returns a warning colour, the dot folds the environment colour into
+// itself so a row shows one status dot instead of a status dot plus a separate
+// environment swatch.
+func statusDotEnv(status func() string, envHex func() string) {
 	ui.Box().Style(
 		s.Width(8), s.Height(8), s.NoShrink(true), s.Radius(4),
 		s.Dynamic(func() s.Attr {
 			switch status() {
 			case "connected":
+				if envHex != nil {
+					if hex := envHex(); hex != "" {
+						return s.Background(s.Hex(hex))
+					}
+				}
 				return s.Background(s.Palette.Success)
 			case "connecting":
 				return s.Background(s.Palette.Warning)
@@ -379,9 +467,5 @@ func percent(used, total int64) string {
 	}
 	return fmt.Sprintf("%.0f%%", float64(used)*100/float64(total))
 }
-
-// fs returns a font size for the given base size. EsDuo keeps a fixed scale;
-// the helper mirrors the shared style helpers used by ported views.
-func fs(base float32) float32 { return base }
 
 func itoa(n int) string { return strconv.Itoa(n) }

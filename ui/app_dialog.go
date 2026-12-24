@@ -12,7 +12,7 @@ import (
 // statusBarHeight is the fixed height of the bottom status bar. It is kept
 // here so the status bar pinned inside modal dialogs and the one in the root
 // layout agree.
-const statusBarHeight float32 = 26
+const statusBarHeight float32 = 28
 
 // appDialogBackdropPadding is the room a dialog keeps from the window edges.
 const appDialogBackdropPadding float32 = 24
@@ -22,7 +22,7 @@ const appDialogBackdropPadding float32 = 24
 // therefore has to supply the panel look itself.
 func dialogPanelStyle() s.Attr {
 	return s.Of(
-		s.MinWidth(280), s.MaxWidth(560), s.Padding(20), s.Gap(12), s.Radius(12),
+		s.MinWidth(280), s.MaxWidth(560), s.Padding(20), s.Gap(space3), s.Radius(12),
 		s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		s.Shadow(s.BoxShadow{Y: 12, Blur: 40, Color: s.RGBA(0, 0, 0, 0.25)}),
 	)

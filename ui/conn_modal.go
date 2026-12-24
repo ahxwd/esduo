@@ -44,7 +44,7 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 	})
 	appDialogFor(editing, st, func(orig *es.Profile, panel ui.Element) {
 		panel.Label(tr("连接配置"))
-		panel.Style(s.Width(760), s.MaxWidth(860), s.Height(680), s.MaxHeight(780), s.Padding(0), s.Overflow(s.Clip))
+		panel.Style(s.Width(860), s.MaxWidth(920), s.Height(720), s.MaxHeight(820), s.Padding(0), s.Overflow(s.Clip))
 		c := ui.Current()
 		existing := false
 		if _, ok := st.Profile(orig.ID); ok {
@@ -62,6 +62,26 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 		env := ui.NewSignal(orig.EffectiveEnv())
 		envColor := ui.NewSignal(es.NormalizeEnvColor(orig.EnvColor))
 		readOnly := ui.NewSignal(orig.ReadOnly)
+		folder := ui.NewSignal(orig.Folder)
+		folderOptions := append([]string{""}, st.FolderList()...)
+		if orig.Folder != "" {
+			found := false
+			for _, f := range folderOptions {
+				if f == orig.Folder {
+					found = true
+					break
+				}
+			}
+			if !found {
+				folderOptions = append(folderOptions, orig.Folder)
+			}
+		}
+		folderLabel := func(v string) string {
+			if strings.TrimSpace(v) == "" {
+				return tr("不分组（顶层）")
+			}
+			return v
+		}
 
 		testing := ui.NewSignal(false)
 		testRan := ui.NewSignal(false)
@@ -69,6 +89,17 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 		testSummary := ui.NewSignal("")
 		testSteps := ui.NewSignalFunc([]es.TestStep{}, slices.Equal)
 		formErr := ui.NewSignal("")
+		nameErr := ui.NewSignal("")
+		urlErr := ui.NewSignal("")
+		authErr := ui.NewSignal("")
+		timeoutErr := ui.NewSignal("")
+		clearFieldErrors := func() {
+			nameErr.Set("")
+			urlErr.Set("")
+			authErr.Set("")
+			timeoutErr.Set("")
+			formErr.Set("")
+		}
 
 		buildProfile := func() es.Profile {
 			p := es.Profile{
@@ -81,7 +112,7 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 				APIKey:             strings.TrimSpace(apiKey.Get()),
 				InsecureSkipVerify: tlsSkip.Get(),
 				TimeoutMs:          atoiDefault(timeoutStr.Get(), int(es.DefaultTimeout/time.Millisecond)),
-				Folder:             orig.Folder,
+				Folder:             folder.Get(),
 				Env:                env.Get(),
 				EnvColor:           envColor.Get(),
 				ReadOnly:           readOnly.Get(),
@@ -99,22 +130,41 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 			if strings.TrimSpace(p.Name) == "" {
 				problems = append(problems, tr("请填写连接名称"))
 			}
-			if strings.TrimSpace(p.URLs) == "" {
-				// Normalize fills no address; Validate reports it below with
-				// the standard message, so keep only the name problem here.
-			}
-			if problems2 := p.Validate(); len(problems2) > 0 {
-				for _, pr := range problems2 {
-					if pr == "请填写连接名称" {
-						continue
-					}
-					problems = append(problems, pr)
+			for _, pr := range p.Validate() {
+				if pr == "请填写连接名称" {
+					continue
 				}
+				problems = append(problems, pr)
 			}
 			if t := atoiDefault(timeoutStr.Get(), -1); t <= 0 {
 				problems = append(problems, tr("请求超时需为大于 0 的毫秒数"))
 			}
+			clearFieldErrors()
+			for _, pr := range problems {
+				switch {
+				case pr == tr("请填写连接名称"):
+					nameErr.Set(pr)
+				case strings.Contains(pr, "API Key") || strings.Contains(pr, "用户名"):
+					authErr.Set(pr)
+				case strings.Contains(pr, "超时"):
+					timeoutErr.Set(pr)
+				case strings.Contains(pr, "节点地址") || strings.Contains(pr, "URL") || strings.Contains(pr, "地址") || strings.Contains(pr, "http"):
+					urlErr.Set(pr)
+				default:
+					formErr.Set(func() string {
+						if formErr.Peek() == "" {
+							return pr
+						}
+						return formErr.Peek() + "；" + pr
+					}())
+				}
+			}
 			return problems
+		}
+		fieldErr := func(sig *ui.Signal[string]) {
+			ui.Show(func() bool { return sig.Get() != "" }, func() {
+				ui.Text(sig.Get).Style(tiny, s.TextColor(s.Palette.Danger))
+			})
 		}
 
 		runTest := func() {
@@ -169,38 +219,50 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 
 		ui.Column().Style(fillCol).Children(func() {
 			// Header.
-			ui.Column().Style(s.Padding(space4, space4, space2, space4), s.Gap(2)).Children(func() {
+			ui.Column().Style(s.Padding(space4, space4, space2, space4), s.Gap(space0)).Children(func() {
 				ui.Text(func() string {
 					if existing {
 						return tr("编辑连接")
 					}
 					return tr("新建连接")
-				}).Style(s.FontSize(16), s.FontWeight(s.Bold))
+				}).Style(pageTitle)
 				ui.Text(tr("配置 Elasticsearch 节点地址、认证与 TLS 选项；用户名密码 / API Key 保存在独立的凭据文件中。")).Style(hintStyle)
 			})
 
 			ui.ScrollView().Style(s.Grow(1), s.Padding(space2, space4), s.Gap(space3)).Children(func() {
 				// Basic info.
 				ui.Column().Style(cardCol).Children(func() {
-					ui.Text(tr("基础信息")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+					ui.Text(tr("基础信息")).Style(cardTitle)
 					ui.Row().Style(s.Gap(space3)).Children(func() {
 						ui.Column().Style(s.Grow(1), s.Gap(space1)).Children(func() {
 							ui.Text(tr("连接名称 *")).Style(fieldLabelStyle)
 							ui.TextInput(name).Placeholder(tr("例如 本地开发集群")).Label(tr("连接名称")).Style(s.Width(s.Fill))
+							fieldErr(nameErr)
+						})
+						ui.Column().Style(s.Width(200), s.Gap(space1)).Children(func() {
+							ui.Text(tr("分组（可选）")).Style(fieldLabelStyle)
+							ui.SelectNamed(folder, folderOptions, folderLabel).Label(tr("分组")).Style(s.Width(s.Fill))
 						})
 						ui.Column().Style(s.Width(160), s.Gap(space1)).Children(func() {
 							ui.Text(tr("请求超时（毫秒）")).Style(fieldLabelStyle)
 							ui.TextInput(timeoutStr).Placeholder("10000").Label(tr("请求超时（毫秒）")).Style(s.Width(s.Fill))
+							fieldErr(timeoutErr)
 						})
 					})
+				})
+
+				// Node addresses.
+				ui.Column().Style(cardCol).Children(func() {
+					ui.Text(tr("节点地址")).Style(cardTitle)
 					field(tr("节点地址 *"), tr("支持多个地址，用逗号或换行分隔；未写协议时默认 http://，多个地址会自动故障转移。"), func() {
 						ui.TextInput(urls).Placeholder("http://localhost:9200, http://node2:9200").Label(tr("节点地址")).Style(s.Width(s.Fill))
 					})
+					fieldErr(urlErr)
 				})
 
 				// Authentication.
 				ui.Column().Style(cardCol).Children(func() {
-					ui.Text(tr("认证")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+					ui.Text(tr("认证与 TLS")).Style(cardTitle)
 					ui.SelectNamed(authMode, authModes, authModeLabel).Label(tr("认证方式")).Style(s.Width(260))
 					ui.Dynamic(func() {
 						switch authMode.Get() {
@@ -223,12 +285,13 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 							ui.Text(tr("不发送认证头；若集群开启了安全认证，请选择 Basic 或 API Key。")).Style(hintStyle)
 						}
 					})
+					fieldErr(authErr)
 					ui.Switch(tlsSkip, tr("跳过 TLS 证书校验（仅用于自签名 / 测试环境）"))
 				})
 
 				// Environment & safety.
 				ui.Column().Style(cardCol).Children(func() {
-					ui.Text(tr("环境与安全")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+					ui.Text(tr("环境与安全")).Style(cardTitle)
 					ui.Row().Style(s.Gap(space3)).Children(func() {
 						ui.Column().Style(s.Gap(space1)).Children(func() {
 							ui.Text(tr("环境标识")).Style(fieldLabelStyle)
@@ -249,7 +312,7 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 				// Test connection.
 				ui.Column().Style(cardCol).Children(func() {
 					ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
-						ui.Text(tr("测试连接")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+						ui.Text(tr("测试连接")).Style(cardTitle)
 						ui.Text(tr("分步校验配置、节点握手（GET /）与集群健康（_cluster/health）")).Style(hintStyle)
 						ui.Spacer()
 						ui.Button(tr("测试连接")).Style(smallBtn).Disabled(testing).OnClick(runTest)
@@ -279,7 +342,7 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 									} else {
 										pill(tr("失败"), "danger")
 									}
-									ui.Column().Style(s.Grow(1), s.Gap(1)).Children(func() {
+									ui.Column().Style(s.Grow(1), s.Gap(space0)).Children(func() {
 										ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
 											ui.Text(step.Name).Style(small, s.FontWeight(s.Medium))
 											ui.Textf("%d ms", step.DurationMs).Style(tiny, muted)
@@ -297,7 +360,7 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 			// Footer.
 			ui.Row().Style(
 				s.Padding(space3, space4), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border),
-				s.Justify(s.End), s.Gap(8), s.Align(s.Center),
+				s.Justify(s.End), s.Gap(space2), s.Align(s.Center),
 			).Children(func() {
 				ui.Button(tr("取消")).Style(smallBtn).OnClick(func() {
 					allowClose = true

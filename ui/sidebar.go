@@ -31,15 +31,19 @@ type folderEdit struct {
 // Sidebar renders the left navigation: a searchable connection list that
 // expands into cluster shortcuts, index search and the index list, plus
 // user-created folders, the connection editor, delete confirmations and
-// folder dialogs. The whole-sidebar collapse/expand toggle and settings live
-// in the window title bar.
+// folder dialogs. The sidebar collapse/expand toggle and new-connection action
+// live in the merged top chrome row; settings live in the status bar anchors.
 func Sidebar(st *state.AppState) {
-	editing := ui.NewSignal[*es.Profile](nil)
+	editing := shellFor(st).editing
 	confirmDeleteProfile := ui.NewSignal("")
 	indexFilter := ui.NewSignal("")
 	connFilter := ui.NewSignal("")
 	folderEditor := ui.NewSignal[*folderEdit](nil)
+	folderCreating := ui.NewSignal(false)
+	folderName := ui.NewSignal("")
+	folderErr := ui.NewSignal("")
 	confirmDeleteFolder := ui.NewSignal("")
+	indexSearchOpen := ui.NewSignalFunc(map[string]bool{}, maps.Equal)
 	collapsedFolders := ui.NewSignalFunc(map[string]bool{}, maps.Equal)
 	collapsedSections := ui.NewSignalFunc(map[string]bool{}, maps.Equal)
 	dragOverFolder := ui.NewSignal("")
@@ -198,16 +202,22 @@ func Sidebar(st *state.AppState) {
 		expanded.Set(next)
 	}
 
+	submitInlineFolder := func() {
+		if err := st.CreateFolder(ui.Current(), strings.TrimSpace(folderName.Peek())); err != nil {
+			folderErr.Set(err.Error())
+			return
+		}
+		folderName.Set("")
+		folderErr.Set("")
+		folderCreating.Set(false)
+	}
+
 	ui.Column().Style(sidebarBox).Children(func() {
-		// ---- Header: connection search + new connection ----
+		// ---- Header: connection search + sidebar actions ----
 		ui.Column().Style(s.Padding(space2, space2, space1, space2), s.Gap(space1)).Children(func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1)).Children(func() {
 				ui.SearchField(connFilter).Placeholder(tr("搜索连接名称 / 地址 / 认证方式")).Label(tr("搜索连接")).
-					Style(s.Grow(1), s.MinWidth(0), s.FontSize(12), s.Padding(4, 26, 4, 28), s.MinHeight(28))
-				ui.Button("＋").Label(tr("新建连接")).Tooltip(tr("新建连接")).Style(sidebarIconBtn).OnClick(func() {
-					p := es.NewProfile()
-					editing.Set(&p)
-				})
+					Style(s.Grow(1), s.MinWidth(0), s.FontSize(fs(fontBody)), s.Padding(4, 26, 4, 28), s.MinHeight(rowHeight))
 			})
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1)).Children(func() {
 				ui.Text(func() string {
@@ -221,18 +231,16 @@ func Sidebar(st *state.AppState) {
 				ui.Show(func() bool { return st.Debug != nil && st.Debug.Enabled.Get() }, func() {
 					pill(tr("调试中"), "warning")
 				})
-				ui.Button(tr("新建文件夹")).Label(tr("新建文件夹")).Tooltip(tr("创建侧边栏文件夹并按文件夹分组管理连接")).Style(s.Of(compactActionBtn, s.Padding(1, 6))).OnClick(func() {
-					folderEditor.Set(&folderEdit{})
-				})
 				ui.Show(func() bool { return len(st.Profiles.Get()) > 1 }, func() {
-					ui.Button(func() string {
-						if anyExpanded() {
-							return tr("全部收起")
-						}
-						return tr("全部展开")
-					}).Label(tr("全部展开或收起连接")).Tooltip(tr("展开或收起全部连接的集群与索引")).
-						Style(s.Of(compactActionBtn, s.Padding(1, 6))).
-						OnClick(toggleAllExpanded)
+					ui.Button("").Label(tr("全部展开或收起连接")).Tooltip(tr("展开或收起全部连接的集群与索引")).
+						Style(s.Of(sidebarIconBtn, s.Width(treeRowHeight), s.Height(treeRowHeight), s.MinWidth(treeRowHeight), s.MinHeight(treeRowHeight))).
+						OnClick(toggleAllExpanded).Children(func() {
+						ui.Show(anyExpanded, func() {
+							ui.Icon(iconChevronDown).Style(s.Width(iconSm), s.Height(iconSm))
+						}, func() {
+							ui.Icon(iconChevronRight).Style(s.Width(iconSm), s.Height(iconSm))
+						})
+					})
 				})
 			})
 		})
@@ -254,7 +262,7 @@ func Sidebar(st *state.AppState) {
 				dragOverFolder.Set("")
 				st.MoveProfileToFolder(ui.Current(), id, "")
 			})
-			ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, space2, space2, space2), s.Gap(4)).
+			ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, space2, space2, space2), s.Gap(space1)).
 				OnDrop[string](func(id string, at ui.Point) {
 				dragOverFolder.Set("")
 				st.MoveProfileToFolder(ui.Current(), id, "")
@@ -270,7 +278,7 @@ func Sidebar(st *state.AppState) {
 				}).Children(func() {
 					ui.Show(func() bool { return len(st.Profiles.Get()) == 0 }, func() {
 						ui.Box().Style(s.Padding(space2, space2)).Children(func() {
-							ui.Text(tr("还没有连接。点击右上角“＋”新建，填写 Elasticsearch 节点地址；连接配置只保存在本机。")).Style(hintStyle, s.LineHeight(1.5))
+							ui.Text(tr("还没有连接。点击顶部“新建连接”按钮，填写 Elasticsearch 节点地址；连接配置只保存在本机。")).Style(hintStyle, s.LineHeight(1.5))
 						})
 					})
 					ui.Show(func() bool {
@@ -290,7 +298,7 @@ func Sidebar(st *state.AppState) {
 						if e.Profile == nil {
 							return
 						}
-						connectionTree(st, *e.Profile, expanded, collapsedSections, indexFilter,
+						connectionTree(st, *e.Profile, expanded, collapsedSections, indexFilter, indexSearchOpen,
 							func(p es.Profile) {
 								cp := p.Clone()
 								editing.Set(&cp)
@@ -330,7 +338,7 @@ func Sidebar(st *state.AppState) {
 					}
 					ui.Column().Style(
 						s.Position(s.Absolute), s.Left(x), s.Top(y), s.MinWidth(180),
-						s.Padding(4), s.Gap(2), s.Radius(radiusLg),
+						s.Padding(4), s.Gap(space0), s.Radius(radiusLg),
 						s.Background(s.Palette.Background),
 						s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 						s.Shadow(s.BoxShadow{Y: 6, Blur: 20, Color: s.RGBA(0, 0, 0, 0.18)}),
@@ -342,9 +350,42 @@ func Sidebar(st *state.AppState) {
 						})
 						blankMenuItem(tr("新建文件夹"), func() {
 							blankMenu.Set(false)
-							folderEditor.Set(&folderEdit{})
+							folderName.Set("")
+							folderErr.Set("")
+							folderCreating.Set(true)
 						})
 					})
+				})
+			})
+		})
+
+		// ---- Bottom: inline folder creator ----
+		ui.Box().Style(
+			s.Width(s.Fill), s.Padding(space2, space2), s.NoShrink(true),
+			s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border),
+		).Children(func() {
+			ui.Show(func() bool { return !folderCreating.Get() }, func() {
+				ui.Row().Style(clickRow, s.Width(s.Fill), s.Padding(space0, space2)).Label(tr("新建文件夹")).OnClick(func() {
+					folderName.Set("")
+					folderErr.Set("")
+					folderCreating.Set(true)
+				}).Children(func() {
+					ui.Icon(iconPlus).Style(s.Width(iconSm), s.Height(iconSm), s.TextColor(s.Palette.TextMuted))
+					ui.Text(tr("新建文件夹")).Style(small, muted)
+				})
+			})
+			ui.Show(folderCreating, func() {
+				ui.Column().Style(s.Width(s.Fill), s.Gap(space1)).Children(func() {
+					ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {
+						ui.TextInput(folderName).Placeholder(tr("文件夹名称")).OnSubmit(submitInlineFolder).Label(tr("文件夹名称")).
+							Style(s.Grow(1), s.MinWidth(0), s.MinHeight(rowHeight))
+						ui.Button(tr("保存")).Style(smallBtn).OnClick(submitInlineFolder)
+						ui.Button(tr("取消")).Style(ghostBtn).OnClick(func() {
+							folderCreating.Set(false)
+							folderErr.Set("")
+						})
+					})
+					errorBanner(func() string { return folderErr.Get() })
 				})
 			})
 		})
@@ -365,6 +406,7 @@ func Sidebar(st *state.AppState) {
 // runtime data.
 func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[string]bool],
 	collapsedSections *ui.Signal[map[string]bool], indexFilter *ui.Signal[string],
+	indexSearchOpen *ui.Signal[map[string]bool],
 	edit func(es.Profile), askDelete func(string), inFolder bool, folder string,
 	dragOverFolder *ui.Signal[string]) {
 	isExpanded := func() bool { return expanded.Get()[p.ID] }
@@ -541,7 +583,7 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 		m.Separator()
 		m.Item(tr("删除连接")).Danger().Disabled(busy).OnClick(func() { askDelete(p.ID) })
 	}
-	treeStyle := s.Of(s.Gap(1))
+	treeStyle := s.Of(s.Gap(space0))
 	if inFolder {
 		treeStyle = s.Of(treeStyle, s.Padding(0, 0, 0, 10))
 	}
@@ -567,14 +609,14 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 		// connects it. Address and auth stay in the tooltip so each connection
 		// takes minimal vertical space.
 		ui.Row().Style(
-			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.Padding(2, 4), s.Radius(radiusMd),
+			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space0), s.Padding(2, 4), s.Radius(radiusMd),
 			s.BorderWidth(1), s.BorderColor(s.Transparent),
 			s.Hover(s.Background(s.Palette.SurfaceHover)),
 			s.When(active, rowSelected),
 		).ContextMenu(contextMenu).Children(func() {
 			ui.Row().Style(
-				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.Grow(1), s.MinWidth(0), s.MinHeight(24),
-				s.Padding(1, 2), s.Radius(radiusSm), s.Cursor(s.CursorPointer),
+				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1), s.Grow(1), s.MinWidth(0), s.MinHeight(treeRowHeight),
+				s.Padding(0, 2), s.Radius(radiusSm), s.Cursor(s.CursorPointer),
 				s.Hover(s.Background(s.Palette.SurfacePressed)),
 			).Label(tr("展开或收起 ") + p.Name).Tooltip(fmt.Sprintf(tr("%s\n%s · %s\n左键展开或收起，双击连接（断开时），右键或 ⋯ 菜单连接 / 断开 / 重连，拖到文件夹可移动"), p.Name, p.DisplayURLs(), p.AuthLabel())).
 				OnPointer(func(ev ui.PointerEvent) {
@@ -596,9 +638,13 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 						ui.Icon(iconChevronRight).Style(s.Width(13), s.Height(13))
 					})
 				})
-				statusDot(func() string { return st.ConnStateOf(p.ID).Status })
-				ui.Text(p.Name).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true))
-				envColorDot(p)
+				statusDotEnv(func() string { return st.ConnStateOf(p.ID).Status }, func() string {
+					if st.ConnStateOf(p.ID).Status == state.StatusConnected {
+						return p.EffectiveEnvColorHex()
+					}
+					return ""
+				})
+				ui.Text(p.Name).Style(s.FontSize(fs(fontSection)), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true))
 				envBadge(p)
 				ui.Show(func() bool { return p.ReadOnly }, func() { readOnlyBadge() })
 			})
@@ -612,20 +658,20 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 		// read this profile's isolated runtime data.
 		ui.Show(isExpanded, func() {
 			ui.Column().Style(
-				s.Padding(1, 0, 2, 12), s.Gap(1),
+				s.Padding(1, 0, 2, 12), s.Gap(space0),
 				s.BorderWidth(0, 0, 0, 1), s.BorderColor(s.Palette.Border),
 			).Children(func() {
 				ui.Show(keepTree, func() {
 					activate := func() { st.ActivateProfile(ui.Current(), p.ID) }
 
 					// Cluster overview group.
-					ui.Row().Style(clickRow, s.Padding(2, 6), s.Cursor(s.CursorDefault)).Children(func() {
+					ui.Row().Style(clickRow, s.Padding(0, 6), s.MinHeight(treeRowHeight), s.Cursor(s.CursorDefault)).Children(func() {
 						sectionChevron("cluster", tr("收起或展开集群"), tr("收起或展开集群概览"))
 						ui.Text(tr("集群")).Style(sectionTitle)
 						ui.Spacer()
 					})
 					ui.Show(func() bool { return !sectionCollapsed("cluster") }, func() {
-						ui.Row().Style(clickRow, s.Padding(2, 6, 2, 28)).OnClick(func() {
+						ui.Row().Style(clickRow, s.Padding(0, 6, 0, 28), s.MinHeight(treeRowHeight)).OnClick(func() {
 							activate()
 							st.OpenOverviewTab(ui.Current())
 						}).Children(func() {
@@ -643,7 +689,7 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 					})
 
 					// Index management + index list group.
-					ui.Row().Style(clickRow, s.Padding(2, 6), s.Cursor(s.CursorDefault)).Children(func() {
+					ui.Row().Style(clickRow, s.Padding(0, 6), s.MinHeight(treeRowHeight), s.Cursor(s.CursorDefault)).Children(func() {
 						sectionChevron("indices", tr("收起或展开索引"), tr("收起或展开索引列表"))
 						ui.Text(tr("索引")).Style(sectionTitle)
 						ui.Text(func() string {
@@ -655,12 +701,29 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 						}).Style(tiny, muted)
 						ui.Spacer()
 						ui.Show(rt.OverviewLoading, func() { ui.Spinner().Style(s.Width(12), s.Height(12)) })
-						ui.Button("↻").Label(tr("刷新索引与集群概览")).Tooltip(tr("刷新索引与集群概览")).Style(sidebarIconBtn).
+						iconStyle := s.Of(sidebarIconBtn, s.Width(treeRowHeight), s.Height(treeRowHeight), s.MinWidth(treeRowHeight), s.MinHeight(treeRowHeight))
+						ui.Button("").Label(tr("开关索引搜索")).Tooltip(tr("搜索索引")).Style(iconStyle).
+							OnClick(func() {
+								indexSearchOpen.Update(func(m map[string]bool) map[string]bool {
+									cp := maps.Clone(m)
+									if cp == nil {
+										cp = map[string]bool{}
+									}
+									cp[p.ID] = !cp[p.ID]
+									if !cp[p.ID] {
+										indexFilter.Set("")
+									}
+									return cp
+								})
+							}).Children(func() {
+							ui.Icon(iconSearch).Style(s.Width(iconSm), s.Height(iconSm))
+						})
+						ui.Button("↻").Label(tr("刷新索引与集群概览")).Tooltip(tr("刷新索引与集群概览")).Style(iconStyle).
 							Disabled(func() bool { return rt.OverviewLoading.Get() }).
 							OnClick(func() { st.RefreshOverview(ui.Current(), p.ID) })
 					})
 					ui.Show(func() bool { return !sectionCollapsed("indices") }, func() {
-						ui.Row().Style(clickRow, s.Padding(2, 6, 2, 28)).OnClick(func() {
+						ui.Row().Style(clickRow, s.Padding(0, 6, 0, 28), s.MinHeight(treeRowHeight)).OnClick(func() {
 							activate()
 							st.OpenIndicesTab(ui.Current())
 						}).Children(func() {
@@ -670,9 +733,13 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 								return trf("%d 索引", st.ConnStateOf(p.ID).Indices)
 							}).Style(tiny, muted)
 						})
-						ui.Box().Style(s.Padding(0, 2, 2, 2)).Children(func() {
-							ui.SearchField(indexFilter).Placeholder(tr("搜索索引名称…")).Label(tr("搜索索引")).
-								Style(s.Width(s.Fill), s.FontSize(11), s.Padding(2, 24, 2, 26), s.MinHeight(24))
+						ui.Show(func() bool {
+							return indexSearchOpen.Get()[p.ID] || strings.TrimSpace(indexFilter.Get()) != ""
+						}, func() {
+							ui.Box().Style(s.Padding(0, 2, 2, 2)).Children(func() {
+								ui.SearchField(indexFilter).Placeholder(tr("搜索索引名称…")).Label(tr("搜索索引")).
+									Style(s.Width(s.Fill), s.FontSize(fs(fontCaption)), s.Padding(2, 24, 2, 26), s.MinHeight(treeRowHeight))
+							})
 						})
 						errorBanner(func() string { return rt.OverviewError.Get() })
 						ui.Show(func() bool {
@@ -694,7 +761,7 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 							ui.Text(tr("集群中还没有索引，可在“索引管理”中新建。")).Style(hintStyle, s.Padding(2, 4))
 						})
 						ui.For(filteredIndices, func(idx es.IndexSummary) string { return p.ID + ":" + idx.Name }, func(idx es.IndexSummary) {
-							ui.Row().Style(clickRow, s.Padding(2, 6)).OnClick(func() {
+							ui.Row().Style(clickRow, s.Padding(0, 6), s.MinHeight(treeRowHeight)).OnClick(func() {
 								activate()
 								st.OpenBrowserTab(ui.Current(), idx.Name)
 							}).Children(func() {
@@ -707,13 +774,13 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 					})
 
 					// Query & request shortcuts group.
-					ui.Row().Style(clickRow, s.Padding(2, 6), s.Cursor(s.CursorDefault)).Children(func() {
+					ui.Row().Style(clickRow, s.Padding(0, 6), s.MinHeight(treeRowHeight), s.Cursor(s.CursorDefault)).Children(func() {
 						sectionChevron("query", tr("收起或展开查询与请求"), tr("收起或展开结构化查询与任意请求"))
 						ui.Text(tr("查询与请求")).Style(sectionTitle)
 						ui.Spacer()
 					})
 					ui.Show(func() bool { return !sectionCollapsed("query") }, func() {
-						ui.Row().Style(clickRow, s.Padding(2, 6, 2, 28)).OnClick(func() {
+						ui.Row().Style(clickRow, s.Padding(0, 6, 0, 28), s.MinHeight(treeRowHeight)).OnClick(func() {
 							activate()
 							st.OpenQueryTab(ui.Current())
 						}).Children(func() {
@@ -721,7 +788,7 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 							ui.Spacer()
 							ui.Text("DSL").Style(tiny, muted)
 						})
-						ui.Row().Style(clickRow, s.Padding(2, 6, 2, 28)).OnClick(func() {
+						ui.Row().Style(clickRow, s.Padding(0, 6, 0, 28), s.MinHeight(treeRowHeight)).OnClick(func() {
 							activate()
 							st.OpenConsoleTab(ui.Current())
 						}).Children(func() {
@@ -769,7 +836,8 @@ func folderRow(st *state.AppState, name string, collapsed *ui.Signal[map[string]
 		return n
 	}
 	ui.Row().Style(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.Padding(3, 4), s.Radius(radiusMd),
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1), s.Padding(0, space1), s.Radius(radiusMd),
+		s.MinHeight(treeRowHeight),
 		s.BorderWidth(1), s.BorderColor(s.Transparent),
 		s.Cursor(s.CursorPointer), s.Hover(s.Background(s.Palette.SurfaceHover)),
 		s.When(func() bool { return dragOver.Get() == name }, s.Of(
@@ -799,7 +867,7 @@ func folderRow(st *state.AppState, name string, collapsed *ui.Signal[map[string]
 			})
 		})
 		ui.Icon(iconFolder).Style(s.Width(13), s.Height(13), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
-		ui.Text(name).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true)).Tooltip(name)
+		ui.Text(name).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true)).Tooltip(name)
 		ui.Text(func() string { return fmt.Sprintf("(%d)", countInFolder()) }).Style(tiny, muted, s.NoWrap(true), s.Padding(0, 4, 0, 0))
 	})
 }
@@ -811,7 +879,7 @@ func blankMenuItem(label string, fn func()) {
 		s.Padding(7, 12), s.Radius(radiusSm),
 		s.Cursor(s.CursorPointer), s.Hover(s.Background(s.Palette.SurfaceHover)),
 	).Label(label).OnClick(fn).Children(func() {
-		ui.Text(label).Style(s.FontSize(12))
+		ui.Text(label).Style(s.FontSize(fs(fontBody)))
 	})
 }
 
@@ -819,7 +887,7 @@ func blankMenuItem(label string, fn func()) {
 func folderEditorDialog(st *state.AppState, editor *ui.Signal[*folderEdit]) {
 	appDialogFor(editor, st, func(ed *folderEdit, panel ui.Element) {
 		panel.Label(tr("文件夹"))
-		panel.Style(s.Width(420), s.Padding(18), s.Gap(12))
+		panel.Style(s.Width(420), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
 		name := ui.NewSignal(ed.Original)
 		errSig := ui.NewSignal("")
@@ -841,12 +909,12 @@ func folderEditorDialog(st *state.AppState, editor *ui.Signal[*folderEdit]) {
 			}
 			editor.Set(nil)
 		}
-		ui.Text(title).Style(s.FontSize(16), s.FontWeight(s.Bold))
+		ui.Text(title).Style(pageTitle)
 		ui.Text(tr("文件夹用于按环境、团队或项目对连接分组；右键文件夹可重命名或删除，右键连接可移动到文件夹。")).Style(hintStyle, s.LineHeight(1.5))
 		ui.Text(tr("文件夹名称 *")).Style(fieldLabelStyle)
 		ui.TextInput(name).Placeholder(tr("例如 生产环境 / 支付团队")).OnSubmit(submit).Label(tr("文件夹名称")).Style(s.Width(s.Fill))
 		errorBanner(func() string { return errSig.Get() })
-		ui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
+		ui.Row().Style(s.Justify(s.End), s.Gap(space2)).Children(func() {
 			ui.Button(tr("取消")).Style(smallBtn).OnClick(func() { editor.Set(nil) })
 			ui.PrimaryButton(tr("保存")).Style(smallBtn).OnClick(submit)
 		})
@@ -856,12 +924,12 @@ func folderEditorDialog(st *state.AppState, editor *ui.Signal[*folderEdit]) {
 func confirmDeleteFolderDialog(st *state.AppState, folder *ui.Signal[string]) {
 	appDialogFor(folder, st, func(name string, panel ui.Element) {
 		panel.Label(tr("删除文件夹"))
-		panel.Style(s.Width(420), s.Padding(18), s.Gap(12))
+		panel.Style(s.Width(420), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
-		ui.Text(tr("删除文件夹")).Style(s.FontSize(16), s.FontWeight(s.Bold))
+		ui.Text(tr("删除文件夹")).Style(pageTitle)
 		ui.Text(fmt.Sprintf(tr("确定删除文件夹 “%s” 吗？文件夹内的连接不会被删除，只会移回顶层列表。"), name)).
-			Style(s.FontSize(13))
-		ui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
+			Style(s.FontSize(fs(fontSection)))
+		ui.Row().Style(s.Justify(s.End), s.Gap(space2)).Children(func() {
 			ui.Button(tr("取消")).Style(smallBtn).OnClick(func() { folder.Set("") })
 			ui.Button(tr("确认删除")).Style(primaryDanger).OnClick(func() {
 				st.DeleteFolder(c, name)
@@ -874,22 +942,22 @@ func confirmDeleteFolderDialog(st *state.AppState, folder *ui.Signal[string]) {
 func confirmDeleteProfileDialog(st *state.AppState, id *ui.Signal[string]) {
 	appDialogFor(id, st, func(profileID string, panel ui.Element) {
 		panel.Label(tr("删除连接"))
-		panel.Style(s.Width(440), s.Padding(18), s.Gap(12))
+		panel.Style(s.Width(440), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
 		name := profileID
 		if p, ok := st.Profile(profileID); ok {
 			name = p.Name
 		}
 		busy := st.ProfileBusy(profileID)
-		ui.Text(tr("删除连接")).Style(s.FontSize(16), s.FontWeight(s.Bold))
+		ui.Text(tr("删除连接")).Style(pageTitle)
 		if busy {
 			ui.Text(fmt.Sprintf(tr("连接 “%s” 当前仍处于连接状态，请先断开连接后再删除。"), name)).
-				Style(s.FontSize(13), s.TextColor(s.Palette.Warning))
+				Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Warning))
 		} else {
 			ui.Text(fmt.Sprintf(tr("确定删除连接 “%s” 吗？保存的配置与隔离存储的密码 / API Key 会一并移除，不影响 Elasticsearch 集群本身。"), name)).
-				Style(s.FontSize(13))
+				Style(s.FontSize(fs(fontSection)))
 		}
-		ui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
+		ui.Row().Style(s.Justify(s.End), s.Gap(space2)).Children(func() {
 			ui.Button(tr("取消")).Style(smallBtn).OnClick(func() { id.Set("") })
 			ui.Button(tr("确认删除")).Style(primaryDanger).Disabled(busy).OnClick(func() {
 				st.DeleteProfile(c, profileID)

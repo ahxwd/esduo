@@ -104,7 +104,7 @@ func lockScreen(st *state.AppState) {
 		})
 		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Align(s.Center), s.Justify(s.Center), s.Padding(space4)).Children(func() {
 			ui.Column().Style(
-				s.Width(480), s.MaxWidth(560), s.Gap(20), s.Padding(40, 36),
+				s.Width(480), s.MaxWidth(560), s.Gap(space4), s.Padding(40, 36),
 				s.Radius(20), s.Background(s.Palette.Surface),
 				s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 				s.Shadow(s.BoxShadow{Y: 22, Blur: 56, Color: s.RGBA(0, 0, 0, 0.26)}),
@@ -152,7 +152,7 @@ func lockScreen(st *state.AppState) {
 					})
 				})
 				ui.Column().Style(s.Gap(space2), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
-					ui.Text(tr("EsDuo已锁定")).Style(s.FontSize(fs(24)), s.FontWeight(s.Bold), s.Align(s.Center))
+					ui.Text(tr("EsDuo已锁定")).Style(s.FontSize(fs(fontHero)), s.FontWeight(s.Bold), s.Align(s.Center))
 					ui.Text(tr("所有连接已断开。输入密码解锁以继续使用。")).Style(hintStyle, s.Align(s.Center))
 				})
 				ui.TextInput(password).Password(true).AutoFocus().Placeholder(tr("输入密码解锁")).
@@ -164,7 +164,7 @@ func lockScreen(st *state.AppState) {
 					return false
 				})
 				ui.Show(func() bool { return errMsg.Get() != "" }, func() {
-					ui.Text(func() string { return errMsg.Get() }).Style(s.FontSize(fs(12)), s.TextColor(s.Palette.Danger))
+					ui.Text(func() string { return errMsg.Get() }).Style(s.FontSize(fs(fontBody)), s.TextColor(s.Palette.Danger))
 				})
 				ui.PrimaryButton(tr("解锁")).Style(s.Width(s.Fill), s.Height(40)).OnClick(attempt)
 
@@ -183,12 +183,12 @@ func lockScreen(st *state.AppState) {
 									return tr("等待生物识别验证…")
 								}
 								return biometricUnlockLabel()
-							}).Style(s.FontSize(fs(14)), s.FontWeight(s.Medium))
+							}).Style(s.FontSize(fs(fontSection)), s.FontWeight(s.Medium))
 						})
 					})
 				})
 				ui.Show(func() bool { return bioMsg.Get() != "" }, func() {
-					ui.Text(func() string { return bioMsg.Get() }).Style(s.FontSize(fs(12)), s.TextColor(s.Palette.Danger))
+					ui.Text(func() string { return bioMsg.Get() }).Style(s.FontSize(fs(fontBody)), s.TextColor(s.Palette.Danger))
 				})
 			})
 		})

@@ -3,7 +3,7 @@
 Release notes for the current version come first in English, followed by the Chinese version. This file only contains the latest release; older release notes live on previous GitHub Releases: https://github.com/ahxwd/esduo/releases
 本文件仅保留本次发布的更新日志，英文在前、中文在后；历史版本说明请查看之前的 GitHub Releases：https://github.com/ahxwd/esduo/releases
 
-## v0.2.1 (2026-12-21)
+## v0.2.1 (2026-12-25)
 
 ### English
 
@@ -11,7 +11,7 @@ Release notes for the current version come first in English, followed by the Chi
 - **Configured address everywhere**: the cluster info card, node table, shard tables, node detail and shard detail dialogs now show the connection's configured address instead of the pod-internal host / IP / transport address reported by `_nodes` and `_cat/shards`. Hover tooltips no longer reveal cluster-internal addresses either; the reported internal host / IP / transport address only appears in the detail dialogs under explicit "cluster-internal" labels for diagnostics, so K8s / NAT deployments never show unreachable internal addresses in the main views.
 
 #### Environment tags, warning border and read-only mode (KafkaDuo parity)
-- **Environment badges**: connection rows in the sidebar show the environment tag (Dev / Test / Staging / Prod) plus a warning colour dot; the top bar repeats the badge, and a coloured guard strip is drawn at the very top of the workspace (prod red, staging orange, test green by default, overridable per connection).
+- **Environment badges**: connection rows in the sidebar show the environment tag (Dev / Test / Staging / Prod) plus a single status dot that folds in the warning colour once connected; a coloured guard strip is drawn at the very top of the workspace (prod red, staging orange, test green by default, overridable per connection).
 - **Read-only mode**: connections can be locked read-only in the connection editor; the sidebar and top bar show a "Read-only" pill, and the state layer blocks index creation / deletion, open / close, refresh, flush, Force Merge, alias changes and PUT / DELETE / PATCH in Any Request before any network call.
 - **Connection editor**: a new "Environment & safety" card with the environment tag, warning border colour and read-only switch; profiles persist `env`, `env_color` and `read_only` and older configs stay valid.
 
@@ -27,13 +27,21 @@ Release notes for the current version come first in English, followed by the Chi
 - **BulkUpsertProfiles**: a new one-pass import primitive persists the connection list once instead of rewriting the file per profile (measured 140 000+ records/s vs ~17/s for the per-call path), ready for future batch-import features.
 - **Boundary test suite**: multi-cluster isolation (same index name across clusters cannot bleed state between tabs, runtimes, consoles, connection states) and scale tests (1 000 folders, 100 000 folder names, 1 000 sequential upserts, a 200 000-connection file loading in ~0.3 s, 50 000-record bulk import) all pass; no panic, no cross-cluster leaks, no cap on folders or connections.
 
+#### Interface, layout and settings refresh
+- **Merged window chrome and status anchors**: the title bar and tab strip now share one 38px row with platform-aware window-control slots, and the duplicate connection context bar is gone. Tabs gain close-current / close-left / close-right context actions; the 28px status bar hosts fixed [All tabs] [Notifications] [Settings] [Lock] anchors, with a searchable all-tabs switcher and an in-memory notification center for update, connection-failure and config-load events.
+- **Design tokens and font scaling**: five semantic font sizes, a 4-point spacing grid, 28px control rows and 22px tree rows replace ad-hoc values, guarded by a test that rejects raw font sizes and off-grid gaps. A new font-size preference scales interface text from 80% to 140%.
+- **Overview and index pages**: clickable health diagnostic counters filter the shard table and jump to anomalies; the index preview and index management share RED / YELLOW / closed filter chips; tables hug their row count with narrow-window caps and internal scrolling; cards collapse with a compact 22px chevron; index management gains an index-name filter.
+- **Sidebar and connection editor**: folder creation is now inline at the bottom of the sidebar; index search becomes a toggleable row; tree rows use a compact 22px height; a single status dot folds in the environment colour when connected. The connection editor widens to 860px with grouped sections, a folder selector and inline field validation.
+- **Settings as a workspace page**: settings now open as an independent workspace page (the sidebar and status anchors stay interactive) instead of a modal dialog.
+- **Safer new-connection defaults**: new connections start as production (red guard strip) and read-only; users opt in to writes explicitly.
+
 ### 中文
 
 #### 连接地址展示
 - **统一显示配置地址**：集群信息卡、节点表、分片表、节点详情与分片详情改为显示连接配置的地址，不再显示 `_nodes` / `_cat/shards` 返回的 pod 内网主机 / IP / 传输地址；悬浮提示也不再出现集群内网地址，集群上报的内网主机 / IP / 传输地址仅在详情对话框中以明确的"集群内网"标注保留用于诊断，K8s / NAT 场景下主界面不再出现不可达的内网地址。
 
 #### 环境标识、警戒边框与只读模式（对齐 KafkaDuo）
-- **环境徽章**：侧边栏连接行显示环境标识（开发 / 测试 / 预发 / 生产）与警戒色圆点；顶栏重复显示徽章，工作区顶部绘制彩色警戒边框（默认生产红色、预发橙色、测试绿色，可按连接覆盖）。
+- **环境徽章**：侧边栏连接行显示环境标识（开发 / 测试 / 预发 / 生产），连接后状态点直接使用环境警戒色；工作区顶部绘制彩色警戒边框（默认生产红色、预发橙色、测试绿色，可按连接覆盖）。
 - **只读模式**：连接编辑器可将连接锁定为只读；侧边栏与顶栏显示"只读"徽章，状态层在任何网络请求发出前拦截索引创建 / 删除、打开 / 关闭、Refresh、Flush、Force Merge、别名变更以及任意请求中的 PUT / DELETE / PATCH。
 - **连接编辑器**：新增"环境与安全"卡片，包含环境标识、警戒边框颜色与只读开关；连接配置持久化 `env`、`env_color`、`read_only` 字段，旧配置完全兼容。
 
@@ -48,3 +56,11 @@ Release notes for the current version come first in English, followed by the Chi
 #### 批量导入与边界加固
 - **BulkUpsertProfiles**：新增单趟批量导入原语，整批连接只落盘一次而非逐条重写文件（实测 14 万条/秒以上，逐条路径约 17 条/秒），供后续批量导入功能使用。
 - **边界测试套件**：多集群隔离（跨集群同名索引不会在标签页、运行时、控制台、连接状态之间串数据）与规模测试（1 000 个文件夹、10 万条文件夹名、1 000 次顺序保存、20 万连接文件约 0.3 秒加载、5 万条批量导入）全部通过；无 panic、无跨集群泄漏，文件夹与连接数量均无上限。
+
+#### 界面布局与设置中心升级
+- **合并窗口顶栏与状态栏锚点**：标题栏与标签栏合并为单行 38px 顶栏，并按平台预留窗口控制按钮安全区，移除重复的连接上下文栏。标签右键可关闭当前 / 左侧全部 / 右侧全部；28px 状态栏固定 [全部标签] [通知中心] [设置] [锁定] 锚点，新增可搜索的全部标签切换浮层与聚合更新、连接失败、配置读取失败的内存通知中心。
+- **设计令牌与字体缩放**：统一 5 档语义字号、4 点间距网格、28px 控件行高与 22px 树行，并新增拒绝裸字号和离线间距的门禁测试；新增 80%–140% 的字体大小设置。
+- **概览与索引页**：健康诊断计数可点击筛选分片表并定位异常；索引概览与索引管理共享 RED / YELLOW / 关闭筛选芯片；表格按行数自适应高度并支持窄窗口上限与表内滚动；卡片使用 22px 紧凑折叠箭头；索引管理新增按索引名过滤。
+- **侧边栏与连接编辑器**：新建文件夹改为侧边栏底部内联输入；索引搜索改为可开关的临时行；树行统一 22px 紧凑高度；连接后的状态点合并环境警戒色。连接编辑器加宽至 860px，按卡片分组，新增分组选择与字段就地校验。
+- **设置独立页面**：设置中心从模态弹窗改为独立工作区页面，侧边栏与状态栏锚点保持可交互。
+- **更安全的新建连接默认值**：新建连接默认标记为生产环境（红色警戒条）并开启只读模式，写操作需用户主动开启。

@@ -1,0 +1,169 @@
+package uiapp
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+
+	"mygo-esduo/state"
+	"mygo-esduo/update"
+)
+
+func TestChromeLayoutSlots(t *testing.T) {
+	mac := chromeLayoutSlotsFor("darwin", ui.TitleBar{})
+	if mac.Leading < 64 || mac.Trailing != 0 || !mac.Fallback {
+		t.Errorf("macOS fallback slots = %+v", mac)
+	}
+	win := chromeLayoutSlotsFor("windows", ui.TitleBar{})
+	if win.Leading != 0 || win.Trailing != winCaptionReserve || !win.Fallback {
+		t.Errorf("Windows fallback slots = %+v", win)
+	}
+	if h := chromeLayoutSlotsFor("darwin", ui.TitleBar{Height: 30}).Height; h != chromeRowHeight {
+		t.Errorf("chrome height = %v, want at least %v", h, chromeRowHeight)
+	}
+}
+
+// openShellTabs installs a connected test profile and opens three tabs that
+// need no network: overview, indices and the Any Request console.
+func openShellTabs(t *testing.T) (*state.AppState, *ui.Tester, string) {
+	t.Helper()
+	st := newTestState(t)
+	p := sampleProfile()
+	installProfile(t, st, p)
+	markConnected(st, p.ID)
+	tt := ui.NewTester(func() { Root(st) }, 1360, 860)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	clickText(t, tt, "集群概览")
+	clickText(t, tt, "索引管理")
+	clickText(t, tt, "任意请求")
+	if got := len(st.Tabs.Peek()); got != 3 {
+		t.Fatalf("open tabs = %d, want 3 (texts=%q)", got, tt.Texts())
+	}
+	return st, tt, p.ID
+}
+
+func TestAllTabsSwitcherFiltersAndSwitches(t *testing.T) {
+	st, tt, _ := openShellTabs(t)
+
+	if err := tt.Click("全部标签"); err != nil {
+		t.Fatalf("open all-tabs switcher: %v (texts=%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	if !tt.HasText("共 3 个") {
+		t.Fatalf("all-tabs overlay missing total; texts=%q", tt.Texts())
+	}
+	if _, ok := tt.Find("切换到标签 集群概览"); !ok {
+		t.Fatalf("all-tabs row missing overview; texts=%q", tt.Texts())
+	}
+	if err := tt.Click("搜索全部标签"); err != nil {
+		t.Fatalf("focus all-tabs search: %v", err)
+	}
+	tt.Type("索引")
+	tt.Frame()
+	if _, ok := tt.Find("切换到标签 索引管理"); !ok {
+		t.Errorf("matching tab hidden; texts=%q", tt.Texts())
+	}
+	if _, ok := tt.Find("切换到标签 任意请求"); ok {
+		t.Errorf("non-matching tab should be filtered; texts=%q", tt.Texts())
+	}
+	if err := tt.Click("全部标签"); err != nil {
+		// The search text may still be focused; click the row to switch.
+	}
+	tt.Frame()
+	if err := tt.Click("切换到标签 索引管理"); err != nil {
+		t.Fatalf("switch tab from overlay: %v (texts=%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	active, _ := st.TabByIDPeek(st.ActiveTabID.Peek())
+	if active.Kind != state.TabIndices {
+		t.Errorf("active tab = %q, want indices", active.Kind)
+	}
+	if tt.HasText("没有匹配的标签") {
+		t.Errorf("overlay should close after switching; texts=%q", tt.Texts())
+	}
+	checkTesterClean(t, tt)
+}
+
+func TestTabContextMenuClosesSideTabs(t *testing.T) {
+	st, tt, _ := openShellTabs(t)
+
+	if err := tt.RightClick("标签 索引管理"); err != nil {
+		t.Fatalf("right-click tab: %v (texts=%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	menu := strings.Join(tt.Menu(), "|")
+	for _, want := range []string{"关闭当前", "关闭左侧全部", "关闭右侧全部"} {
+		if !strings.Contains(menu, want) {
+			t.Fatalf("tab context menu missing %q: %v", want, tt.Menu())
+		}
+	}
+	if err := tt.ChooseMenuItem("关闭右侧全部"); err != nil {
+		t.Fatalf("close right tabs: %v (menu=%v)", err, tt.Menu())
+	}
+	tt.Frame()
+	if got := len(st.Tabs.Peek()); got != 2 {
+		t.Errorf("tabs after close right = %d, want 2 (texts=%q)", got, tt.Texts())
+	}
+	for _, tab := range st.Tabs.Peek() {
+		if tab.Kind == state.TabConsole {
+			t.Errorf("right-side console tab should be closed; tabs=%+v", st.Tabs.Peek())
+		}
+	}
+	// Close left of the remaining indices tab.
+	if err := tt.RightClick("标签 索引管理"); err != nil {
+		t.Fatalf("right-click tab again: %v", err)
+	}
+	tt.Frame()
+	if err := tt.ChooseMenuItem("关闭左侧全部"); err != nil {
+		t.Fatalf("close left tabs: %v (menu=%v)", err, tt.Menu())
+	}
+	tt.Frame()
+	if got := len(st.Tabs.Peek()); got != 1 || st.Tabs.Peek()[0].Kind != state.TabIndices {
+		t.Errorf("tabs after close left = %+v, want only indices", st.Tabs.Peek())
+	}
+	checkTesterClean(t, tt)
+}
+
+func TestNotificationCenterRecordsEvents(t *testing.T) {
+	st := newTestState(t)
+	tt := ui.NewTester(func() { Root(st) }, 1360, 860)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+
+	if err := tt.Click("通知中心"); err != nil {
+		t.Fatalf("open notification center: %v (texts=%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	if !tt.HasText("暂无通知") {
+		t.Fatalf("empty notification center missing placeholder; texts=%q", tt.Texts())
+	}
+	if err := tt.Click("关闭通知中心"); err != nil {
+		t.Fatalf("close notification center: %v", err)
+	}
+	tt.Frame()
+
+	st.Update.Release.Set(&update.Release{Version: "9.9.9", Notes: "notes for test"})
+	tt.Frame()
+	st.LoadErr.Set("boom")
+	tt.Frame()
+
+	if err := tt.Click("通知中心"); err != nil {
+		t.Fatalf("reopen notification center: %v (texts=%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	for _, want := range []string{"发现新版本 v9.9.9", "notes for test", "读取本地配置失败", "boom"} {
+		if !tt.HasText(want) {
+			t.Errorf("notification center missing %q; texts=%q", want, tt.Texts())
+		}
+	}
+	if err := tt.Click("清空通知"); err != nil {
+		t.Fatalf("clear notifications: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("暂无通知") {
+		t.Errorf("notifications should be cleared; texts=%q", tt.Texts())
+	}
+	checkTesterClean(t, tt)
+}

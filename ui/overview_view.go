@@ -2,6 +2,7 @@ package uiapp
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -28,6 +29,8 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 
 	filter := ui.NewSignal("")
 	onlyUnready := ui.NewSignal(false)
+	indexFilter := ui.NewSignal("")
+	collapsedCards := ui.NewSignalFunc(map[string]bool{}, maps.Equal)
 	selectedShard := ui.NewSignal("")
 	explainTarget := ui.NewSignal[*shardTarget](nil)
 	explainLoading := ui.NewSignal(false)
@@ -172,7 +175,7 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 
 	ui.Column().Style(fillCol).Children(func() {
 		ui.Row().Style(topBar).Children(func() {
-			ui.Text(tr("集群概览")).Style(s.FontSize(16), s.FontWeight(s.Bold))
+			ui.Text(tr("集群概览")).Style(pageTitle)
 			ui.Text(p.Name).Style(small, muted)
 			ui.Dynamic(func() {
 				h := rt.Health.Get()
@@ -213,17 +216,17 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 					if ov == nil {
 						return
 					}
-					healthCard(st, ov)
+					healthCard(st, ov, filter, onlyUnready, collapsedCards)
 					// connAddr is the user-configured address of this
 					// connection; UI shows it wherever ES would otherwise
 					// leak pod-internal addresses (node host/IP, shard IP).
 					connAddr := p.DisplayURLs()
 					clusterInfoCard(ov, rt.Info.Get(), connAddr)
 					unassignedShardsCard(unreadyShards, selectedShard, openShard, connAddr)
-					nodesCard(ov.Nodes, selectedNode, openNode, connAddr)
-					allShardsCard(allShards, shardStats, filter, onlyUnready, selectedShard, openShard, connAddr)
-					indicesPreviewCard(st, ov, p.ID)
-					aliasesCard(ov.Aliases)
+					nodesCard(ov.Nodes, selectedNode, openNode, connAddr, collapsedCards)
+					allShardsCard(allShards, shardStats, filter, onlyUnready, selectedShard, openShard, connAddr, collapsedCards)
+					indicesPreviewCard(st, ov, p.ID, indexFilter, collapsedCards)
+					aliasesCard(ov.Aliases, collapsedCards)
 				})
 			})
 		})
@@ -257,7 +260,7 @@ func shardMatches(sh es.ShardInfo, q string) bool {
 func kvGrid(rows [][2]string) {
 	half := (len(rows) + 1) / 2
 	col := func(part [][2]string) {
-		ui.Column().Style(s.Grow(1), s.MinWidth(300), s.Gap(4)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(300), s.Gap(space1)).Children(func() {
 			for _, r := range part {
 				kvRow(r[0], r[1])
 			}
@@ -270,7 +273,7 @@ func kvGrid(rows [][2]string) {
 }
 
 func kvList(rows [][2]string) {
-	ui.Column().Style(s.Gap(4)).Children(func() {
+	ui.Column().Style(s.Gap(space1)).Children(func() {
 		for _, r := range rows {
 			kvRow(r[0], r[1])
 		}
@@ -286,24 +289,83 @@ func dash(v string) string {
 
 func statTile(label, value, tone string) {
 	ui.Column().Style(
-		s.Gap(2), s.Padding(space2, space3), s.Radius(radiusMd),
+		s.Gap(space0), s.Padding(space2, space3), s.Radius(radiusMd),
 		s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		s.MinWidth(116),
 	).Children(func() {
 		ui.Text(label).Style(tiny, muted)
 		if tone != "" {
-			ui.Text(value).Style(s.FontSize(16), s.FontWeight(s.Bold), s.TextColor(toneColor(tone)))
+			ui.Text(value).Style(pageTitle, s.TextColor(toneColor(tone)))
 		} else {
-			ui.Text(value).Style(s.FontSize(16), s.FontWeight(s.Bold))
+			ui.Text(value).Style(pageTitle)
 		}
 	})
 }
 
-func healthCard(st *state.AppState, ov *es.Overview) {
+// cardExpanded reports whether a collapsible overview card is open.
+func cardExpanded(collapsed *ui.Signal[map[string]bool], key string) bool {
+	return !collapsed.Get()[key]
+}
+
+// cardToggleBtn renders the compact 22px chevron shared by collapsible cards.
+func cardToggleBtn(collapsed *ui.Signal[map[string]bool], key, label, tooltip string) {
+	style := s.Of(
+		sidebarIconBtn, s.Width(treeRowHeight), s.Height(treeRowHeight),
+		s.MinWidth(treeRowHeight), s.MinHeight(treeRowHeight), s.Padding(0),
+	)
+	ui.Button("").Label(label).Tooltip(tooltip).Style(style).OnClick(func() {
+		collapsed.Update(func(m map[string]bool) map[string]bool {
+			cp := maps.Clone(m)
+			if cp == nil {
+				cp = map[string]bool{}
+			}
+			cp[key] = !cp[key]
+			return cp
+		})
+	}).Children(func() {
+		ui.Show(func() bool { return cardExpanded(collapsed, key) }, func() {
+			ui.Icon(iconChevronDown).Style(s.Width(iconSm), s.Height(iconSm))
+		}, func() {
+			ui.Icon(iconChevronRight).Style(s.Width(iconSm), s.Height(iconSm))
+		})
+	})
+}
+
+// anomalyChip renders one clickable diagnostic counter in the health card.
+func anomalyChip(label, accessibleLabel, tone string, onClick func()) {
+	style := s.Of(
+		clickRow, s.Padding(space0, space2), s.Gap(space1), s.NoShrink(true),
+		s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		s.Background(toneColor(tone).Alpha(0.10)),
+	)
+	ui.Row().Style(style).Label(accessibleLabel).OnClick(onClick).Children(func() {
+		toneDot(tone)
+		ui.Text(label).Style(tiny, s.FontWeight(s.Medium), s.NoWrap(true))
+	})
+}
+
+func healthCard(st *state.AppState, ov *es.Overview, filter *ui.Signal[string], onlyUnready *ui.Signal[bool], collapsed *ui.Signal[map[string]bool]) {
 	h := ov.Health
+	applyFilter := func(f string) {
+		if filter.Peek() == f && onlyUnready.Peek() {
+			filter.Set("")
+			onlyUnready.Set(false)
+			return
+		}
+		collapsed.Update(func(m map[string]bool) map[string]bool {
+			cp := maps.Clone(m)
+			if cp == nil {
+				cp = map[string]bool{}
+			}
+			cp["shards"] = false
+			return cp
+		})
+		onlyUnready.Set(true)
+		filter.Set(f)
+	}
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-			ui.Text(tr("集群健康")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+			ui.Text(tr("集群健康")).Style(cardTitle)
 			pill(healthLabel(h.Status), healthTone(h.Status))
 			ui.Text(trf("集群 %s", h.ClusterName)).Style(hintStyle)
 			if h.TimedOut {
@@ -323,9 +385,36 @@ func healthCard(st *state.AppState, ov *es.Overview) {
 			statTile(tr("初始化 / 迁移中"), trf("%d / %d", h.InitializingShards, h.RelocatingShards), toneIf(h.InitializingShards+h.RelocatingShards > 0, "warning"))
 			statTile(tr("活跃分片百分比"), fmt.Sprintf("%.1f%%", h.ActiveShardsPercentAsNumber), "")
 		})
-		if h.DelayedUnassignedShards > 0 {
-			ui.Text(trf("延迟未分配分片：%d", h.DelayedUnassignedShards)).Style(tiny, muted)
+		if h.UnassignedShards+h.InitializingShards+h.RelocatingShards+h.DelayedUnassignedShards == 0 {
+			ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {
+				toneDot("success")
+				ui.Text(tr("无异常")).Style(tiny, muted)
+			})
+			return
 		}
+		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
+			if h.UnassignedShards > 0 {
+				anomalyChip(trf("未分配 %d", h.UnassignedShards), tr("筛选未分配分片"), "warning", func() {
+					applyFilter("UNASSIGNED")
+				})
+			}
+			if h.InitializingShards > 0 {
+				anomalyChip(trf("初始化 %d", h.InitializingShards), tr("筛选初始化分片"), "warning", func() {
+					applyFilter("INITIALIZING")
+				})
+			}
+			if h.RelocatingShards > 0 {
+				anomalyChip(trf("迁移中 %d", h.RelocatingShards), tr("筛选迁移中分片"), "warning", func() {
+					applyFilter("RELOCATING")
+				})
+			}
+			if h.DelayedUnassignedShards > 0 {
+				anomalyChip(trf("延迟未分配 %d", h.DelayedUnassignedShards), tr("筛选延迟未分配分片"), "warning", func() {
+					applyFilter("UNASSIGNED")
+				})
+			}
+			ui.Text(tr("点击计数筛选下方分片表")).Style(tiny, muted)
+		})
 	})
 }
 
@@ -410,124 +499,114 @@ func clusterInfoCard(ov *es.Overview, info *es.Info, connAddr string) {
 	}
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-			ui.Text(tr("集群信息")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+			ui.Text(tr("集群信息")).Style(cardTitle)
 			ui.Text(tr("数据来自 _cluster/health · _nodes/stats · _cat/indices · _cat/shards · _cat/aliases")).Style(hintStyle, s.SingleLine(true))
 		})
 		kvGrid(rows)
 	})
 }
 
-func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.NodeInfo), connAddr string) {
-	height := float32(38 + 30*len(nodes))
-	if height > 320 {
-		height = 320
-	}
-	if len(nodes) == 0 {
-		height = 70
-	}
+func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.NodeInfo), connAddr string, collapsed *ui.Signal[map[string]bool]) {
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-			ui.Text(tr("节点（Nodes）")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+			cardToggleBtn(collapsed, "nodes", tr("展开或收起节点卡片"), tr("展开或收起节点列表"))
+			ui.Text(tr("节点（Nodes）")).Style(cardTitle).Tooltip(tr("点击行或“详情”查看节点全部参数；资源指标来自 _nodes/stats"))
 			ui.Text(trf("(%d)", len(nodes))).Style(hintStyle)
-			ui.Text(tr("点击行或“详情”查看节点全部参数；资源指标来自 _nodes/stats")).Style(hintStyle, s.SingleLine(true))
 		})
-		ui.Show(func() bool { return len(nodes) == 0 }, func() {
-			ui.Text(tr("暂无节点信息")).Style(hintStyle)
-		})
-		ui.Show(func() bool { return len(nodes) > 0 }, func() {
-			ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
-				cols := []ui.TableColumn{
-					{Title: tr("主节点"), Width: 76},
-					{Title: tr("名称"), Width: 0, MinWidth: 140},
-					{Title: tr("连接地址"), Width: 200},
-					{Title: tr("角色"), Width: 130},
-					{Title: tr("堆内存"), Width: 138},
-					{Title: tr("内存"), Width: 138},
-					{Title: tr("CPU"), Width: 84},
-					{Title: tr("负载"), Width: 128},
-					{Title: tr("磁盘"), Width: 160},
-					{Title: tr("运行时长"), Width: 96},
-					{Title: tr("详情"), Width: 64},
-				}
-				ui.Table(nodes, func(n es.NodeInfo) string { return n.ID }, cols, func(n es.NodeInfo, col int) {
-					switch col {
-					case 0:
-						if n.Master {
-							pill("★ Master", "accent")
-						} else {
-							ui.Text("-").Style(small, muted)
-						}
-					case 1:
-						ui.Text(n.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(n.Name)
-					case 2:
-						// Show the configured connection address instead of the
-						// pod-internal host/IP reported by _nodes.
-						ui.Text(dash(connAddr)).Style(small, s.SingleLine(true))
-					case 3:
-						ui.Text(n.RoleSummary()).Style(small, s.SingleLine(true)).Tooltip(n.RoleSummary())
-					case 4:
-						ui.Text(heapUsageText(&n)).Style(small, s.NoWrap(true)).Tooltip(heapUsageText(&n))
-					case 5:
-						ui.Text(memUsageText(&n)).Style(small, s.NoWrap(true)).Tooltip(memUsageText(&n))
-					case 6:
-						ui.Text(cpuText(&n)).Style(small, s.NoWrap(true))
-					case 7:
-						ui.Text(loadText(&n)).Style(small, s.NoWrap(true))
-					case 8:
-						ui.Text(diskShortText(&n)).Style(small, s.NoWrap(true)).Tooltip(diskText(&n))
-					case 9:
-						ui.Text(formatUptime(n.UptimeMs)).Style(small, s.NoWrap(true))
-					case 10:
-						ui.Button(tr("详情")).Style(ghostBtn).Label(tr("查看节点详情") + " " + n.Name).OnClick(func() { open(n) })
-					}
-				}).RowHeight(30).Select(selected).OnActivate(open).Label(tr("节点列表")).Style(s.Grow(1), s.MinHeight(0))
+		ui.Show(func() bool { return cardExpanded(collapsed, "nodes") }, func() {
+			ui.Show(func() bool { return len(nodes) == 0 }, func() {
+				ui.Text(tr("暂无节点信息")).Style(hintStyle)
 			})
-		})
-	})
-}
-
-func aliasesCard(aliases []es.AliasInfo) {
-	if len(aliases) == 0 {
-		return
-	}
-	ui.Column().Style(cardCol).Children(func() {
-		ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
-			ui.Text(tr("别名（Aliases）")).Style(s.FontSize(13), s.FontWeight(s.Bold))
-			ui.Text(trf("(%d)", len(aliases))).Style(hintStyle)
-		})
-		ui.Column().Style(s.Gap(space1)).Children(func() {
-			ui.For(aliases, func(a es.AliasInfo) string { return a.Alias }, func(a es.AliasInfo) {
-				ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Padding(2, 0)).Children(func() {
-					ui.Text(a.Alias).Style(small, s.FontWeight(s.Medium), s.Width(200), s.NoShrink(true), s.SingleLine(true)).Tooltip(a.Alias)
-					ui.Text(strings.Join(a.Indices, ", ")).Style(small, muted, s.Grow(1), s.SingleLine(true)).Tooltip(strings.Join(a.Indices, ", "))
-					ui.Text(trf("%d 个索引", len(a.Indices))).Style(tiny, muted)
+			ui.Show(func() bool { return len(nodes) > 0 }, func() {
+				ui.Dynamic(func() {
+					height := fitTableHeight(len(nodes), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
+						cols := []ui.TableColumn{
+							{Title: tr("主节点"), Width: 76},
+							{Title: tr("名称"), Width: 0, MinWidth: 140},
+							{Title: tr("连接地址"), Width: 200},
+							{Title: tr("角色"), Width: 130},
+							{Title: tr("堆内存"), Width: 138},
+							{Title: tr("内存"), Width: 138},
+							{Title: tr("CPU"), Width: 84},
+							{Title: tr("负载"), Width: 128},
+							{Title: tr("磁盘"), Width: 160},
+							{Title: tr("运行时长"), Width: 96},
+							{Title: tr("详情"), Width: 64},
+						}
+						ui.Table(nodes, func(n es.NodeInfo) string { return n.ID }, cols, func(n es.NodeInfo, col int) {
+							switch col {
+							case 0:
+								if n.Master {
+									pill("★ Master", "accent")
+								} else {
+									ui.Text("-").Style(small, muted)
+								}
+							case 1:
+								ui.Text(n.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(n.Name)
+							case 2:
+								// Show the configured connection address instead of the
+								// pod-internal host/IP reported by _nodes.
+								ui.Text(dash(connAddr)).Style(small, s.SingleLine(true))
+							case 3:
+								ui.Text(n.RoleSummary()).Style(small, s.SingleLine(true)).Tooltip(n.RoleSummary())
+							case 4:
+								ui.Text(heapUsageText(&n)).Style(small, s.NoWrap(true)).Tooltip(heapUsageText(&n))
+							case 5:
+								ui.Text(memUsageText(&n)).Style(small, s.NoWrap(true)).Tooltip(memUsageText(&n))
+							case 6:
+								ui.Text(cpuText(&n)).Style(small, s.NoWrap(true))
+							case 7:
+								ui.Text(loadText(&n)).Style(small, s.NoWrap(true))
+							case 8:
+								ui.Text(diskShortText(&n)).Style(small, s.NoWrap(true)).Tooltip(diskText(&n))
+							case 9:
+								ui.Text(formatUptime(n.UptimeMs)).Style(small, s.NoWrap(true))
+							case 10:
+								ui.Button(tr("详情")).Style(ghostBtn).Label(tr("查看节点详情") + " " + n.Name).OnClick(func() { open(n) })
+							}
+						}).RowHeight(30).Select(selected).OnActivate(open).Label(tr("节点列表")).Style(s.Grow(1), s.MinHeight(0))
+					})
 				})
 			})
 		})
 	})
 }
 
-func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string) {
+func aliasesCard(aliases []es.AliasInfo, collapsed *ui.Signal[map[string]bool]) {
+	if len(aliases) == 0 {
+		return
+	}
+	ui.Column().Style(cardCol).Children(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
+			cardToggleBtn(collapsed, "aliases", tr("展开或收起别名卡片"), tr("展开或收起别名列表"))
+			ui.Text(tr("别名（Aliases）")).Style(cardTitle)
+			ui.Text(trf("(%d)", len(aliases))).Style(hintStyle)
+		})
+		ui.Show(func() bool { return cardExpanded(collapsed, "aliases") }, func() {
+			ui.Column().Style(s.Gap(space1)).Children(func() {
+				ui.For(aliases, func(a es.AliasInfo) string { return a.Alias }, func(a es.AliasInfo) {
+					ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Padding(space0, 0)).Children(func() {
+						ui.Text(a.Alias).Style(small, s.FontWeight(s.Medium), s.Width(200), s.NoShrink(true), s.SingleLine(true)).Tooltip(a.Alias)
+						ui.Text(strings.Join(a.Indices, ", ")).Style(small, muted, s.Grow(1), s.SingleLine(true)).Tooltip(strings.Join(a.Indices, ", "))
+						ui.Text(trf("%d 个索引", len(a.Indices))).Style(tiny, muted)
+					})
+				})
+			})
+		})
+	})
+}
+
+func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, activeFilter *ui.Signal[string], collapsed *ui.Signal[map[string]bool]) {
 	var totalDocs, totalStore int64
 	for _, idx := range ov.Indices {
 		totalDocs += idx.DocsCount
 		totalStore += idx.StoreSizeBytes
 	}
-	preview := ov.Indices
-	const limit = 10
-	if len(preview) > limit {
-		preview = preview[:limit]
-	}
-	height := float32(38 + 30*len(preview))
-	if height > 340 {
-		height = 340
-	}
-	if len(preview) == 0 {
-		height = 70
-	}
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-			ui.Text(tr("索引概览")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+			cardToggleBtn(collapsed, "indices", tr("展开或收起索引概览卡片"), tr("展开或收起索引概览"))
+			ui.Text(tr("索引概览")).Style(cardTitle)
 			ui.Text(trf("共 %d 个索引 · %s 文档 · %s", len(ov.Indices), formatExact(totalDocs), formatBytes(totalStore))).Style(hintStyle)
 			ui.Spacer()
 			ui.Button(tr("查看全部索引")).Style(smallBtn).OnClick(func() {
@@ -535,55 +614,82 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string) {
 				st.OpenIndicesTab(ui.Current())
 			})
 		})
-		ui.Show(func() bool { return len(preview) == 0 }, func() {
-			ui.Text(tr("集群中还没有索引。")).Style(hintStyle)
-		})
-		ui.Show(func() bool { return len(preview) > 0 }, func() {
-			ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
-				cols := []ui.TableColumn{
-					{Title: tr("索引名称"), Width: 0, MinWidth: 180},
-					{Title: tr("健康"), Width: 84},
-					{Title: tr("状态"), Width: 76},
-					{Title: tr("主分片"), Width: 76, Align: s.End},
-					{Title: tr("副本"), Width: 64, Align: s.End},
-					{Title: tr("文档数"), Width: 110, Align: s.End},
-					{Title: tr("存储"), Width: 100, Align: s.End},
-					{Title: tr("别名"), Width: 150},
-				}
-				ui.Table(preview, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
-					switch col {
-					case 0:
-						ui.Text(idx.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(idx.Name)
-					case 1:
-						pill(healthLabel(idx.Health), indexHealthTone(idx.Health))
-					case 2:
-						if idx.IsClosed() {
-							pill(tr("关闭"), "warning")
-						} else {
-							ui.Text(tr("打开")).Style(small, muted)
-						}
-					case 3:
-						ui.Textf("%d", idx.Pri).Style(small, s.NoWrap(true))
-					case 4:
-						ui.Textf("%d", idx.Rep).Style(small, s.NoWrap(true))
-					case 5:
-						ui.Text(formatExact(idx.DocsCount)).Style(small, s.NoWrap(true))
-					case 6:
-						ui.Text(formatBytes(idx.StoreSizeBytes)).Style(small, s.NoWrap(true))
-					case 7:
-						if len(idx.Aliases) == 0 {
-							ui.Text("-").Style(small, muted)
-						} else {
-							joined := strings.Join(idx.Aliases, ", ")
-							ui.Text(joined).Style(small, s.SingleLine(true)).Tooltip(joined)
+		ui.Show(func() bool { return cardExpanded(collapsed, "indices") }, func() {
+			ui.Show(func() bool { return len(ov.Indices) == 0 }, func() {
+				ui.Text(tr("集群中还没有索引。")).Style(hintStyle)
+			})
+			ui.Show(func() bool { return len(ov.Indices) > 0 }, func() {
+				ui.Dynamic(func() {
+					activeFilter.Get()
+					if _, _, _, hasAnomaly := indexFilterCounts(ov.Indices); hasAnomaly {
+						indexHealthFilterChips(activeFilter, ov.Indices)
+					}
+				})
+				ui.Dynamic(func() {
+					filter := activeFilter.Get()
+					filtered := make([]es.IndexSummary, 0, len(ov.Indices))
+					for _, idx := range ov.Indices {
+						if indexMatchesHealthFilter(idx, filter) {
+							filtered = append(filtered, idx)
 						}
 					}
-				}).RowHeight(30).Label(tr("索引概览")).Style(s.Grow(1), s.MinHeight(0))
+					if len(filtered) == 0 {
+						ui.Text(tr("没有匹配的索引")).Style(hintStyle)
+						return
+					}
+					const limit = 10
+					shown := filtered
+					if len(shown) > limit {
+						shown = shown[:limit]
+					}
+					height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
+						cols := []ui.TableColumn{
+							{Title: tr("索引名称"), Width: 0, MinWidth: 180},
+							{Title: tr("健康"), Width: 84},
+							{Title: tr("状态"), Width: 76},
+							{Title: tr("主分片"), Width: 76, Align: s.End},
+							{Title: tr("副本"), Width: 64, Align: s.End},
+							{Title: tr("文档数"), Width: 110, Align: s.End},
+							{Title: tr("存储"), Width: 100, Align: s.End},
+							{Title: tr("别名"), Width: 150},
+						}
+						ui.Table(shown, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
+							switch col {
+							case 0:
+								ui.Text(idx.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(idx.Name)
+							case 1:
+								pill(healthLabel(idx.Health), indexHealthTone(idx.Health))
+							case 2:
+								if idx.IsClosed() {
+									pill(tr("关闭"), "warning")
+								} else {
+									ui.Text(tr("打开")).Style(small, muted)
+								}
+							case 3:
+								ui.Textf("%d", idx.Pri).Style(small, s.NoWrap(true))
+							case 4:
+								ui.Textf("%d", idx.Rep).Style(small, s.NoWrap(true))
+							case 5:
+								ui.Text(formatExact(idx.DocsCount)).Style(small, s.NoWrap(true))
+							case 6:
+								ui.Text(formatBytes(idx.StoreSizeBytes)).Style(small, s.NoWrap(true))
+							case 7:
+								if len(idx.Aliases) == 0 {
+									ui.Text("-").Style(small, muted)
+								} else {
+									joined := strings.Join(idx.Aliases, ", ")
+									ui.Text(joined).Style(small, s.SingleLine(true)).Tooltip(joined)
+								}
+							}
+						}).RowHeight(30).Label(tr("索引概览")).Style(s.Grow(1), s.MinHeight(0))
+					})
+					if len(filtered) > limit {
+						ui.Text(trf("仅显示前 %d 个索引，完整列表请前往“索引管理”。", limit)).Style(tiny, muted)
+					}
+				})
 			})
 		})
-		if len(ov.Indices) > limit {
-			ui.Text(trf("仅显示前 %d 个索引，完整列表请前往“索引管理”。", limit)).Style(tiny, muted)
-		}
 	})
 }
 
@@ -597,13 +703,11 @@ func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[str
 				if len(shown) == 0 {
 					return
 				}
-				height := float32(38 + 30*len(shown))
-				if height > 360 {
-					height = 360
-				}
+				height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
 				ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-					ui.Text(tr("未就绪分片")).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Palette.Warning))
-					ui.Text(trf("共 %d 个分片不处于 STARTED 状态 · 点击行或“查看原因”获取 _cluster/allocation/explain 诊断", len(shown))).Style(hintStyle, s.SingleLine(true))
+					ui.Text(tr("未就绪分片")).Style(cardTitle, s.TextColor(s.Palette.Warning)).
+						Tooltip(tr("点击行或“查看原因”获取 _cluster/allocation/explain 诊断"))
+					ui.Text(trf("共 %d 个分片不处于 STARTED 状态", len(shown))).Style(hintStyle, s.SingleLine(true))
 				})
 				ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 					shardsTable(shown, selected, open, tr("未就绪分片"), true, connAddr)
@@ -616,38 +720,47 @@ func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[str
 // allShardsCard lists every shard in the cluster with its parameters and a
 // text filter plus an "unready only" switch.
 func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter *ui.Signal[string],
-	onlyUnready *ui.Signal[bool], selected *ui.Signal[string], open func(es.ShardInfo), connAddr string) {
+	onlyUnready *ui.Signal[bool], selected *ui.Signal[string], open func(es.ShardInfo), connAddr string,
+	collapsed *ui.Signal[map[string]bool]) {
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-			ui.Text(tr("分片（Shards）")).Style(s.FontSize(13), s.FontWeight(s.Bold))
+			cardToggleBtn(collapsed, "shards", tr("展开或收起分片卡片"), tr("展开或收起全部分片"))
+			ui.Text(tr("分片（Shards）")).Style(cardTitle).
+				Tooltip(tr("点击行或“详情”查看分片参数与分配诊断（_cluster/allocation/explain）。"))
 			ui.Text(stats.Get).Style(hintStyle)
 			ui.Spacer()
 			ui.Switch(onlyUnready, tr("只看未就绪"))
 		})
-		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-			ui.TextInput(filter).Placeholder(tr("按索引 / 节点 / 状态 / 原因过滤")).Label(tr("过滤分片")).Style(s.Width(320))
-			ui.Text(tr("点击行或“详情”查看分片参数与分配诊断（_cluster/allocation/explain）。")).Style(hintStyle)
-		})
-		ui.Show(func() bool { return len(rows.Get()) == 0 }, func() {
-			ui.Text(func() string {
-				if strings.TrimSpace(filter.Get()) != "" || onlyUnready.Get() {
-					return tr("没有匹配的分片")
-				}
-				return tr("暂无分片信息")
-			}).Style(hintStyle)
-		})
-		ui.Show(func() bool { return len(rows.Get()) > 0 }, func() {
-			ui.Dynamic(func() {
-				shown := rows.Get()
-				if len(shown) == 0 {
-					return
-				}
-				height := float32(38 + 30*len(shown))
-				if height > 400 {
-					height = 400
-				}
-				ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
-					shardsTable(shown, selected, open, tr("全部分片"), false, connAddr)
+		ui.Show(func() bool { return cardExpanded(collapsed, "shards") }, func() {
+			ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
+				ui.TextInput(filter).Placeholder(tr("按索引 / 节点 / 状态 / 原因过滤")).Label(tr("过滤分片")).Style(s.Width(320))
+				ui.Show(func() bool {
+					return strings.TrimSpace(filter.Get()) != "" || onlyUnready.Get()
+				}, func() {
+					ui.Button(tr("清除分片筛选")).Label(tr("清除分片筛选")).Style(ghostBtn).OnClick(func() {
+						filter.Set("")
+						onlyUnready.Set(false)
+					})
+				})
+			})
+			ui.Show(func() bool { return len(rows.Get()) == 0 }, func() {
+				ui.Text(func() string {
+					if strings.TrimSpace(filter.Get()) != "" || onlyUnready.Get() {
+						return tr("没有匹配的分片")
+					}
+					return tr("暂无分片信息")
+				}).Style(hintStyle)
+			})
+			ui.Show(func() bool { return len(rows.Get()) > 0 }, func() {
+				ui.Dynamic(func() {
+					shown := rows.Get()
+					if len(shown) == 0 {
+						return
+					}
+					height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
+						shardsTable(shown, selected, open, tr("全部分片"), false, connAddr)
+					})
 				})
 			})
 		})

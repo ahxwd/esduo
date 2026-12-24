@@ -140,6 +140,9 @@ func TestConnectionEditorValidateAndSave(t *testing.T) {
 	if profiles[0].Name != "本地测试" || profiles[0].URLs == "" {
 		t.Errorf("unexpected saved profile: %+v", profiles[0])
 	}
+	if profiles[0].Env != es.EnvProd || !profiles[0].ReadOnly {
+		t.Errorf("new connection should default to prod + read-only: env=%q readOnly=%v", profiles[0].Env, profiles[0].ReadOnly)
+	}
 	if !tt.HasText("本地测试") {
 		t.Errorf("saved connection missing in sidebar; texts=%q", tt.Texts())
 	}

@@ -359,3 +359,20 @@ func TestPrettyJSONAndFriendlyError(t *testing.T) {
 		t.Fatalf("friendly = %q", FriendlyError(ae))
 	}
 }
+
+func TestNewProfileDefaultsToProdReadOnly(t *testing.T) {
+	p := NewProfile()
+	if p.Env != EnvProd || p.EffectiveEnv() != EnvProd {
+		t.Errorf("new profile env = %q, want prod", p.EffectiveEnv())
+	}
+	if !p.ReadOnly {
+		t.Errorf("new profile should default to read-only mode")
+	}
+	if p.EffectiveEnvColor() != "red" {
+		t.Errorf("new prod profile warning colour = %q, want red", p.EffectiveEnvColor())
+	}
+	p.Normalize()
+	if p.Env != EnvProd || !p.ReadOnly {
+		t.Errorf("Normalize changed safety defaults: env=%q readOnly=%v", p.Env, p.ReadOnly)
+	}
+}

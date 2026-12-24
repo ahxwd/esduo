@@ -217,7 +217,7 @@ func prefsEqual(a, b storage.Preferences) bool {
 		maps.Equal(a.LastIndex, b.LastIndex) && sameAuto && sameBio &&
 		a.UpdateChannel == b.UpdateChannel && a.UpdateFeedURL == b.UpdateFeedURL &&
 		a.AutoLockMinutes == b.AutoLockMinutes && a.FontFamily == b.FontFamily &&
-		a.AppIcon == b.AppIcon && a.WindowOpacity == b.WindowOpacity &&
+		a.AppIcon == b.AppIcon && a.WindowOpacity == b.WindowOpacity && a.FontScale == b.FontScale &&
 		a.SidebarCollapsed == b.SidebarCollapsed &&
 		slices.Equal(a.ConnectionFolders, b.ConnectionFolders)
 }
@@ -570,6 +570,7 @@ func (s *AppState) dropProfileRuntime(id string) {
 
 // SelectTab focuses a tab and switches the active profile when needed.
 func (s *AppState) SelectTab(c *ui.Context, tabID string) {
+	s.SettingsOpen.Set(false)
 	if tab, ok := s.TabByID(tabID); ok && tab.ProfileID != "" && s.ActiveProfileID.Peek() != tab.ProfileID {
 		if _, ok := s.connectedProfile(tab.ProfileID); ok {
 			s.SetActiveProfile(c, tab.ProfileID)
@@ -625,6 +626,7 @@ func (s *AppState) findTab(profileID, kind, index string) (WorkspaceTab, bool) {
 // OpenOverviewTab opens (or focuses) the cluster overview tab.
 func (s *AppState) OpenOverviewTab(c *ui.Context) {
 	p, ok := s.connectedActiveProfile()
+	s.SettingsOpen.Set(false)
 	if !ok {
 		return
 	}
@@ -639,6 +641,7 @@ func (s *AppState) OpenOverviewTab(c *ui.Context) {
 // OpenIndicesTab opens (or focuses) the indices management tab.
 func (s *AppState) OpenIndicesTab(c *ui.Context) {
 	p, ok := s.connectedActiveProfile()
+	s.SettingsOpen.Set(false)
 	if !ok {
 		return
 	}
@@ -653,6 +656,7 @@ func (s *AppState) OpenIndicesTab(c *ui.Context) {
 // OpenBrowserTab opens or focuses a document browser tab for an index.
 func (s *AppState) OpenBrowserTab(c *ui.Context, index string) {
 	p, ok := s.connectedActiveProfile()
+	s.SettingsOpen.Set(false)
 	if !ok {
 		return
 	}
@@ -676,6 +680,7 @@ func (s *AppState) OpenBrowserTab(c *ui.Context, index string) {
 // OpenQueryTab opens or focuses the structured query tab.
 func (s *AppState) OpenQueryTab(c *ui.Context) {
 	p, ok := s.connectedActiveProfile()
+	s.SettingsOpen.Set(false)
 	if !ok {
 		return
 	}
@@ -699,6 +704,7 @@ func (s *AppState) OpenQueryTab(c *ui.Context) {
 // OpenConsoleTab opens or focuses the Any Request console tab.
 func (s *AppState) OpenConsoleTab(c *ui.Context) {
 	p, ok := s.connectedActiveProfile()
+	s.SettingsOpen.Set(false)
 	if !ok {
 		return
 	}
@@ -708,6 +714,42 @@ func (s *AppState) OpenConsoleTab(c *ui.Context) {
 	}
 	tab := s.newTab(TabConsole, tr("任意请求"), p.ID, "")
 	s.addTab(c, tab)
+}
+
+// CloseTabsToLeft closes every tab left of tabID.
+func (s *AppState) CloseTabsToLeft(tabID string) {
+	tabs := append([]WorkspaceTab(nil), s.Tabs.Peek()...)
+	idx := -1
+	for i, t := range tabs {
+		if t.ID == tabID {
+			idx = i
+			break
+		}
+	}
+	if idx <= 0 {
+		return
+	}
+	for i := idx - 1; i >= 0; i-- {
+		s.CloseTab(tabs[i].ID)
+	}
+}
+
+// CloseTabsToRight closes every tab right of tabID.
+func (s *AppState) CloseTabsToRight(tabID string) {
+	tabs := append([]WorkspaceTab(nil), s.Tabs.Peek()...)
+	idx := -1
+	for i, t := range tabs {
+		if t.ID == tabID {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 || idx >= len(tabs)-1 {
+		return
+	}
+	for i := len(tabs) - 1; i > idx; i-- {
+		s.CloseTab(tabs[i].ID)
+	}
 }
 
 // CloseTab closes one tab and selects a neighbour.

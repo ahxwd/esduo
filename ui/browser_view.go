@@ -70,7 +70,7 @@ func BrowserView(st *state.AppState, tab state.WorkspaceTab) {
 	ui.Column().Style(fillCol).Children(func() {
 		// Header.
 		ui.Row().Style(topBar).Children(func() {
-			ui.Text(tab.Index).Style(s.FontSize(16), s.FontWeight(s.Bold), s.SingleLine(true))
+			ui.Text(tab.Index).Style(pageTitle, s.SingleLine(true))
 			ui.Text(tr("文档浏览")).Style(small, muted)
 			ui.Text(func() string {
 				if res := b.Result.Get(); res != nil {
@@ -294,7 +294,7 @@ func hitDetail(res *es.SearchResult, sel int) {
 			s.Align(s.Center), s.Gap(space2), s.Padding(6, space3), s.Wrap(true),
 			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			ui.Text(tr("文档详情")).Style(s.FontSize(12), s.FontWeight(s.Semibold), muted)
+			ui.Text(tr("文档详情")).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Semibold), muted)
 			pill(h.Index, "accent")
 			ui.Text("_id: "+h.ID).Style(tiny, muted, s.SingleLine(true)).Tooltip(h.ID)
 			if h.HasScore {

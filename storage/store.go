@@ -49,12 +49,21 @@ type Preferences struct {
 	// "light", "mono" or "custom".
 	AppIcon       string  `json:"app_icon,omitempty"`
 	WindowOpacity float64 `json:"window_opacity,omitempty"`
+	// FontScale multiplies interface text sizes (1 = design size).
+	FontScale float64 `json:"font_scale,omitempty"`
 }
 
 // Default browser page size.
 const (
 	DefaultPageSize = 50
 	MaxPageSize     = 10000
+)
+
+// Interface font scale bounds (1 = design size).
+const (
+	DefaultFontScale = 1.0
+	MinFontScale     = 0.8
+	MaxFontScale     = 1.4
 )
 
 // Supported UI languages.
@@ -160,6 +169,20 @@ func (p Preferences) EffectiveWindowOpacity() float64 {
 		return 1
 	default:
 		return p.WindowOpacity
+	}
+}
+
+// EffectiveFontScale clamps the interface text scale multiplier.
+func (p Preferences) EffectiveFontScale() float64 {
+	switch {
+	case p.FontScale <= 0:
+		return DefaultFontScale
+	case p.FontScale < MinFontScale:
+		return MinFontScale
+	case p.FontScale > MaxFontScale:
+		return MaxFontScale
+	default:
+		return p.FontScale
 	}
 }
 

@@ -152,7 +152,7 @@
             <span class="pill-dot" aria-hidden="true"></span>
             <span class="pill-strong">v0.2.1 released</span>
             <span class="pill-sep" aria-hidden="true">·</span>
-            <span class="pill-extra">Environment tags · Read-only mode · Result search &amp; highlighting</span>
+            <span class="pill-extra">Merged chrome · Health diagnostics · Settings page · Prod/read-only defaults</span>
             <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
 
@@ -209,7 +209,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg>
             </div>
             <h3>Multi-connection sidebar, folders and safety guardrails</h3>
-            <p>KafkaDuo-style sidebar: connection search and live stats at the top, collapsible Cluster / Indices / Query groups, right-click lifecycle menu, double-click to connect, expand / collapse all, and connection folders created by dragging or from the empty-area context menu. Multiple node addresses fail over automatically and remember the preferred node. Each connection can carry an environment tag (Dev / Test / Staging / Prod) with a coloured guard strip at the top of the workspace, and read-only connections block every write operation before a request is sent.</p>
+            <p>KafkaDuo-style sidebar: connection search and live stats at the top, inline folder creation at the bottom, a toggleable index search row, collapsible Cluster / Indices / Query groups, right-click lifecycle menu, double-click to connect, compact 22px rows and a single status dot that folds in the environment colour. Multiple node addresses fail over automatically and remember the preferred node. New connections default to the production environment (red guard strip) and read-only mode, blocking every write before a request is sent; change the environment tag or write access per connection in the editor.</p>
           </article>
 
           <article class="feature-card">
@@ -217,7 +217,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg>
             </div>
             <h3>Cluster overview and shard diagnostics</h3>
-            <p>Health statistic cards, node heap / CPU / load / disk, alias list, unready shards and a full shard table at a glance; shard details integrate <code>_cluster/allocation/explain</code> for live diagnostics, and node details show attributes and stats. Tables show the connection's configured address, keeping cluster-internal host / IP values inside diagnostics dialogs.</p>
+            <p>Health statistic cards with clickable diagnostic counters, shared RED / YELLOW / closed index filter chips, node heap / CPU / load / disk, alias list, unready shards and a full shard table at a glance. Tables hug their row count with internal scrolling and cards collapse with a compact 22px chevron; shard details integrate <code>_cluster/allocation/explain</code> for live diagnostics, and node details show attributes and stats. Tables show the connection's configured address, keeping cluster-internal host / IP values inside diagnostics dialogs.</p>
           </article>
 
           <article class="feature-card">
@@ -225,7 +225,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg>
             </div>
             <h3>Index and alias management</h3>
-            <p>Filterable index table, create index, manage aliases, test analyzers (<code>_analyze</code>), Refresh / Flush / Optimize (Force Merge), open / close index and confirm-guarded delete — all through real REST APIs.</p>
+            <p>Index-name search plus shared RED / YELLOW / closed health filter chips, a row-hugging table that scrolls inside when long, create index, manage aliases, test analyzers (<code>_analyze</code>), Refresh / Flush / Optimize (Force Merge), open / close index and confirm-guarded delete — all through real REST APIs.</p>
           </article>
 
           <article class="feature-card">
@@ -241,7 +241,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>
             </div>
             <h3>Security, app lock and settings center</h3>
-            <p>Credentials isolated in 0600 files; app lock stores only a salted PBKDF2 hash, with one-click lock, idle auto-lock and Touch ID / Windows Hello unlock; the settings center brings categorized search, theme preview cards, export / import and an in-app changelog.</p>
+            <p>Credentials isolated in 0600 files; app lock stores only a salted PBKDF2 hash, with one-click lock, idle auto-lock and Touch ID / Windows Hello unlock. Settings open as an independent workspace page with categorized search, theme preview cards, a font-size setting (80%–140%), app icon, export / import and an in-app changelog. The connection editor is widened into grouped cards with a folder selector and inline field validation; the new-connection form defaults to production + read-only.</p>
           </article>
         </div>
 
@@ -254,12 +254,15 @@
           <li>Environment tags &amp; read-only guard</li>
           <li>In-result search &amp; highlight</li>
           <li>Configured-address display</li>
+          <li>Merged chrome and status anchors</li>
+          <li>All-tabs switcher</li>
+          <li>Notification center</li>
+          <li>Health diagnostics and filter chips</li>
+          <li>Collapsible dynamic cards</li>
           <li>Theme preview cards</li>
-          <li>Custom app icon</li>
-          <li>Font family and window opacity</li>
-          <li>Collapsible sidebar</li>
-          <li>Export / import settings</li>
-          <li>In-app changelog</li>
+          <li>Font size 80%–140%</li>
+          <li>Settings workspace page</li>
+          <li>Prod + read-only defaults</li>
           <li>English / 中文</li>
         </ul>
       </div>
@@ -275,21 +278,21 @@
         </div>
 
         <div class="gallery">
-          <button class="shot shot-wide" type="button" data-shot="/assets/img/screenshots/en/01-overview.png" data-title="Cluster overview and health monitoring" data-desc="Health statistic cards, node heap / CPU / load / disk, shard details, index preview and status bar in one view.">
+          <button class="shot shot-wide" type="button" data-shot="/assets/img/screenshots/en/01-overview.png" data-title="Cluster overview and health diagnostics" data-desc="Health statistic cards with clickable anomaly counters, row-hugging tables, collapsible cards, index health filter chips and status bar anchors in one view.">
             <span class="shot-img">
-              <img src="/assets/img/screenshots/en/01-overview.png" width="1440" height="900" loading="lazy" decoding="async" alt="EsDuo cluster overview and health monitoring">
+              <img src="/assets/img/screenshots/en/01-overview.png" width="1440" height="900" loading="lazy" decoding="async" alt="EsDuo cluster overview and health diagnostics">
               <span class="shot-zoom" aria-hidden="true">
                 <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
                 Click to enlarge
               </span>
             </span>
             <span class="shot-meta">
-              <strong>Cluster overview and health monitoring</strong>
-              <span>Health statistic cards, node heap / CPU / load / disk, shard details, index preview and status bar in one view.</span>
+              <strong>Cluster overview and health diagnostics</strong>
+              <span>Health statistic cards with clickable anomaly counters, row-hugging tables, collapsible cards, index health filter chips and status bar anchors in one view.</span>
             </span>
           </button>
 
-          <button class="shot" type="button" data-shot="/assets/img/screenshots/en/02-indices.png" data-title="Index management and quick actions" data-desc="Filterable index table with create index, alias management, analyzer test, Refresh / Flush / Optimize and open / close / delete.">
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/en/02-indices.png" data-title="Index management and quick actions" data-desc="Index-name search, shared RED / YELLOW / closed health chips, a table that hugs its rows, create index, aliases, analyzer test, Refresh / Flush / Optimize and open / close / delete.">
             <span class="shot-img">
               <img src="/assets/img/screenshots/en/02-indices.png" width="1440" height="900" loading="lazy" decoding="async" alt="EsDuo index management">
               <span class="shot-zoom" aria-hidden="true">
@@ -299,7 +302,7 @@
             </span>
             <span class="shot-meta">
               <strong>Index management and quick actions</strong>
-              <span>Filterable index table, create index, alias management, analyzer test, Refresh / Flush / Optimize and open / close / delete.</span>
+              <span>Index-name search, shared RED / YELLOW / closed health chips, a table that hugs its rows, create index, aliases, analyzer test, Refresh / Flush / Optimize and open / close / delete.</span>
             </span>
           </button>
 
@@ -331,17 +334,17 @@
             </span>
           </button>
 
-          <button class="shot" type="button" data-shot="/assets/img/screenshots/en/05-settings.png" data-title="Settings center and theme previews" data-desc="Categorized navigation and search, System / Light / Dark theme preview cards, app icon, fonts and window opacity, app lock and export / import.">
+          <button class="shot" type="button" data-shot="/assets/img/screenshots/en/05-settings.png" data-title="Settings workspace page and theme previews" data-desc="Settings as an independent workspace page with the sidebar still active, categorized search, System / Light / Dark theme preview cards, app icon, font size 80%–140%, window opacity, app lock and export / import.">
             <span class="shot-img">
-              <img src="/assets/img/screenshots/en/05-settings.png" width="1440" height="900" loading="lazy" decoding="async" alt="EsDuo settings center with theme previews">
+              <img src="/assets/img/screenshots/en/05-settings.png" width="1440" height="900" loading="lazy" decoding="async" alt="EsDuo settings workspace page with theme previews">
               <span class="shot-zoom" aria-hidden="true">
                 <svg class="icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
                 Click to enlarge
               </span>
             </span>
             <span class="shot-meta">
-              <strong>Settings center and theme previews</strong>
-              <span>Categorized navigation and search, System / Light / Dark theme preview cards, app icon, fonts and window opacity, app lock and export / import.</span>
+              <strong>Settings workspace page and theme previews</strong>
+              <span>Settings as an independent workspace page with the sidebar still active, categorized search, System / Light / Dark theme preview cards, app icon, font size 80%–140%, window opacity, app lock and export / import.</span>
             </span>
           </button>
 
@@ -398,7 +401,7 @@
                 </div>
                 <div>
                   <h3>Exported settings exclude secrets</h3>
-                  <p>Export settings only saves preferences such as theme, language, font, app icon, window opacity and page size (esduo-settings JSON) — never passwords, API keys, the app-lock hash or update tokens.</p>
+                  <p>Export settings only saves preferences such as theme, language, font family and size, app icon, window opacity and page size (esduo-settings JSON) — never passwords, API keys, the app-lock hash or update tokens.</p>
                 </div>
               </div>
 
@@ -542,10 +545,12 @@
         <article class="release">
           <div class="release-head">
             <span class="release-ver">v0.2.1</span>
-            <span class="release-date">2026-12-21</span>
+            <span class="release-date">2026-12-25</span>
             <span class="release-tag">Latest</span>
           </div>
           <ul>
+            <li><strong>Interface and settings refresh</strong>: merged title/tab chrome row with platform-aware window controls, 28px status bar with fixed [All tabs] [Notifications] [Settings] [Lock] anchors, tab context actions (close current / left / right), a searchable all-tabs switcher and a notification center; semantic font and spacing tokens with a guard test and an 80%–140% font-size setting; settings now open as an independent workspace page; the connection editor widens to 860px with grouped sections, a folder selector and inline validation.</li>
+            <li><strong>Overview, indices and sidebar</strong>: clickable health diagnostic counters filter the shard table, shared RED / YELLOW / closed health chips in the overview preview and index management, row-hugging dynamic tables with internal scrolling, compact collapsible cards, an index-name filter, inline folder creation at the bottom of the sidebar and a toggleable index search row. New connections now default to production (red guard strip) and read-only mode.</li>
             <li><strong>Connection safety guardrails</strong>: tag connections as Dev / Test / Staging / Prod with an optional warning-colour override — the badge shows in the sidebar and top bar, and a coloured guard strip marks the top of the workspace. Read-only connections show a "Read-only" pill and block index creation / deletion, open / close, Refresh, Flush, Force Merge, alias changes and PUT / DELETE / PATCH in Any Request before any network call.</li>
             <li><strong>Configured address display</strong>: cluster info, node and shard tables and detail dialogs show the connection's configured address instead of pod-internal host / IP / transport addresses; cluster-internal values remain in detail dialogs under explicit "cluster-internal" labels, so K8s / NAT deployments never surface unreachable addresses in the main views.</li>
             <li><strong>In-result search and keyword highlighting</strong>: structured query filters rows across index, _id and _source ("n / total hits") and Any Request counts occurrences in the response body; matches are highlighted at glyph level in table cells, _source cards, JSON and response bodies, with safety caps of 512 KiB text and 4,000 matches per block.</li>
@@ -601,14 +606,14 @@
           <details>
             <summary>Can I back up and migrate themes, fonts and settings?</summary>
             <div class="faq-a">
-              <p>Yes. Export settings in the settings center saves preferences to an esduo-settings JSON file (without passwords, API keys, the app-lock hash or update tokens); Import settings applies them immediately on a new device. Themes are grouped into System / Light / Dark preview cards, covering follow-system, built-in light / dark and several flat palettes, with Chinese / English switching.</p>
+              <p>Yes. Export settings on the settings workspace page saves preferences to an esduo-settings JSON file (without passwords, API keys, the app-lock hash or update tokens); Import settings applies them immediately on a new device. Themes are grouped into System / Light / Dark preview cards, covering follow-system, built-in light / dark and several flat palettes; font family, font size (80%–140%), window opacity and Chinese / English switching are all included.</p>
             </div>
           </details>
 
           <details>
             <summary>What are the known limitations?</summary>
             <div class="faq-a">
-              <p>EsDuo focuses on single-machine desktop troubleshooting: mTLS, SSH tunnels and OAuth are not supported. Write operations (delete index, close index, alias changes, Force Merge, etc.) act on the real cluster, so use them with care.</p>
+              <p>EsDuo focuses on single-machine desktop troubleshooting: mTLS, SSH tunnels and OAuth are not supported. Write operations (delete index, close index, alias changes, Force Merge, etc.) act on the real cluster, so use them with care. New connections default to the production environment with read-only mode enabled — turn read-only off explicitly in the connection editor when you need writes.</p>
               <p>Structured queries support common operators such as must / must_not / should, range / exists / missing and match_all; for complex aggregation queries use the Any Request console.</p>
             </div>
           </details>

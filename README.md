@@ -20,10 +20,11 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 ### Connections
 
 - **KafkaDuo-style sidebar**: a header connection search box with live stats (`2 connections · 1 online` / `Matching 1 / 2 connections`), compact single-line connection rows (chevron, status dot, name, spinner while connecting and a `⋯` lifecycle menu), and a right-click menu with expand / collapse, connect / reconnect / disconnect, edit, duplicate, copy name / address, move to folder and delete. Double-clicking a disconnected connection connects it.
-- **Collapsible tree**: expanded connections show 集群 (cluster overview), 索引 (index management + searchable index list with refresh) and 查询与请求 (structured query, Any Request) sections, each collapsible; expand / collapse all connections with one click.
-- **Connection folders**: create, rename and delete sidebar folders; drag connections onto a folder to group by environment, team or project, drag them back to the top level, or right-click the empty sidebar area to create a connection or folder. Searching keeps folders with matches expanded.
+- **Collapsible tree**: expanded connections show 集群 (cluster overview), 索引 (index management + a toggleable index search row with refresh) and 查询与请求 (structured query, Any Request) sections, each collapsible; compact 22px tree rows, expand / collapse all with one click, and a single status dot that folds in the environment colour once connected.
+- **Connection folders**: create folders inline at the bottom of the sidebar (no modal dialog); rename / delete from the folder context menu; drag connections onto a folder to group by environment, team or project, drag them back to the top level, or right-click the empty sidebar area to create a connection or folder. Searching keeps folders with matches expanded.
 - **Multiple concurrent connections**: each connection owns an independent runtime session (health, node/index tree, request-history draft); switching or disconnecting never interferes with others.
-- **Environment tags & read-only mode**: tag each connection as Dev / Test / Staging / Prod with an optional warning-colour override; the badge appears in the sidebar and top bar, and a coloured guard strip marks the top of the workspace (prod red, staging orange, test green by default). Read-only connections show a "Read-only" pill and block index creation / deletion, open / close, Refresh, Flush, Force Merge, alias changes and PUT / DELETE / PATCH in Any Request before any network call.
+- **Environment tags & read-only mode**: new connections default to the production environment (red guard strip) and read-only mode; turn read-only off explicitly in the editor when writes are needed. Tag each connection as Dev / Test / Staging / Prod with an optional warning-colour override; the badge appears in the sidebar, and a coloured guard strip marks the top of the workspace (prod red, staging orange, test green by default). Read-only connections show a "Read-only" pill and block index creation / deletion, open / close, Refresh, Flush, Force Merge, alias changes and PUT / DELETE / PATCH in Any Request before any network call.
+- **Connection editor**: widened to 860px with grouped cards (Basic info / Node addresses / Auth & TLS / Environment & safety / Connection test), a folder selector, and inline validation for name, addresses, auth and timeout.
 - **Connection-state protection**: editing, copying and deleting are blocked while connecting or connected; disconnecting closes all tabs of that connection and clears its runtime snapshot while keeping the saved profile.
 - **Access & auth**:
   - Multiple node addresses (comma / newline / space separated); missing schemes default to `http://`; failed requests automatically fail over and remember the preferred node;
@@ -35,15 +36,15 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 
 ### Cluster overview
 
-- Health card: status (GREEN / YELLOW / RED), nodes / data nodes, active shards, active primary shards, unassigned shards, initializing / relocating shards, active shards percentage and delayed unassigned shards.
+- Health card: status (GREEN / YELLOW / RED), nodes / data nodes, active shards, active primary shards, unassigned shards, initializing / relocating shards, active shards percentage and delayed unassigned shards; when unhealthy, clickable diagnostic counters filter the shard table, and healthy clusters show "No anomalies".
 - Node table: master badge, name, configured connection address, version, roles, heap usage and percentage (plus memory, CPU, load, disk and uptime from `_nodes/stats`), with node detail dialog. Cluster-internal host / IP / transport addresses reported by `_nodes` and `_cat/shards` only appear in the detail dialogs under explicit "cluster-internal" labels, so K8s / NAT deployments never show unreachable internal addresses in the main views.
-- Alias list, index preview table and unready-shard warnings.
+- Alias list, index preview table with shared RED / YELLOW / closed health filter chips, and unready-shard warnings; tables hug their row count with internal scrolling, and node / shard / index preview / alias cards collapse with a compact 22px chevron.
 - Shard table with keyword filter and unready-only toggle; clicking a row opens shard details with online `POST _cluster/allocation/explain` diagnostics (`can_allocate`, unassigned info, per-node deciders, raw JSON).
 - Top bar and status bar always show the active connection, health pill, cluster name, node count, version and index count.
 
 ### Index management
 
-- Filterable index table: name, health, status (open / closed), primaries, replicas, docs, deleted docs, store size and aliases.
+- Filterable index table: index-name search and shared RED / YELLOW / closed health filter chips; the table hugs its rows and scrolls internally; columns show name, health, status (open / closed), primaries, replicas, docs, deleted docs, store size and aliases.
 - Create-index dialog with index name, primaries and replicas validation.
 - Row context menu / double-click actions:
   - Browse documents (double-click)
@@ -84,12 +85,12 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 ### Appearance, settings center, app lock
 
 - **Themes**: follow-system, built-in light / dark, plus 5 flat palettes shared with KafkaDuo — One Dark Pro Flat (`#282c34`), One Dark Pro Night Flat (`#16191d`), One Light Flat (`#fafafa`), GitHub Light (`#f6f8fa` sidebar) and GitHub Light Flat. The settings center presents them as grouped miniature-window preview cards (System / Light / Dark).
-- **Display & layout**: font family (System default / Sans / Serif / Monospace), window opacity (75%–100%), sidebar collapse persisted, default page size for browsing and queries.
+- **Display & layout**: font family (System default / Sans / Serif / Monospace), font size (80%–140%, backed by five semantic font sizes and a 4-point spacing grid), window opacity (75%–100%), sidebar collapse persisted, default page size for browsing and queries.
 - **App icon**: Default, Dark, Light, Mono and a custom image (PNG / JPEG, resized to a square icon), applied to the window and the macOS Dock.
-- **Settings center**: left category navigation (General, Browsing & Query, Logs, About) with a search box that filters categories and jumps to the first match; Reset Defaults / Cancel / Apply / Save Settings footer.
+- **Settings workspace page**: settings open as an independent workspace page (the sidebar and status anchors stay interactive, and selecting a tab closes settings); left category navigation (General, Browsing & Query, Logs, About) with a search box that filters categories and jumps to the first match; Reset Defaults / Cancel / Apply / Save Settings footer.
 - **Export / import settings**: `esduo-settings` JSON containing preferences only (no passwords, API keys, app-lock hash or update token).
 - **App lock**: set, change and clear a password in Settings; lock from the status bar or after an idle auto-lock interval, disconnecting every session and clearing all tabs; unlock with the password or platform biometrics (Touch ID on macOS, Windows Hello on Windows, triggered only on explicit click). Only a salted PBKDF2-HMAC-SHA256 hash (100,000 iterations) is stored in `credentials.json` (0600).
-- **Custom window chrome**: macOS-style borderless title bar with draggable strip, traffic-light controls, settings button and sidebar toggle; dialogs share consistent chrome with a bottom-pinned status bar; macOS menu bar adds Settings… (`CmdOrCtrl+,`).
+- **Custom window chrome**: the title bar and tab strip merge into one 38px row with platform-aware window-control slots; tabs offer close-current / close-left / close-right context actions; the 28px status bar pins [All tabs] [Notifications] [Settings] [Lock] anchors, with a searchable all-tabs switcher and a notification center for update, connection-failure and config-load events; macOS menu bar adds Settings… (`CmdOrCtrl+,`).
 - **In-app changelog & feedback**: About page shows the bundled changelog for the current release (older notes live in previous GitHub Releases); Logs page can zip `debug.log` and open a prefilled GitHub issue page.
 - **Debug mode**: writes connection tests, overview refreshes, searches, index actions, requests and errors to `debug.log` (never passwords, API keys or tokens); copy, export, clear and open log directory from Settings.
 - **Online updates**: stable / prerelease channels, custom update feed and access token; packaged builds prefer MyGo signed self-updates, otherwise read GitHub Releases and open the release page / installer download.

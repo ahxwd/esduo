@@ -70,7 +70,7 @@ func ConsoleView(st *state.AppState, tab state.WorkspaceTab) {
 	ui.Column().Style(fillCol).Children(func() {
 		// Header.
 		ui.Row().Style(topBar).Children(func() {
-			ui.Text(tr("任意请求")).Style(s.FontSize(16), s.FontWeight(s.Bold))
+			ui.Text(tr("任意请求")).Style(pageTitle)
 			ui.Text(p.Name).Style(small, muted)
 			// The target address stays visible before any request is sent,
 			// so the user always knows which cluster the call will hit.
@@ -121,7 +121,7 @@ func consoleHistory(d *state.ConsoleData) {
 			ui.Spacer()
 			ui.Text(tr("最多保留 100 条")).Style(tiny, muted)
 		})
-		ui.ScrollView().Style(s.Grow(1), s.Padding(space1, space1), s.Gap(2)).Children(func() {
+		ui.ScrollView().Style(s.Grow(1), s.Padding(space1, space1), s.Gap(space0)).Children(func() {
 			ui.Show(func() bool { return len(d.History.Get()) == 0 }, func() {
 				ui.Box().Style(s.Padding(space2, space2)).Children(func() {
 					ui.Text(tr("发送请求后会自动记录最近 100 条历史，按方法与路径去重。点击历史可回填到请求编辑器。")).Style(hintStyle, s.LineHeight(1.5))
@@ -131,7 +131,7 @@ func consoleHistory(d *state.ConsoleData) {
 				return e.Method + "\x00" + e.Path
 			}, func(e storage.RequestHistoryEntry) {
 				ui.Column().Style(
-					s.Gap(2), s.Padding(4, 6), s.Radius(radiusSm), s.Cursor(s.CursorPointer),
+					s.Gap(space0), s.Padding(4, 6), s.Radius(radiusSm), s.Cursor(s.CursorPointer),
 					s.Hover(s.Background(s.Palette.SurfaceHover)),
 				).Label(e.Method + " " + e.Path).Tooltip(e.Method + " " + e.Path).OnClick(func() {
 					d.ApplyHistory(e)
@@ -229,7 +229,7 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 				s.Align(s.Center), s.Gap(space2), s.Padding(6, space3), s.Wrap(true),
 				s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 			).Children(func() {
-				ui.Text(tr("响应")).Style(s.FontSize(12), s.FontWeight(s.Semibold), muted)
+				ui.Text(tr("响应")).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Semibold), muted)
 				ui.Dynamic(func() {
 					res := d.Result.Get()
 					if res == nil {

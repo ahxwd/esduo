@@ -2,7 +2,6 @@ package uiapp
 
 import (
 	"fmt"
-	"runtime"
 	"strings"
 	"time"
 
@@ -27,6 +26,7 @@ func applyDisplayPrefs(c *ui.Context, prefs storage.Preferences, dirs ...string)
 	}
 	applyWindowTheme(c, prefs.Theme, prefs.EffectiveFontFamily())
 	applyAppIcon(prefs.EffectiveAppIcon(), dirs...)
+	setFontScale(prefs.EffectiveFontScale())
 }
 
 // Root builds the whole window: a resizable split between the sidebar and the
@@ -134,17 +134,29 @@ func Root(st *state.AppState) {
 	ui.Show(st.Locked, func() {
 		lockScreen(st)
 	}, func() {
-		// Rebuild the whole view when the UI language changes so every static
-		// label switches together.
-		ui.DynamicOn(func() string { return st.Prefs.Get().EffectiveLanguage() }, func(lang string) {
+		// Rebuild the whole view when the UI language or font scale changes so
+		// every static label switches together and shared styles pick up the
+		// new text scale.
+		ui.DynamicOn(func() string {
+			p := st.Prefs.Get()
+			return p.EffectiveLanguage() + "|" + formatScaleKey(p.EffectiveFontScale())
+		}, func(key string) {
+			p := st.Prefs.Peek()
+			lang := p.EffectiveLanguage()
 			i18n.Set(lang)
+			setFontScale(p.EffectiveFontScale())
+			shell := shellFor(st)
+			shell.init(st)
 			ui.Column().Style(fillCol, ui.Animate(lockScreenMotion), s.Enter(s.Opacity(0))).
 				OnPointerMove(func(float32, float32) { touchActivity() }).
 				OnKey(func(ui.KeyEvent) bool { touchActivity(); return false }).Children(func() {
-				windowTitleBar(st, sidebarCollapsed)
+				// Merged top chrome row: window controls, sidebar actions and
+				// workspace tabs share one 38px row so the content area keeps
+				// the vertical space.
+				topChromeRow(st, sidebarCollapsed)
 				ui.Show(func() bool { return st.LoadErr.Get() != "" }, func() {
 					ui.Box().Style(s.Width(s.Fill), s.Padding(space2, space4), s.Background(s.Palette.Danger.Alpha(0.12))).Children(func() {
-						ui.Text(func() string { return tr("读取本地配置失败：") + st.LoadErr.Get() }).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
+						ui.Text(func() string { return tr("读取本地配置失败：") + st.LoadErr.Get() }).Style(s.FontSize(fs(fontBody)), s.TextColor(s.Palette.Danger))
 					})
 				})
 				ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
@@ -160,67 +172,11 @@ func Root(st *state.AppState) {
 				// Fixed bottom status bar: spans the whole window (sidebar
 				// included) and stays put across every page and tab.
 				statusBarRow(st)
-				// Settings and its nested dialogs live at the root so the
-				// title-bar settings button keeps working while the sidebar
-				// is collapsed.
-				settingsDialog(st, st.SettingsOpen)
+				// Overlays rendered above the workspace and dialogs.
+				allTabsOverlay(st)
+				notificationCenterOverlay(st)
 			})
 		})
-	})
-}
-
-// windowTitleBarHeight is the fallback title-bar height when the host reports
-// no custom title-bar metrics (e.g. headless tests or full screen).
-const windowTitleBarHeight float32 = 38
-
-// windowTitleBar draws the app's own title bar on a window with a hidden
-// native title bar. The controls follow the host system: macOS draws the
-// close / minimize / maximize dots at the far left and Windows / Linux keep
-// their native caption buttons at the right (reserved through TitleBar()).
-// Settings and the sidebar collapse/expand toggle are icon-only buttons at
-// the left of the remaining row.
-func windowTitleBar(st *state.AppState, sidebarCollapsed *ui.Signal[bool]) {
-	c := ui.Current()
-	bar := c.TitleBar()
-	ui.Row().DragWindow().Style(s.Dynamic(func() s.Attr {
-		b := bar.Get()
-		h := b.Height
-		if h < windowTitleBarHeight {
-			h = windowTitleBarHeight
-		}
-		left := b.Left + space2
-		if runtime.GOOS == "darwin" && b.Left == 0 {
-			left = 10
-		}
-		return s.Of(
-			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1),
-			s.Width(s.Fill), s.Height(h), s.MinHeight(h), s.NoShrink(true),
-			s.Padding(0, b.Right+space2, 0, left),
-			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
-		)
-	})).Children(func() {
-		if runtime.GOOS == "darwin" {
-			macWindowControls()
-		}
-		ui.Button("").Label(tr("打开设置")).Tooltip(tr("设置与在线更新")).Style(titleBarIconBtn).OnClick(func() {
-			st.SettingsOpen.Set(true)
-		}).Children(func() {
-			ui.Icon(iconSettings).Style(s.Width(16), s.Height(16))
-		})
-		ui.Show(func() bool { return !sidebarCollapsed.Get() }, func() {
-			ui.Button("").Label(tr("收起侧边栏")).Tooltip(tr("收起侧边栏，让工作区使用全部宽度")).Style(titleBarIconBtn).
-				OnClick(func() { sidebarCollapsed.Set(true) }).Children(func() {
-				ui.Icon(iconSidebar).Style(s.Width(16), s.Height(16))
-			})
-		})
-		ui.Show(sidebarCollapsed, func() {
-			ui.Button("").Label(tr("展开侧边栏")).Tooltip(tr("展开侧边栏")).Style(titleBarIconBtn).
-				OnClick(func() { sidebarCollapsed.Set(false) }).Children(func() {
-				ui.Icon(iconSidebar).Style(s.Width(16), s.Height(16))
-			})
-		})
-		ui.Spacer()
 	})
 }
 
@@ -230,7 +186,7 @@ func windowTitleBar(st *state.AppState, sidebarCollapsed *ui.Signal[bool]) {
 // app's own title bar and follow the same red / yellow / green layout.
 func macWindowControls() {
 	ui.Row().Style(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.Padding(0, space2, 0, 0),
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space2), s.Padding(0, space2, 0, 0),
 	).Children(func() {
 		windowDot(tr("关闭窗口"), "×", s.Hex("#ff5f57"), func(w *mygo.Window) { w.Close() })
 		windowDot(tr("最小化窗口"), "−", s.Hex("#febc2e"), func(w *mygo.Window) { w.Minimize() })
@@ -256,7 +212,7 @@ func windowDot(label, glyph string, color s.Color, action func(*mygo.Window)) {
 	}).Children(func() {
 		ui.Show(hover, func() {
 			ui.Text(glyph).Style(
-				s.FontSize(10), s.FontWeight(s.Bold), s.LineHeight(1),
+				s.FontSize(fs(fontCaption)), s.FontWeight(s.Bold), s.LineHeight(1),
 				s.TextColor(s.RGBA(0, 0, 0, 0.62)),
 			)
 		})
@@ -280,12 +236,13 @@ func tabDisplayTitle(t state.WorkspaceTab) string {
 	}
 }
 
-// Workspace is the right-hand side: the connection context bar, tab strip
-// and the active tab content. The bottom status bar is pinned at the root.
+// Workspace is the right-hand side: the environment guard line and the
+// active tab content. The merged chrome / tab row sits above the split and
+// the fixed status bar is pinned at the root, so every view owns its header.
 func Workspace(st *state.AppState) {
 	ui.Column().Style(mainBox).Children(func() {
-		// Environment guard border: a thick colored strip at the very top of
-		// the workspace so production (red by default) is unmistakable at a
+		// Environment guard border: a thick colored strip at the top of the
+		// workspace so production (red by default) is unmistakable at a
 		// glance even when several windows are open side by side.
 		ui.Dynamic(func() {
 			p, ok := st.ActiveProfile()
@@ -297,175 +254,113 @@ func Workspace(st *state.AppState) {
 				return
 			}
 			ui.Box().Style(
-				s.Width(s.Fill), s.Height(4), s.MinHeight(4), s.NoShrink(true),
+				s.Width(s.Fill), s.Height(guardBorderHeight), s.MinHeight(guardBorderHeight), s.NoShrink(true),
 				s.Background(s.Hex(hex)),
 			)
 		})
-		ui.Dynamic(func() {
-			p, ok := st.ActiveProfile()
-			if !ok {
-				ui.Row().Style(topBar).Children(func() {
-					ui.Text("EsDuo").Style(s.FontSize(14), s.FontWeight(s.Bold))
-					ui.Text(tr("在左侧新建或选择一个连接，点击“连接”开始使用")).Style(hintStyle)
-				})
-				return
-			}
-			cs := st.ConnStateOf(p.ID)
-			rt := st.Runtime(p.ID)
-			ui.Row().Style(topBar).Children(func() {
-				ui.Text(p.Name).Style(s.FontSize(14), s.FontWeight(s.Bold), s.SingleLine(true))
-				envBadge(p)
-				ui.Show(func() bool { return p.ReadOnly }, func() { readOnlyBadge() })
-				statusDot(func() string { return cs.Status })
-				ui.Text(func() string {
-					switch cs.Status {
-					case state.StatusConnected:
-						return tr("已连接")
-					case state.StatusConnecting:
-						return tr("连接中…")
-					case state.StatusError:
-						return tr("连接失败")
-					default:
-						return tr("未连接")
-					}
-				}).Style(hintStyle)
-				ui.Show(func() bool { return cs.Status == state.StatusConnected }, func() {
-					ui.Dynamic(func() {
-						h := rt.Health.Get()
-						if h == nil {
-							return
-						}
-						pill(healthLabel(h.Status), healthTone(h.Status))
-					})
-					ui.Text(func() string {
-						if h := rt.Health.Get(); h != nil {
-							return trf("%s · %d 节点", h.ClusterName, h.NumberOfNodes)
-						}
-						return ""
-					}).Style(hintStyle, s.SingleLine(true))
-					ui.Show(func() bool {
-						info := rt.Info.Get()
-						return info != nil && info.Version != ""
-					}, func() {
-						ui.Text(func() string {
-							info := rt.Info.Get()
-							if info == nil {
-								return ""
-							}
-							v := "v" + info.Version
-							if info.Distribution != "" {
-								v += " · " + info.Distribution
-							}
-							return v
-						}).Style(tiny, muted)
-					})
-				})
-				ui.Spacer()
-				ui.Show(func() bool { return st.Update.Release.Get() != nil }, func() {
-					ui.Button(func() string {
-						if rel := st.Update.Release.Get(); rel != nil {
-							return tr("发现新版本 v") + rel.Version
-						}
-						return tr("发现新版本")
-					}).Style(smallBtn).Tooltip(tr("打开设置查看更新")).OnClick(func() { st.SettingsOpen.Set(true) })
-				})
-				ui.Button(tr("刷新")).Style(smallBtn).Tooltip(tr("刷新集群健康、节点与索引列表")).Disabled(func() bool {
-					return cs.Status != state.StatusConnected || rt.OverviewLoading.Get()
-				}).OnClick(func() {
-					st.RefreshOverview(ui.Current(), p.ID)
-				})
-			})
-		})
 
-		// Tab strip.
-		ui.Show(func() bool { return len(st.Tabs.Get()) > 0 }, func() {
-			ui.Row().Style(tabBar).Children(func() {
-				ui.For(st.Tabs, func(t state.WorkspaceTab) string { return t.ID }, func(t state.WorkspaceTab) {
-					ui.Row().Style(
-						tabChip,
-						s.When(func() bool { return st.ActiveTabID.Get() == t.ID }, tabChipActive),
-					).OnClick(func() { st.SelectTab(ui.Current(), t.ID) }).Children(func() {
-						ui.Text(tabDisplayTitle(t)).Style(s.FontSize(12), s.SingleLine(true), s.MaxWidth(220))
-						ui.Button("×").Label(tr("关闭 ")+tabDisplayTitle(t)).Tooltip(tr("关闭标签")).Style(
-							s.Padding(0, 5), s.FontSize(12), s.MinWidth(0), s.Radius(radiusSm),
-							s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
-							s.Hover(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
-						).OnClick(func() { st.CloseTab(t.ID) })
-					})
-				})
-			})
-		})
-
-		// Active tab content.
+		// Settings page or the active tab content. Settings replaces only the
+		// workspace pane, so the sidebar and status bar anchors stay usable.
 		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-			ui.DynamicOn(st.ActiveTabID.Get, func(id string) {
-				tab, ok := st.TabByIDPeek(id)
-				if !ok {
-					emptyWorkspace(st)
-					return
-				}
-				if _, ok := st.Profile(tab.ProfileID); !ok {
-					emptyWorkspace(st)
-					return
-				}
-				switch tab.Kind {
-				case state.TabOverview:
-					OverviewView(st, tab)
-				case state.TabIndices:
-					IndicesView(st, tab)
-				case state.TabBrowser:
-					BrowserView(st, tab)
-				case state.TabQuery:
-					QueryView(st, tab)
-				case state.TabConsole:
-					ConsoleView(st, tab)
-				default:
-					emptyWorkspace(st)
-				}
+			ui.Show(st.SettingsOpen, func() {
+				settingsDialog(st, st.SettingsOpen)
+			}, func() {
+				ui.DynamicOn(st.ActiveTabID.Get, func(id string) {
+					tab, ok := st.TabByIDPeek(id)
+					if !ok {
+						emptyWorkspace(st)
+						return
+					}
+					if _, ok := st.Profile(tab.ProfileID); !ok {
+						emptyWorkspace(st)
+						return
+					}
+					switch tab.Kind {
+					case state.TabOverview:
+						OverviewView(st, tab)
+					case state.TabIndices:
+						IndicesView(st, tab)
+					case state.TabBrowser:
+						BrowserView(st, tab)
+					case state.TabQuery:
+						QueryView(st, tab)
+					case state.TabConsole:
+						ConsoleView(st, tab)
+					default:
+						emptyWorkspace(st)
+					}
+				})
 			})
 		})
 	})
 }
 
 // statusBarRow renders the app's bottom status bar: connection state on the
-// left, contextual workspace information and the app-lock shortcut on the
-// right. It is mounted once at the root (full window width) and once inside
-// every modal dialog layer, so the lock action stays fixed at the bottom of
-// the window on every page.
+// left, compact contextual information and the app-lock interval on the
+// right, followed by the fixed anchor group [全部标签] [通知中心] [设置] [锁定].
+// It is mounted once at the root (full window width) and once inside every
+// modal dialog layer, so the anchors stay fixed and clickable on every page.
 func statusBarRow(st *state.AppState, extra ...s.Attr) {
 	attrs := append([]s.Attr{statusBar, s.NoShrink(true)}, extra...)
+	shell := shellFor(st)
 	ui.Row().Style(attrs...).Children(func() {
-		ui.Text(func() string {
+		// ---- Left: connection status ----
+		ui.Dynamic(func() {
 			p, ok := st.ActiveProfile()
 			if !ok {
-				return tr("未选择连接")
+				ui.Text(tr("未选择连接")).Style(hintStyle, s.SingleLine(true), s.MaxWidth(260))
+				return
 			}
 			cs := st.ConnStateOf(p.ID)
-			if cs.Status == state.StatusConnected {
-				parts := []string{p.Name}
-				if cs.ClusterName != "" {
-					parts = append(parts, cs.ClusterName)
-				}
-				if cs.Message != "" {
-					parts = append(parts, cs.Message)
-				}
-				return strings.Join(parts, " · ")
-			}
-			if cs.Message != "" {
-				return p.Name + " · " + cs.Message
-			}
-			return p.Name + tr(" · 未连接")
-		}).Style(hintStyle, s.SingleLine(true), s.MaxWidth(360))
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1), s.MinWidth(0), s.NoShrink(false)).Children(func() {
+				statusDotEnv(func() string { return cs.Status }, func() string {
+					if cs.Status == state.StatusConnected {
+						return p.EffectiveEnvColorHex()
+					}
+					return ""
+				})
+				ui.Text(func() string {
+					if cs.Status == state.StatusConnected {
+						parts := []string{p.Name}
+						if cs.ClusterName != "" {
+							parts = append(parts, cs.ClusterName)
+						}
+						if cs.Message != "" {
+							parts = append(parts, cs.Message)
+						}
+						return strings.Join(parts, " · ")
+					}
+					if cs.Message != "" {
+						return p.Name + " · " + cs.Message
+					}
+					return p.Name + tr(" · 未连接")
+				}).Style(hintStyle, s.SingleLine(true), s.MaxWidth(320))
+			})
+		})
 		ui.Show(func() bool {
 			p, ok := st.ActiveProfile()
 			return ok && st.Runtime(p.ID).OverviewLoading.Get()
 		}, func() {
-			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(space1), s.Align(s.Center)).Children(func() {
 				ui.Spinner().Style(s.Width(12), s.Height(12))
 				ui.Text(tr("正在刷新集群信息…")).Style(hintStyle)
 			})
 		})
 		ui.Spacer()
+
+		// ---- Wide-only secondary context ----
+		ui.Dynamic(func() {
+			if ui.Current().Size().Get().Width < 1180 {
+				return
+			}
+			tabInfo := ""
+			if tab, ok := st.TabByID(st.ActiveTabID.Get()); ok {
+				tabInfo = tr("当前标签：") + tabDisplayTitle(tab)
+			}
+			if tabInfo != "" {
+				ui.Text(tabInfo).Style(hintStyle, s.SingleLine(true), s.MaxWidth(220))
+			}
+		})
 		ui.Show(func() bool { return st.Debug != nil && st.Debug.Enabled.Get() }, func() {
 			pill(tr("调试日志"), "warning")
 		})
@@ -475,24 +370,63 @@ func statusBarRow(st *state.AppState, extra ...s.Attr) {
 				return ""
 			}
 			return trf("%d 索引", st.ConnStateOf(p.ID).Indices)
-		}).Style(hintStyle)
+		}).Style(hintStyle, s.NoWrap(true))
+
+		// ---- Auto-lock interval (visible only while app lock is set) ----
 		ui.Show(st.AppLockSet, func() {
 			ui.Dynamic(func() {
 				mins := st.Prefs.Get().EffectiveAutoLockMinutes()
 				if mins <= 0 {
-					ui.Text(tr("自动锁定已关闭")).Style(hintStyle)
+					ui.Text(tr("自动锁定已关闭")).Style(hintStyle, s.NoWrap(true), s.NoShrink(true))
 					return
 				}
-				ui.Text(fmt.Sprintf(tr("自动锁定 %d 分钟"), mins)).Style(hintStyle)
+				ui.Text(fmt.Sprintf(tr("自动锁定 %d 分钟"), mins)).Style(hintStyle, s.NoWrap(true), s.NoShrink(true))
 			})
-			ui.Button("").Label(tr("锁定")).Tooltip(tr("立即锁定应用并断开所有连接")).Style(
-				s.Of(ghostBtn, s.Padding(2, 8), s.MinHeight(22), s.NoShrink(true)),
-			).OnClick(func() {
-				st.LockApp(ui.Current())
+		})
+
+		// ---- Fixed right anchor group ----
+		ui.Box().Style(s.Width(1), s.Height(16), s.Background(s.Palette.Border), s.NoShrink(true))
+		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space0), s.NoShrink(true)).Children(func() {
+			ui.Button("").Label(tr("全部标签")).Tooltip(tr("按连接 / 环境 / 类型 / 名称搜索并切换到已打开的标签")).
+				Style(statusAnchorBtn).OnClick(func() {
+				shell.allTabsQuery.Set("")
+				shell.allTabsOpen.Set(true)
 			}).Children(func() {
-				ui.Row().Style(s.Align(s.Center), s.Gap(4)).Children(func() {
-					ui.Icon(iconLock).Style(s.Width(12), s.Height(12))
-					ui.Text(tr("锁定")).Style(s.FontSize(11))
+				ui.Icon(iconSearch).Style(s.Width(iconMd), s.Height(iconMd))
+			})
+			ui.Button("").Label(tr("通知中心")).Tooltip(tr("通知中心（未读通知聚合）")).Style(statusAnchorBtn).OnClick(func() {
+				if shell.notif.open.Peek() {
+					shell.notif.open.Set(false)
+					return
+				}
+				shell.notif.markAllRead()
+				shell.notif.open.Set(true)
+			}).Children(func() {
+				ui.Row().Style(s.Align(s.Center), s.Justify(s.Center), s.Gap(space0)).Children(func() {
+					ui.Icon(iconBell).Style(s.Width(iconMd), s.Height(iconMd))
+					ui.Dynamic(func() {
+						n := shell.notif.unread()
+						if n <= 0 {
+							return
+						}
+						label := itoa(n)
+						if n > 99 {
+							label = "99+"
+						}
+						ui.Text(label).Style(s.FontSize(fs(fontCaption)), s.FontWeight(s.Bold), s.TextColor(s.Palette.Accent), s.NoWrap(true))
+					})
+				})
+			})
+			ui.Button("").Label(tr("打开设置")).Tooltip(tr("设置与在线更新")).Style(statusAnchorBtn).OnClick(func() {
+				st.SettingsOpen.Set(true)
+			}).Children(func() {
+				ui.Icon(iconSettings).Style(s.Width(iconMd), s.Height(iconMd))
+			})
+			ui.Show(st.AppLockSet, func() {
+				ui.Button("").Label(tr("锁定")).Tooltip(tr("立即锁定应用并断开所有连接")).Style(statusAnchorBtn).OnClick(func() {
+					st.LockApp(ui.Current())
+				}).Children(func() {
+					ui.Icon(iconLock).Style(s.Width(iconMd), s.Height(iconMd))
 				})
 			})
 		})
@@ -502,14 +436,14 @@ func statusBarRow(st *state.AppState, extra ...s.Attr) {
 func emptyWorkspace(st *state.AppState) {
 	ui.Box().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(24)).Children(func() {
 		ui.Column().Style(s.Gap(space3), s.Align(s.Center), s.MaxWidth(620)).Children(func() {
-			ui.Text("EsDuo").Style(s.FontSize(22), s.FontWeight(s.Bold))
+			ui.Text("EsDuo").Style(s.FontSize(fs(fontHero)), s.FontWeight(s.Bold))
 			ui.Text(tr("原生 GPU 渲染的 Elasticsearch 桌面客户端 · 兼容 Elasticsearch 5/6/7/8 与 OpenSearch")).Style(hintStyle)
 			ui.Show(func() bool { return st.ActiveProfileID.Get() == "" }, func() {
 				ui.Column().Style(
 					s.Gap(space1), s.Padding(space3, space4), s.Radius(radiusLg),
 					s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 				).Children(func() {
-					ui.Text(tr("① 在左侧点击“新建连接”创建连接：填写节点地址（如 http://localhost:9200）与认证方式")).Style(small, muted)
+					ui.Text(tr("① 点击顶部“新建连接”创建连接：填写节点地址（如 http://localhost:9200）与认证方式")).Style(small, muted)
 					ui.Text(tr("② 点击连接行上的“连接”测试并接入集群，自动加载健康状态、节点与索引列表")).Style(small, muted)
 					ui.Text(tr("③ 在左侧打开集群概览、索引管理、浏览文档、结构化查询与任意请求控制台")).Style(small, muted)
 				})
