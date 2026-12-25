@@ -88,7 +88,7 @@ func NewClient(p Profile) (*Client, error) {
 			Timeout:   p.EffectiveTimeout(),
 			KeepAlive: 30 * time.Second,
 		}).DialContext,
-		TLSClientConfig:       &tls.Config{InsecureSkipVerify: p.InsecureSkipVerify}, //nolint:gosec // user opt-in for self-signed clusters
+		TLSClientConfig:       &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: p.InsecureSkipVerify}, //nolint:gosec // user opt-in for self-signed clusters
 		TLSHandshakeTimeout:   p.EffectiveTimeout(),
 		ResponseHeaderTimeout: p.EffectiveTimeout(),
 		ForceAttemptHTTP2:     true,

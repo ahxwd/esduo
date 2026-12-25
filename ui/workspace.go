@@ -46,7 +46,11 @@ func Root(st *state.AppState) {
 	// follow the system appearance, the editor-inspired ones pin their own
 	// theme on the window.
 	prefs := st.Prefs.Peek()
-	applyDisplayPrefs(c, prefs, st.Store.Dir)
+	var dirs []string
+	if st.Store != nil {
+		dirs = append(dirs, st.Store.Dir)
+	}
+	applyDisplayPrefs(c, prefs, dirs...)
 
 	width := prefs.SidebarWidth
 	if width < 220 {

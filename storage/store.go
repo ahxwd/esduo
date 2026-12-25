@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -247,6 +248,13 @@ func New(dir string) (*Store, error) {
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("创建配置目录 %s 失败：%w", dir, err)
+	}
+	if runtime.GOOS != "windows" {
+		// Tighten an existing directory that was created with a wider mode so
+		// credentials and request history stay private to this user.
+		if err := os.Chmod(dir, 0o700); err != nil {
+			return nil, fmt.Errorf("设置配置目录权限 %s 失败：%w", dir, err)
+		}
 	}
 	return &Store{Dir: dir}, nil
 }

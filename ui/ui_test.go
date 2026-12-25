@@ -18,7 +18,7 @@ import (
 	"mygo-esduo/storage"
 )
 
-func newTestState(t *testing.T) *state.AppState {
+func newTestState(t testing.TB) *state.AppState {
 	t.Helper()
 	store, err := storage.New(t.TempDir())
 	if err != nil {
@@ -44,7 +44,7 @@ func sampleProfile() es.Profile {
 	return p
 }
 
-func installProfile(t *testing.T, st *state.AppState, p es.Profile) {
+func installProfile(t testing.TB, st *state.AppState, p es.Profile) {
 	t.Helper()
 	if err := st.Store.SaveProfiles([]es.Profile{p}); err != nil {
 		t.Fatal(err)

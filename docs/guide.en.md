@@ -50,7 +50,7 @@ The card also provides **Skip TLS certificate verification (self-signed / test o
 | --- | --- |
 | Environment | Dev / Test / Staging / Prod; new connections default to Production |
 | Top guard border colour | Follow environment default / Red / Orange / Yellow / Green / Blue / Purple / Gray |
-| Read-only mode | On by default for new connections; when enabled it blocks index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and PUT / DELETE / PATCH in Any Request in the UI, the state layer and before any request is sent |
+| Read-only mode | On by default for new connections; when enabled it blocks index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and PUT / DELETE / PATCH plus mutation-capable POST endpoints (`_delete_by_query`, `_bulk`, `_close`, …) in Any Request in the UI, the state layer and before any request is sent; only read-only POST endpoints such as `_search`, `_count`, `_mget`, `_analyze` and `_explain` stay allowed |
 
 **Safe defaults**: new connections start in the production environment (red guard strip at the top of the workspace) with read-only mode enabled. To perform writes, turn read-only off explicitly in the connection editor and save.
 
@@ -157,12 +157,12 @@ Click **Structured Query** in the sidebar. Opening the page only loads index fie
 
 ## 6. Any Request console
 
-Click **Any Request** in the sidebar. The configured cluster address is always visible in the header before sending. On read-only connections `PUT` / `DELETE` / `PATCH` requests are blocked before they leave the app.
+Click **Any Request** in the sidebar. The configured cluster address is always visible in the header before sending. On read-only connections `PUT` / `DELETE` / `PATCH` requests and mutation-capable `POST` endpoints (`_delete_by_query`, `_update_by_query`, `_bulk`, `_close`, `_aliases`, `_cluster/settings`, …) are blocked before they leave the app; only read-only POST endpoints such as `_search`, `_count`, `_mget`, `_analyze` and `_explain` are allowed.
 
 - **Method and path**: `GET` / `POST` / `PUT` / `DELETE` / `HEAD` / `PATCH`; a missing leading `/` is added automatically.
 - **Body**: JSON editor with live validation, Pretty formatting and Clear.
 - **Presets**: a menu of common endpoints including cluster info, health, state, nodes, stats, `_cat/*`, templates and `_search`.
-- **Request history**: deduplicated by method and path, keeping up to 100 entries; click to restore into the editor; persisted to `request_history.json` (0600).
+- **Request history**: deduplicated by method and path, keeping up to 100 entries; click to restore into the editor; persisted per connection to `request_history.json` (0600) so clusters never share or overwrite each other's history.
 - **Send and response**: shows status code, method / path, actual node address, elapsed time and byte count; switch between **JSON / table** views: `_search` responses expand into an `_index` / `_id` / `_score` + `_source` hits table, arrays of objects become rows, and plain objects flatten into field / value rows; pretty-printed JSON; copy or export the response as `.json` / `.txt`.
 - **Response search**: `Ctrl+F` focuses the search box. JSON view counts keyword occurrences with previous / next navigation; table view filters rows and highlights cells with an `n / total hits` count.
 
@@ -225,6 +225,6 @@ Every release ships both installers and no-install portable packages on GitHub R
 
 - **Credential isolation**: `connections.json` stores only non-sensitive fields (name, addresses, auth mode, TLS, timeout, environment, read-only); Basic passwords, API keys, the app-lock hash and update tokens live in `credentials.json` with 0600 permissions.
 - **Safe defaults**: new connections default to production + read-only, with the environment guard colour reflected on the sidebar status dot and the workspace top strip.
-- **Read-only interception**: read-only connections disable write actions in the UI and reject them again in the state layer and before any request — index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and `PUT` / `DELETE` / `PATCH` in Any Request.
+- **Read-only interception**: read-only connections disable write actions in the UI and reject them again in the state layer and before any request — index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and `PUT` / `DELETE` / `PATCH` plus mutation-capable `POST` in Any Request (only read-only POST queries are allowed).
 - **High-risk confirmations**: index delete, Force Merge, alias changes and similar dialogs require explicit confirmation and explain the impact of irreversible actions.
 - **Local first**: the app only contacts the Elasticsearch nodes you configure; GitHub is contacted only for update checks, the website or issue feedback. Locking the app disconnects every connection and clears workspace tabs immediately.

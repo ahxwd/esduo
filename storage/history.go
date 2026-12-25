@@ -20,13 +20,15 @@ const (
 	MaxRequestHistory = 100
 )
 
-// RequestHistoryEntry is one executed Any Request call.
+// RequestHistoryEntry is one executed Any Request call. ProfileID keeps each
+// connection's history isolated even when the entries share one file.
 type RequestHistoryEntry struct {
-	Method string `json:"method"`
-	Path   string `json:"path"`
-	Body   string `json:"body,omitempty"`
-	At     string `json:"at,omitempty"`
-	Status int    `json:"status,omitempty"`
+	ProfileID string `json:"profile_id,omitempty"`
+	Method    string `json:"method"`
+	Path      string `json:"path"`
+	Body      string `json:"body,omitempty"`
+	At        string `json:"at,omitempty"`
+	Status    int    `json:"status,omitempty"`
 }
 
 type historyFile struct {
@@ -50,12 +52,63 @@ func (s *Store) LoadRequestHistory() ([]RequestHistoryEntry, error) {
 	return hf.Entries, nil
 }
 
+// LoadRequestHistoryFor reads only the saved Any Request history belonging to
+// one connection profile, oldest first. Entries written by older versions
+// without a profile_id are deliberately not returned to any cluster, so one
+// connection's history can never leak into another connection's console.
+func (s *Store) LoadRequestHistoryFor(profileID string) ([]RequestHistoryEntry, error) {
+	all, err := s.LoadRequestHistory()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]RequestHistoryEntry, 0, len(all))
+	for _, e := range all {
+		if profileID != "" && e.ProfileID == profileID {
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
 // SaveRequestHistory persists the history atomically (0600), keeping at most
-// MaxRequestHistory newest entries.
+// MaxRequestHistory newest entries overall.
 func (s *Store) SaveRequestHistory(entries []RequestHistoryEntry) error {
 	if len(entries) > MaxRequestHistory {
 		entries = entries[len(entries)-MaxRequestHistory:]
 	}
+	return s.saveRequestHistory(entries)
+}
+
+// SaveRequestHistoryFor persists one connection's history while preserving
+// every other connection's entries. Each profile keeps at most
+// MaxRequestHistory newest entries; legacy entries without a profile_id are
+// dropped rather than copied to every cluster.
+func (s *Store) SaveRequestHistoryFor(profileID string, entries []RequestHistoryEntry) error {
+	if profileID == "" {
+		return s.SaveRequestHistory(entries)
+	}
+	all, err := s.LoadRequestHistory()
+	if err != nil {
+		return err
+	}
+	kept := make([]RequestHistoryEntry, 0, len(all)+len(entries))
+	for _, e := range all {
+		if e.ProfileID == "" || e.ProfileID == profileID {
+			continue
+		}
+		kept = append(kept, e)
+	}
+	if len(entries) > MaxRequestHistory {
+		entries = entries[len(entries)-MaxRequestHistory:]
+	}
+	for _, e := range entries {
+		e.ProfileID = profileID
+		kept = append(kept, e)
+	}
+	return s.saveRequestHistory(kept)
+}
+
+func (s *Store) saveRequestHistory(entries []RequestHistoryEntry) error {
 	hf := historyFile{Version: fileVersion, Entries: entries}
 	raw, err := json.MarshalIndent(hf, "", "  ")
 	if err != nil {

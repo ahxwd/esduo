@@ -166,16 +166,21 @@ func TestIndexDetailDialogShowsSettingsAndDiskLocations(t *testing.T) {
 		"索引基本信息", "索引属性（_settings）", "刷新间隔（refresh_interval）", "30s",
 		"创建时间", created, "uuid-123", "logs-2026", "8120099", "fs", "best_compression",
 		"index.routing.allocation.require.box_type", "hot", "全部索引设置",
-		"分片磁盘位置", "/mnt/es (/var/lib/es/data)", "<未分配>",
 	} {
 		if !tt.HasText(want) {
 			t.Errorf("index detail missing %q; texts=%q", want, tt.Texts())
 		}
 	}
 
-	// Scroll the dialog down to the settings actions, then toggle raw JSON.
+	// Scroll the dialog down to the shard disk locations and settings actions,
+	// then verify the virtualized shard table and toggle raw JSON.
 	tt.Scroll(ui.Point{X: 720, Y: 500}, 0, 320)
 	tt.Frame()
+	for _, want := range []string{"分片磁盘位置", "/mnt/es (/var/lib/es/data)", "<未分配>"} {
+		if !tt.HasText(want) {
+			t.Errorf("index detail disk locations missing %q; texts=%q", want, tt.Texts())
+		}
+	}
 	if err := tt.Click("查看原始设置 JSON"); err != nil {
 		t.Fatalf("show raw settings: %v (texts=%q)", err, tt.Texts())
 	}

@@ -92,19 +92,20 @@ func (s *AppState) SendConsole(c *ui.Context, profileID string) {
 	if method == "" {
 		method = "GET"
 	}
-	// Read-only profiles keep Any Request usable for reads (GET / HEAD and
-	// the POST-based search / analyze APIs) while write methods are blocked.
-	switch method {
-	case "PUT", "DELETE", "PATCH":
-		if err := p.GuardWrite(es.WriteConsoleReq); err != nil {
-			d.Err.Set(es.FriendlyError(err))
-			return
-		}
-	}
 	path := strings.TrimSpace(d.Path.Peek())
 	if path == "" {
 		d.Err.Set(tr("请求路径不能为空，例如 _cluster/health"))
 		return
+	}
+	// Read-only profiles keep Any Request usable for reads (GET / HEAD and
+	// read-only POST search / lookup / analyze endpoints) while write methods
+	// and mutation-capable POST endpoints (delete_by_query, bulk, close, ...)
+	// are blocked before any network call.
+	if !es.IsReadOnlyConsoleRequest(method, path) {
+		if err := p.GuardWrite(es.WriteConsoleReq); err != nil {
+			d.Err.Set(es.FriendlyError(err))
+			return
+		}
 	}
 	rawBody := d.Body.Peek()
 	if err := es.ValidateJSONBody(rawBody); err != nil {
@@ -149,11 +150,11 @@ func (s *AppState) SendConsole(c *ui.Context, profileID string) {
 		d.Result.Set(res)
 		s.Debugf("console", tr("请求完成 %s %s → HTTP %d（%d ms，%d 字节）"), res.Method, res.Path, res.Status, res.DurationMs, res.Bytes)
 		entries := storage.PushRequestHistory(d.History.Peek(), storage.RequestHistoryEntry{
-			Method: res.Method, Path: res.Path, Body: compact, Status: res.Status,
+			ProfileID: d.ProfileID, Method: res.Method, Path: res.Path, Body: compact, Status: res.Status,
 		})
 		d.History.Set(entries)
 		if s.Store != nil {
-			if serr := s.Store.SaveRequestHistory(entries); serr != nil {
+			if serr := s.Store.SaveRequestHistoryFor(d.ProfileID, entries); serr != nil {
 				s.Debugf("console", tr("保存请求历史失败：%s"), serr.Error())
 			}
 		}

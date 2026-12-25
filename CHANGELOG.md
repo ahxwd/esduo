@@ -12,6 +12,12 @@ Release notes for the current version come first in English, followed by the Chi
 - **Per-disk usage**: nodes now collect each `_nodes/stats/fs` `fs.data[]` entry; the node detail dialog shows a per-disk capacity table and the cluster overview adds a collapsible Disks card listing every node's disks with path, mount point, type, total, used, available and usage percentage.
 - **Shard distribution matrix**: the cluster overview adds a collapsible node × index matrix rendering shards as small coloured squares — green STARTED, yellow initializing / recovering, blue relocating, grey unassigned; solid squares are primaries and tinted squares replicas, with the shard number inside, hover tooltips for state / reason, click-to-open shard details with allocation diagnostics, dynamic column widths, and an unassigned row at the end.
 
+#### Security and reliability hardening
+- **Read-only Any Request blocks mutation POSTs**: read-only connections now also reject mutation-capable `POST` endpoints (`_delete_by_query`, `_update_by_query`, `_bulk`, `_doc`, `_close`, `_refresh`, `_aliases`, `_cluster/settings`, `_reindex`, `_snapshot`, …); only known read-only `POST` search / lookup / analysis endpoints (`_search`, `_count`, `_mget`, `_analyze`, `_explain`, …) remain allowed.
+- **Credential and transport hardening**: node URLs with embedded username / password are rejected without echoing the secret; TLS 1.2 is the minimum version; the config directory is tightened to `0700` even when it already existed.
+- **Per-connection request history**: Any Request history entries carry their profile ID and load / save per connection so two clusters never share, leak or overwrite each other's history.
+- **UI rendering performance guard**: added a large-cluster overview rendering test and benchmark (30 nodes / 60 indices / 481 shards / 60 disks) plus multi-cluster UI tab isolation and concurrent credential-auth isolation tests.
+
 #### Index and result search
 - **Index search covers aliases**: the index management filter and sidebar index search match both index names and aliases.
 - **Any Request table / JSON views**: console responses can switch between JSON and table views. `_search` responses project `hits.hits` with `_index` / `_id` / `_score` and flattened `_source` columns; arrays of objects become rows and plain objects flatten into field / value rows, with row/column safety caps. Table cells are filterable by keyword with glyph-level highlighting.
@@ -27,6 +33,12 @@ Release notes for the current version come first in English, followed by the Chi
 - **索引详情对话框**：索引表与右键菜单新增「索引详情」，展示索引基本信息与 `GET {index}/_settings?flat_settings=true` 全部设置（刷新间隔、创建时间、UUID、创建版本、存储类型、codec、路由 / 分配等），支持复制 / 查看原始设置 JSON，并根据节点 `fs.data[]` 数据目录 / 挂载点显示分片磁盘位置表。
 - **逐盘占用**：节点采集 `_nodes/stats/fs` 的每个 `fs.data[]` 条目；节点详情展示逐盘容量明细，集群概览新增可折叠「磁盘（Disks）」卡片，逐块列出节点、磁盘路径、挂载点、类型、总容量、已用、可用与使用率。
 - **分片分布矩阵**：集群概览新增可折叠的节点 × 索引矩阵，用彩色小方块表示分片——绿色 STARTED、黄色初始化 / 恢复中、蓝色迁移中、灰色未分配；实心方块为主分片、浅色为副本，方块内显示分片号，悬停显示状态 / 原因，点击方块打开分片详情与分配诊断，列宽自适应分片数，未分配分片单独占最后一行。
+
+#### 安全性与可靠性加固
+- **只读任意请求拦截写 POST**：只读连接进一步拦截会修改状态的 `POST` 端点（`_delete_by_query`、`_update_by_query`、`_bulk`、`_doc`、`_close`、`_refresh`、`_aliases`、`_cluster/settings`、`_reindex`、`_snapshot` 等），仅放行已知只读查询 / 检索 / 分析类 `POST`（`_search`、`_count`、`_mget`、`_analyze`、`_explain` 等）。
+- **凭据与传输加固**：拒绝在节点地址中内嵌用户名 / 密码且报错不回显凭据；TLS 最低版本设为 1.2；配置目录即使已存在也收紧为 `0700` 权限。
+- **请求历史按连接隔离**：任意请求历史记录写入 profile_id 并按连接分别加载 / 保存，多集群之间不会互相显示、泄漏或覆盖历史。
+- **UI 绘制性能门禁**：新增大型集群概览渲染测试与基准（30 节点 / 60 索引 / 481 分片 / 60 磁盘），并补充多集群 UI 标签隔离与并发凭据认证隔离测试。
 
 #### 索引与结果搜索
 - **索引搜索支持别名**：索引管理过滤框与侧边栏索引搜索同时匹配索引名称与别名。

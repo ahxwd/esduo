@@ -154,7 +154,7 @@
 <tbody>
 <tr><td>环境标识</td><td>开发 / 测试 / 预发 / 生产；新建连接默认「生产」</td></tr>
 <tr><td>顶部警戒边框颜色</td><td>跟随环境默认 / 红 / 橙 / 黄 / 绿 / 蓝 / 紫 / 灰</td></tr>
-<tr><td>只读模式</td><td>新建连接默认开启；开启后在界面、状态层与所有请求前拦截索引创建 / 删除、打开 / 关闭、Refresh、Flush、Force Merge、别名变更以及任意请求中的 PUT / DELETE / PATCH</td></tr>
+<tr><td>只读模式</td><td>新建连接默认开启；开启后在界面、状态层与所有请求前拦截索引创建 / 删除、打开 / 关闭、Refresh、Flush、Force Merge、别名变更以及任意请求中的 PUT / DELETE / PATCH 与会改状态的 POST（如 <code>_delete_by_query</code>、<code>_bulk</code>、<code>_close</code>），仅放行 <code>_search</code>、<code>_count</code>、<code>_mget</code>、<code>_analyze</code>、<code>_explain</code> 等只读 POST</td></tr>
 </tbody></table></div>
 <p><strong>安全默认值</strong>：新建连接默认标记为生产环境（工作区顶部显示红色警戒条）并开启只读模式。需要执行写操作时，请在连接编辑器中手动关闭只读模式再保存。</p>
 <h3>测试与保存</h3>
@@ -244,12 +244,12 @@
 <li><strong>分页</strong>：结果表格支持通过每页条数与滚动浏览命中数据。</li>
 </ul>
 <h2 id="chapter-7">6. 任意请求控制台</h2>
-<p>点击侧边栏「任意请求」打开控制台。顶部常驻显示配置的集群地址，发送前即可确认请求目标。只读连接下 <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> 请求会在发出前被拦截。</p>
+<p>点击侧边栏「任意请求」打开控制台。顶部常驻显示配置的集群地址，发送前即可确认请求目标。只读连接下 <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> 请求以及会修改状态的 <code>POST</code> 端点（如 <code>_delete_by_query</code>、<code>_update_by_query</code>、<code>_bulk</code>、<code>_close</code>、<code>_aliases</code>、<code>_cluster/settings</code>）会在发出前被拦截，仅允许 <code>_search</code>、<code>_count</code>、<code>_mget</code>、<code>_analyze</code>、<code>_explain</code> 等只读 <code>POST</code>。</p>
 <ul>
 <li><strong>方法与路径</strong>：支持 <code>GET</code> / <code>POST</code> / <code>PUT</code> / <code>DELETE</code> / <code>HEAD</code> / <code>PATCH</code>，路径自动补全前导 <code>/</code>。</li>
 <li><strong>请求体</strong>：JSON 编辑器，实时校验格式，提供 Pretty 格式化与清空。</li>
 <li><strong>预置请求</strong>：菜单提供集群信息、健康、状态、节点、统计、<code>_cat/*</code>、模板、<code>_search</code> 等常用端点。</li>
-<li><strong>请求历史</strong>：按方法与路径去重，最多保留最近 100 条，点击回填编辑器；持久化到 <code>request_history.json</code>（0600）。</li>
+<li><strong>请求历史</strong>：按方法与路径去重，最多保留最近 100 条，点击回填编辑器；按连接隔离持久化到 <code>request_history.json</code>（0600），不同集群互不串历史。</li>
 <li><strong>发送与响应</strong>：展示状态码、方法 / 路径、实际节点地址、耗时与字节数；支持切换 <strong>JSON / 表格</strong> 视图：<code>_search</code> 响应展开 <code>_index</code> / <code>_id</code> / <code>_score</code> + <code>_source</code> 命中表，对象数组按行展开，普通对象展平为字段 / 值行；JSON 自动缩进；支持复制响应与导出 <code>.json</code> / <code>.txt</code>。</li>
 <li><strong>响应搜索</strong>：<code>Ctrl+F</code> 可直接聚焦搜索框。JSON 视图统计关键词命中次数并提供上一个 / 下一个跳转；表格视图按关键词过滤行并高亮单元格，显示 <code>n / 总数 条命中</code>。</li>
 </ul>
@@ -306,7 +306,7 @@
 <ul>
 <li><strong>凭据隔离</strong>：<code>connections.json</code> 只保存连接名称、地址、认证方式、TLS、超时、环境与只读等非敏感字段；Basic 密码、API Key、应用锁哈希与更新 Token 写入 0600 权限的 <code>credentials.json</code>。</li>
 <li><strong>默认安全</strong>：新建连接默认生产环境 + 只读模式；环境警戒色在侧边栏状态点与工作区顶部警戒条同步显示。</li>
-<li><strong>只读拦截</strong>：只读连接在界面禁用写操作，并在状态层与请求发出前再次拦截索引创建 / 删除、打开 / 关闭、Refresh、Flush、Force Merge、别名变更，以及任意请求中的 <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code>。</li>
+<li><strong>只读拦截</strong>：只读连接在界面禁用写操作，并在状态层与请求发出前再次拦截索引创建 / 删除、打开 / 关闭、Refresh、Flush、Force Merge、别名变更，以及任意请求中的 <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> 与会改状态的 <code>POST</code>（仅放行只读查询类 <code>POST</code>）。</li>
 <li><strong>高风险操作确认</strong>：删除索引、Force Merge、别名变更等弹窗均需显式确认；删除与不可恢复操作在对话框中再次说明影响范围。</li>
 <li><strong>本机优先</strong>：应用只访问你填写的 Elasticsearch 节点；仅检查更新、打开官网或提交反馈时访问 GitHub。应用锁锁定后立即断开全部连接并清空工作区标签。</li>
 </ul>

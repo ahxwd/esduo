@@ -245,7 +245,7 @@ func (s *AppState) Runtime(id string) *ProfileRuntime {
 	}
 	var hist []storage.RequestHistoryEntry
 	if s.Store != nil {
-		hist, _ = s.Store.LoadRequestHistory()
+		hist, _ = s.Store.LoadRequestHistoryFor(id)
 	}
 	rt := newProfileRuntime(newConsoleData(id, hist))
 	s.runtimes[id] = rt

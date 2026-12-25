@@ -154,7 +154,7 @@
 <tbody>
 <tr><td>Environment</td><td>Dev / Test / Staging / Prod; new connections default to Production</td></tr>
 <tr><td>Top guard border colour</td><td>Follow environment default / Red / Orange / Yellow / Green / Blue / Purple / Gray</td></tr>
-<tr><td>Read-only mode</td><td>On by default for new connections; when enabled it blocks index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and PUT / DELETE / PATCH in Any Request in the UI, the state layer and before any request is sent</td></tr>
+<tr><td>Read-only mode</td><td>On by default for new connections; when enabled it blocks index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and PUT / DELETE / PATCH plus mutation-capable POST endpoints (<code>_delete_by_query</code>, <code>_bulk</code>, <code>_close</code>, …) in Any Request in the UI, the state layer and before any request is sent; only read-only POST endpoints such as <code>_search</code>, <code>_count</code>, <code>_mget</code>, <code>_analyze</code> and <code>_explain</code> stay allowed</td></tr>
 </tbody></table></div>
 <p><strong>Safe defaults</strong>: new connections start in the production environment (red guard strip at the top of the workspace) with read-only mode enabled. To perform writes, turn read-only off explicitly in the connection editor and save.</p>
 <h3>Test and save</h3>
@@ -244,12 +244,12 @@
 <li><strong>Paging</strong>: the result table follows the page size and scrolls through hits.</li>
 </ul>
 <h2 id="chapter-7">6. Any Request console</h2>
-<p>Click <strong>Any Request</strong> in the sidebar. The configured cluster address is always visible in the header before sending. On read-only connections <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> requests are blocked before they leave the app.</p>
+<p>Click <strong>Any Request</strong> in the sidebar. The configured cluster address is always visible in the header before sending. On read-only connections <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> requests and mutation-capable <code>POST</code> endpoints (<code>_delete_by_query</code>, <code>_update_by_query</code>, <code>_bulk</code>, <code>_close</code>, <code>_aliases</code>, <code>_cluster/settings</code>, …) are blocked before they leave the app; only read-only POST endpoints such as <code>_search</code>, <code>_count</code>, <code>_mget</code>, <code>_analyze</code> and <code>_explain</code> are allowed.</p>
 <ul>
 <li><strong>Method and path</strong>: <code>GET</code> / <code>POST</code> / <code>PUT</code> / <code>DELETE</code> / <code>HEAD</code> / <code>PATCH</code>; a missing leading <code>/</code> is added automatically.</li>
 <li><strong>Body</strong>: JSON editor with live validation, Pretty formatting and Clear.</li>
 <li><strong>Presets</strong>: a menu of common endpoints including cluster info, health, state, nodes, stats, <code>_cat/*</code>, templates and <code>_search</code>.</li>
-<li><strong>Request history</strong>: deduplicated by method and path, keeping up to 100 entries; click to restore into the editor; persisted to <code>request_history.json</code> (0600).</li>
+<li><strong>Request history</strong>: deduplicated by method and path, keeping up to 100 entries; click to restore into the editor; persisted per connection to <code>request_history.json</code> (0600) so clusters never share or overwrite each other&#x27;s history.</li>
 <li><strong>Send and response</strong>: shows status code, method / path, actual node address, elapsed time and byte count; switch between <strong>JSON / table</strong> views: <code>_search</code> responses expand into an <code>_index</code> / <code>_id</code> / <code>_score</code> + <code>_source</code> hits table, arrays of objects become rows, and plain objects flatten into field / value rows; pretty-printed JSON; copy or export the response as <code>.json</code> / <code>.txt</code>.</li>
 <li><strong>Response search</strong>: <code>Ctrl+F</code> focuses the search box. JSON view counts keyword occurrences with previous / next navigation; table view filters rows and highlights cells with an <code>n / total hits</code> count.</li>
 </ul>
@@ -306,7 +306,7 @@
 <ul>
 <li><strong>Credential isolation</strong>: <code>connections.json</code> stores only non-sensitive fields (name, addresses, auth mode, TLS, timeout, environment, read-only); Basic passwords, API keys, the app-lock hash and update tokens live in <code>credentials.json</code> with 0600 permissions.</li>
 <li><strong>Safe defaults</strong>: new connections default to production + read-only, with the environment guard colour reflected on the sidebar status dot and the workspace top strip.</li>
-<li><strong>Read-only interception</strong>: read-only connections disable write actions in the UI and reject them again in the state layer and before any request — index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> in Any Request.</li>
+<li><strong>Read-only interception</strong>: read-only connections disable write actions in the UI and reject them again in the state layer and before any request — index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> plus mutation-capable <code>POST</code> in Any Request (only read-only POST queries are allowed).</li>
 <li><strong>High-risk confirmations</strong>: index delete, Force Merge, alias changes and similar dialogs require explicit confirmation and explain the impact of irreversible actions.</li>
 <li><strong>Local first</strong>: the app only contacts the Elasticsearch nodes you configure; GitHub is contacted only for update checks, the website or issue feedback. Locking the app disconnects every connection and clears workspace tabs immediately.</li>
 </ul>

@@ -191,6 +191,9 @@ func NormalizeURL(raw string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("地址 %q 无效：%w", raw, err)
 	}
+	if u.User != nil {
+		return "", errors.New("地址不能包含用户名或密码，请在认证配置中填写凭据")
+	}
 	if u.Scheme != "http" && u.Scheme != "https" {
 		return "", fmt.Errorf("地址 %q 仅支持 http 或 https", raw)
 	}
@@ -409,4 +412,63 @@ func (p Profile) GuardWrite(op WriteOp) error {
 		return nil
 	}
 	return fmt.Errorf("%w：%s", ErrReadOnly, WriteOpLabel(op))
+}
+
+// readOnlyPostSuffixes are the POST endpoints that only read cluster state or
+// execute a search/analysis request. Everything else (POST _delete_by_query,
+// _update, _bulk, _close, _refresh, _aliases, _cluster/settings, _reindex,
+// _snapshot, ...) mutates the cluster or its data and is blocked for
+// read-only connections just like PUT / DELETE / PATCH.
+var readOnlyPostSuffixes = []string{
+	"/_search",
+	"/_msearch",
+	"/_search/template",
+	"/_msearch/template",
+	"/_search/scroll",
+	"/_search_shards",
+	"/_count",
+	"/_validate/query",
+	"/_explain",
+	"/_analyze",
+	"/_field_caps",
+	"/_mget",
+	"/_termvectors",
+	"/_mtermvectors",
+	"/_rank_eval",
+	"/_render/template",
+	"/_ingest/pipeline/_simulate",
+	"/_eql/search",
+	"/_sql",
+}
+
+// IsReadOnlyConsoleRequest reports whether an Any Request call is safe on a
+// read-only profile. GET / HEAD / OPTIONS are always reads; POST is a read
+// only for the known search / lookup / analysis endpoints above. Every other
+// method, including mutation-capable POST endpoints, is classified as a write.
+func IsReadOnlyConsoleRequest(method, path string) bool {
+	switch strings.ToUpper(strings.TrimSpace(method)) {
+	case "", "GET", "HEAD", "OPTIONS":
+		return true
+	case "POST":
+		p := strings.TrimSpace(path)
+		if i := strings.IndexAny(p, "?#"); i >= 0 {
+			p = p[:i]
+		}
+		if decoded, err := url.PathUnescape(p); err == nil {
+			p = decoded
+		}
+		p = "/" + strings.Trim(strings.ToLower(p), "/")
+		if p == "/" || strings.Contains(p, "..") || strings.Contains(p, "//") {
+			return false
+		}
+		for _, suffix := range readOnlyPostSuffixes {
+			if p == suffix || strings.HasSuffix(p, suffix) {
+				return true
+			}
+		}
+		// Document-level explain POSTs carry the document ID after _explain.
+		return strings.Contains(p, "/_explain/")
+	default:
+		return false
+	}
 }
