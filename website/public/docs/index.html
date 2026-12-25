@@ -24,9 +24,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.1">
-  <script src="/assets/js/theme.js?v=0.2.1"></script>
-  <script src="/assets/js/main.js?v=0.2.1" defer></script>
+  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.2">
+  <script src="/assets/js/theme.js?v=0.2.2"></script>
+  <script src="/assets/js/main.js?v=0.2.2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -74,7 +74,7 @@
   <main id="main">
     <section class="doc-hero">
       <div class="container">
-        <span class="eyebrow">Documentation · v0.2.1</span>
+        <span class="eyebrow">Documentation · v0.2.2</span>
         <h1>EsDuo User Guide</h1>
         <p>From the first connection and cluster health diagnostics to index management, document browsing, structured query, the Any Request console, the settings workspace page, app lock and portable packages.</p>
         <div class="doc-hero-actions">
@@ -111,7 +111,7 @@
       <article class="doc-content">
         <p>This guide walks through EsDuo&#x27;s everyday workflow: creating your first connection, checking cluster health and diagnostics, managing indices, browsing documents, building structured queries and using the Any Request console, followed by the settings workspace page, app lock, portable installation and credential safety. For the complete feature list see the <a href="https://github.com/ahxwd/esduo/blob/main/README.md">README</a> and <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md">CHANGELOG</a>.</p>
 <blockquote class="doc-callout">
-<p>Screenshots were captured from v0.2.1 (2026-12-25) against a sample Elasticsearch cluster (English UI, macOS light theme, 1440×900). The Chinese version is available at <a href="https://esduo.pages.dev/zh/docs">esduo.pages.dev/zh/docs</a> and the Markdown source lives at <a href="https://github.com/ahxwd/esduo/blob/main/docs/guide.en.md">docs/guide.en.md</a>.</p>
+<p>Screenshots were captured from v0.2.2 (2026-12-25) against a sample Elasticsearch cluster (English UI, macOS light theme, 1440×900). The Chinese version is available at <a href="https://esduo.pages.dev/zh/docs">esduo.pages.dev/zh/docs</a> and the Markdown source lives at <a href="https://github.com/ahxwd/esduo/blob/main/docs/guide.en.md">docs/guide.en.md</a>.</p>
 </blockquote>
 <h2 id="chapter-1">Interface overview</h2>
 <p>The main window is made up of these regions:</p>
@@ -178,7 +178,9 @@
 <li><strong>Diagnostic strip</strong>: when anomalies exist, clickable counters appear below the statistic tiles (Unassigned / Initializing / Relocating / Delayed unassigned). Clicking a counter turns on &quot;Unready only&quot;, fills the shard filter below and expands the shard card; a healthy cluster shows just one line, &quot;No anomalies&quot;.</li>
 <li><strong>Cluster info</strong>: configured connection address, cluster name, UUID, version (including distribution and Lucene version), master node, node count, index count, shard count, document count, storage and fetch time.</li>
 <li><strong>Unready shards</strong>: shown only when some shards are not <code>STARTED</code>, listing the reason and duration. Click a row or <strong>View reason</strong> to open shard details and run <code>POST _cluster/allocation/explain</code> for the diagnosis and raw JSON response.</li>
-<li><strong>Nodes</strong>: master marker, name, configured connection address, roles, heap, memory, CPU, load, disk, uptime and <strong>Details</strong>. Clicking a row or Details opens the node dialog with all node parameters and attributes.</li>
+<li><strong>Nodes</strong>: master marker, name, configured connection address, roles, heap, memory, CPU, load, disk, uptime and <strong>Details</strong>. Clicking a row or Details opens the node dialog with all node parameters, attributes and the per-disk capacity breakdown from <code>fs.data[]</code> in <code>_nodes/stats/fs</code>.</li>
+<li><strong>Disks</strong>: lists each node&#x27;s data paths / mount points with type, total, used, available and usage percentage.</li>
+<li><strong>Shard distribution (nodes × indices)</strong>: a matrix of small coloured squares showing which shards live on each node: green STARTED, yellow initializing / recovering, blue relocating, grey unassigned; solid squares are primaries, tinted ones replicas, the number is the shard id, hover for full state and reason, click a square to open shard details with allocation diagnostics, and unassigned shards get their own last row.</li>
 <li><strong>Shards</strong>: filter by index / node / state / reason, the &quot;Unready only&quot; switch and a <strong>Clear shard filters</strong> action. The table supports dynamic height and horizontal scrolling; click a row or <strong>Details</strong> for shard parameters and allocation diagnostics.</li>
 <li><strong>Index overview</strong>: total index, document and storage counts plus the first 10 indices; when indices are unhealthy or closed, shared <code>All / RED / YELLOW / Closed</code> health chips appear to filter the preview rows; <strong>View all indices</strong> opens the index management page.</li>
 <li><strong>Aliases</strong>: lists related indices and index counts per alias.</li>
@@ -193,8 +195,9 @@
 <li><strong>Clear index filters</strong>: resets both name and health filters.</li>
 <li><strong>Row-hugging table</strong>: the table sizes to its rows and caps with internal scrolling when long (up to 12 rows on wide windows, 7 on narrow windows).</li>
 </ul>
-<p>Columns are index name, health, status (open / closed), primaries, replicas, docs, deleted docs, store size and aliases. Double-clicking a row opens the document browser; the right-click / <code>...</code> menu offers:</p>
+<p>Columns are index name, health, status (open / closed), primaries, replicas, docs, deleted docs, store size, aliases and an <strong>Index details</strong> action. Double-clicking a row opens the document browser; clicking Index details or using the right-click / <code>...</code> menu offers:</p>
 <ul>
+<li><strong>Index details</strong>: basics plus every setting from <code>GET {index}/_settings?flat_settings=true</code> (refresh interval, creation time, UUID, created version, store type, codec, routing / allocation, etc.), copy / view the raw settings JSON, and a shard disk location table derived from each node&#x27;s <code>fs.data[]</code>.</li>
 <li><strong>Browse documents</strong>: opens the index in a document browser tab.</li>
 <li><strong>Manage aliases…</strong>: list existing aliases, remove aliases and add a new alias via <code>POST _aliases</code>.</li>
 <li><strong>Test analyzer…</strong>: calls <code>POST {index}/_analyze</code> with an optional analyzer and shows position / token / type / offset.</li>
@@ -326,7 +329,7 @@
           </a>
           <p>A cross-platform Elasticsearch desktop client built with Go and MyGo Native UI. Native GPU rendering, zero WebView, pure Go without cgo.</p>
           <div class="footer-badges">
-            <span>v0.2.1</span>
+            <span>v0.2.2</span>
             <span>Go 1.27.3</span>
             <span>AGPL-3.0</span>
             <span>macOS · Windows · Linux</span>

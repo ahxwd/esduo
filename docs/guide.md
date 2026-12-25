@@ -2,7 +2,7 @@
 
 本手册按日常使用顺序介绍 EsDuo 的主要界面与功能：从新建第一个连接、查看集群概览与健康诊断，到索引管理、文档浏览、结构化查询、任意请求控制台，再到设置独立页面、应用锁、便携安装与凭据安全。完整功能列表见 [README](../README.zh-CN.md) 与 [CHANGELOG](../CHANGELOG.md)。
 
-> 截图取自 v0.2.1（2026-12-25）连接示例 Elasticsearch 集群的界面（简体中文，macOS 浅色主题，1440×900）。本页同时提供 [English guide](/docs) 与 [Markdown 原文](https://github.com/ahxwd/esduo/blob/main/docs/guide.md)。
+> 截图取自 v0.2.2（2026-12-25）连接示例 Elasticsearch 集群的界面（简体中文，macOS 浅色主题，1440×900）。本页同时提供 [English guide](/docs) 与 [Markdown 原文](https://github.com/ahxwd/esduo/blob/main/docs/guide.md)。
 
 ## 界面总览
 

@@ -2,7 +2,7 @@
 
 This guide walks through EsDuo's everyday workflow: creating your first connection, checking cluster health and diagnostics, managing indices, browsing documents, building structured queries and using the Any Request console, followed by the settings workspace page, app lock, portable installation and credential safety. For the complete feature list see the [README](../README.md) and [CHANGELOG](../CHANGELOG.md).
 
-> Screenshots were captured from v0.2.1 (2026-12-25) against a sample Elasticsearch cluster (English UI, macOS light theme, 1440×900). The Chinese version is available at [esduo.pages.dev/zh/docs](https://esduo.pages.dev/zh/docs) and the Markdown source lives at [docs/guide.en.md](https://github.com/ahxwd/esduo/blob/main/docs/guide.en.md).
+> Screenshots were captured from v0.2.2 (2026-12-25) against a sample Elasticsearch cluster (English UI, macOS light theme, 1440×900). The Chinese version is available at [esduo.pages.dev/zh/docs](https://esduo.pages.dev/zh/docs) and the Markdown source lives at [docs/guide.en.md](https://github.com/ahxwd/esduo/blob/main/docs/guide.en.md).
 
 ## Interface overview
 

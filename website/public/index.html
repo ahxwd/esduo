@@ -39,9 +39,9 @@
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" as="image" href="/assets/img/screenshots/en/01-overview.png" fetchpriority="high">
-  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.1">
-  <script src="/assets/js/theme.js?v=0.2.1"></script>
-  <script src="/assets/js/main.js?v=0.2.1" defer></script>
+  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.2">
+  <script src="/assets/js/theme.js?v=0.2.2"></script>
+  <script src="/assets/js/main.js?v=0.2.2" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -51,7 +51,7 @@
         "name": "EsDuo",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS, Windows, Linux",
-        "softwareVersion": "0.2.1",
+        "softwareVersion": "0.2.2",
         "datePublished": "2026-12-21",
         "description": "Native cross-platform Elasticsearch desktop client built with Go and MyGo Native UI: GPU-rendered, zero WebView, pure Go without cgo.",
         "url": "https://esduo.pages.dev/",
@@ -151,9 +151,9 @@
         <div class="hero-copy">
           <a class="pill" href="#changelog">
             <span class="pill-dot" aria-hidden="true"></span>
-            <span class="pill-strong">v0.2.1 released</span>
+            <span class="pill-strong">v0.2.2 released</span>
             <span class="pill-sep" aria-hidden="true">·</span>
-            <span class="pill-extra">Merged chrome · Health diagnostics · Settings page · Prod/read-only defaults</span>
+            <span class="pill-extra">Index details · Per-disk usage · Shard distribution squares</span>
             <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
 
@@ -275,7 +275,7 @@
         <div class="section-head">
           <span class="eyebrow">Interface</span>
           <h2>Restrained, compact, just the right density</h2>
-          <p>Screenshots from v0.2.1 connected to a sample Elasticsearch cluster (English UI, macOS light theme). Click any screenshot to enlarge.</p>
+          <p>Screenshots from v0.2.2 connected to a sample Elasticsearch cluster (English UI, macOS light theme). Click any screenshot to enlarge.</p>
         </div>
 
         <div class="gallery">
@@ -466,7 +466,7 @@
         <div class="download-panel">
           <span class="eyebrow">Download</span>
           <h2>Pick your platform and start troubleshooting</h2>
-          <p class="download-lead">v0.2.1 is out: installers and portable (no-install) packages are built on GitHub Actions for all three platforms and published together on GitHub Releases.</p>
+          <p class="download-lead">v0.2.2 is out: installers and portable (no-install) packages are built on GitHub Actions for all three platforms and published together on GitHub Releases.</p>
 
           <div class="platform-grid">
             <article class="platform">
@@ -522,7 +522,7 @@
           </div>
 
           <div class="download-foot">
-            <span>Current version v0.2.1</span>
+            <span>Current version v0.2.2</span>
             <span class="sep" aria-hidden="true">·</span>
             <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">All releases and assets</a>
             <span class="sep" aria-hidden="true">·</span>
@@ -547,18 +547,16 @@
 
         <article class="release">
           <div class="release-head">
-            <span class="release-ver">v0.2.1</span>
+            <span class="release-ver">v0.2.2</span>
             <span class="release-date">2026-12-25</span>
             <span class="release-tag">Latest</span>
           </div>
-          <ul>
-            <li><strong>Interface and settings refresh</strong>: merged title/tab chrome row with platform-aware window controls, 28px status bar with fixed [All tabs] [Notifications] [Settings] [Lock] anchors, tab context actions (close current / left / right), a searchable all-tabs switcher and a notification center; semantic font and spacing tokens with a guard test and an 80%–140% font-size setting; settings now open as an independent workspace page; the connection editor widens to 860px with grouped sections, a folder selector and inline validation.</li>
-            <li><strong>Overview, indices and sidebar</strong>: clickable health diagnostic counters filter the shard table, shared RED / YELLOW / closed health chips in the overview preview and index management, row-hugging dynamic tables with internal scrolling, compact collapsible cards, an index-name filter, inline folder creation at the bottom of the sidebar and a toggleable index search row. New connections now default to production (red guard strip) and read-only mode.</li>
-            <li><strong>Connection safety guardrails</strong>: tag connections as Dev / Test / Staging / Prod with an optional warning-colour override — the badge shows in the sidebar and top bar, and a coloured guard strip marks the top of the workspace. Read-only connections show a "Read-only" pill and block index creation / deletion, open / close, Refresh, Flush, Force Merge, alias changes and PUT / DELETE / PATCH in Any Request before any network call.</li>
-            <li><strong>Configured address display</strong>: cluster info, node and shard tables and detail dialogs show the connection's configured address instead of pod-internal host / IP / transport addresses; cluster-internal values remain in detail dialogs under explicit "cluster-internal" labels, so K8s / NAT deployments never surface unreachable addresses in the main views.</li>
-            <li><strong>In-result search and keyword highlighting</strong>: structured query filters rows across index, _id and _source ("n / total hits") and Any Request counts occurrences in the response body; matches are highlighted at glyph level in table cells, _source cards, JSON and response bodies, with safety caps of 512 KiB text and 4,000 matches per block.</li>
-            <li><strong>Query and console behaviour</strong>: structured query no longer auto-runs on entry — field mappings load, and the query fires only when Search is clicked; the Any Request header always shows the target cluster address before a request is sent.</li>
-            <li><strong>Scale and isolation hardening</strong>: a boundary suite proves multi-cluster isolation (same index name across clusters never leaks tabs, runtimes, consoles or connection states) and large-scale folder / connection handling; BulkUpsertProfiles persists a batch import in a single write.</li>
+                    <ul>
+            <li><strong>Index details dialog</strong>: open any index from the table or context menu to inspect its attributes and every <code>GET {index}/_settings?flat_settings=true</code> setting — refresh interval, creation time, UUID, created version, store type, codec and routing / allocation — with copy / raw JSON view and a shard disk location table derived from each node's <code>fs.data[]</code> paths and mount points.</li>
+            <li><strong>Per-disk usage</strong>: nodes now collect every <code>_nodes/stats/fs</code> <code>fs.data[]</code> entry; node details show a per-disk capacity breakdown and the cluster overview adds a collapsible Disks card with path, mount point, type, total, used, available and usage percentage for every node disk.</li>
+            <li><strong>Shard distribution squares</strong>: the cluster overview adds a node × index matrix of small coloured shard squares — green STARTED, yellow initializing / recovering, blue relocating, grey unassigned; solid squares are primaries and tinted squares replicas, with shard numbers inside, hover state / reason tooltips, click-to-open shard details with allocation diagnostics, adaptive column widths and a separate unassigned row.</li>
+            <li><strong>Search and result views</strong>: index management and sidebar search now match aliases too; Any Request can switch between JSON and table views with flattened <code>_search</code> hits and field rows; structured query and Any Request support in-result keyword counts, previous / next match navigation and glyph-level highlighting.</li>
+            <li><strong>AGPL-3.0 license and compliance</strong>: EsDuo is now licensed under AGPL-3.0-or-later with SPDX headers across all Go sources, a full third-party notices document and a license gate script covering the module graph.</li>
           </ul>
           <div class="release-links">
             <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
@@ -650,7 +648,7 @@
           </a>
           <p>A cross-platform Elasticsearch desktop client built with Go and MyGo Native UI. Native GPU rendering, zero WebView, pure Go without cgo — Elasticsearch troubleshooting back in one window.</p>
           <div class="footer-badges">
-            <span>v0.2.1</span>
+            <span>v0.2.2</span>
             <span>Go 1.27.3</span>
             <span>AGPL-3.0</span>
             <span>macOS · Windows · Linux</span>

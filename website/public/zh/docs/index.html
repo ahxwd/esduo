@@ -24,9 +24,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.1">
-  <script src="/assets/js/theme.js?v=0.2.1"></script>
-  <script src="/assets/js/main.js?v=0.2.1" defer></script>
+  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.2">
+  <script src="/assets/js/theme.js?v=0.2.2"></script>
+  <script src="/assets/js/main.js?v=0.2.2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -74,7 +74,7 @@
   <main id="main">
     <section class="doc-hero">
       <div class="container">
-        <span class="eyebrow">使用文档 · v0.2.1</span>
+        <span class="eyebrow">使用文档 · v0.2.2</span>
         <h1>EsDuo 使用手册</h1>
         <p>从第一个连接、集群健康诊断，到索引管理、文档浏览、结构化查询、任意请求控制台、设置独立页面、应用锁与便携安装包的完整使用说明。</p>
         <div class="doc-hero-actions">
@@ -111,7 +111,7 @@
       <article class="doc-content">
         <p>本手册按日常使用顺序介绍 EsDuo 的主要界面与功能：从新建第一个连接、查看集群概览与健康诊断，到索引管理、文档浏览、结构化查询、任意请求控制台，再到设置独立页面、应用锁、便携安装与凭据安全。完整功能列表见 <a href="https://github.com/ahxwd/esduo/blob/main/README.zh-CN.md">README</a> 与 <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md">CHANGELOG</a>。</p>
 <blockquote class="doc-callout">
-<p>截图取自 v0.2.1（2026-12-25）连接示例 Elasticsearch 集群的界面（简体中文，macOS 浅色主题，1440×900）。本页同时提供 <a href="/docs">English guide</a> 与 <a href="https://github.com/ahxwd/esduo/blob/main/docs/guide.md">Markdown 原文</a>。</p>
+<p>截图取自 v0.2.2（2026-12-25）连接示例 Elasticsearch 集群的界面（简体中文，macOS 浅色主题，1440×900）。本页同时提供 <a href="/docs">English guide</a> 与 <a href="https://github.com/ahxwd/esduo/blob/main/docs/guide.md">Markdown 原文</a>。</p>
 </blockquote>
 <h2 id="chapter-1">界面总览</h2>
 <p>EsDuo 主窗口由以下区域组成：</p>
@@ -178,7 +178,9 @@
 <li><strong>健康诊断条</strong>：存在异常时在统计卡片下方显示可点击计数（未分配 / 初始化 / 迁移中 / 延迟未分配），点击后自动开启「只看未就绪」并填充下方分片过滤条件，同时展开分片卡片；健康集群只显示单行「无异常」，不占用额外空间。</li>
 <li><strong>集群信息</strong>：连接配置地址、集群名称、UUID、版本（含发行版与 Lucene 版本）、主节点、节点数、索引数、分片数、文档数、存储与抓取时间。</li>
 <li><strong>未就绪分片</strong>：仅当存在非 <code>STARTED</code> 分片时显示，列出未就绪原因与持续时长；点击行或「查看原因」打开分片详情，并自动调用 <code>POST _cluster/allocation/explain</code> 获取分配诊断与原始响应 JSON。</li>
-<li><strong>节点（Nodes）</strong>：主节点、名称、连接配置地址、角色、堆内存、内存、CPU、负载、磁盘、运行时长与「详情」。点击行或「详情」打开节点详情，展示全部节点参数与 attributes 属性。</li>
+<li><strong>节点（Nodes）</strong>：主节点、名称、连接配置地址、角色、堆内存、内存、CPU、负载、磁盘、运行时长与「详情」。点击行或「详情」打开节点详情，展示全部节点参数、attributes 属性与 <code>_nodes/stats/fs</code> 的 <code>fs.data[]</code> 逐盘容量明细。</li>
+<li><strong>磁盘（Disks）</strong>：逐个列出各节点数据目录 / 挂载点的路径、类型、总容量、已用、可用与使用率。</li>
+<li><strong>分片分布（节点 × 索引）</strong>：以彩色小方块矩阵展示每个节点上的分片：绿色 STARTED、黄色初始化 / 恢复中、蓝色迁移中、灰色未分配；实心为主分片、浅色为副本，方块数字为分片号，悬停显示完整状态与原因，点击方块打开分片详情与分配诊断，未分配分片单独占最后一行。</li>
 <li><strong>分片（Shards）</strong>：按索引 / 节点 / 状态 / 原因过滤、只看未就绪开关与「清除分片筛选」。表格支持表内横向滚动与动态高度；点击行或「详情」查看分片参数与分配诊断。</li>
 <li><strong>索引概览</strong>：展示索引数、文档数、存储总量和前 10 个索引；索引异常或存在关闭索引时显示共享健康芯片 <code>全部 / RED / YELLOW / 关闭</code>，点击即可过滤预览行；右上角「查看全部索引」跳到索引管理页。</li>
 <li><strong>别名（Aliases）</strong>：按别名列出关联索引与索引数量。</li>
@@ -193,8 +195,9 @@
 <li><strong>清除索引筛选</strong>：一键清空名称与健康过滤。</li>
 <li><strong>动态高度表格</strong>：表格按实际行数伸缩，行数较多时封顶并在表内滚动（宽屏最多 12 行、窄屏最多 7 行）。</li>
 </ul>
-<p>表格列为索引名称、健康、状态（打开 / 关闭）、主分片、副本、文档数、已删除文档、存储与别名。双击行浏览文档；右键行菜单或 <code>⋯</code> 菜单提供：</p>
+<p>表格列为索引名称、健康、状态（打开 / 关闭）、主分片、副本、文档数、已删除文档、存储、别名与「索引详情」。双击行浏览文档；点击「索引详情」或右键行菜单 / <code>⋯</code> 菜单提供：</p>
 <ul>
+<li><strong>索引详情</strong>：展示基本信息、<code>GET {index}/_settings?flat_settings=true</code> 的全部设置（刷新间隔、创建时间、UUID、创建版本、存储类型、codec、路由 / 分配等）、原始设置 JSON 复制 / 查看，以及结合节点 <code>fs.data[]</code> 的分片磁盘位置表。</li>
 <li><strong>浏览文档</strong>：打开该索引的文档浏览标签页。</li>
 <li><strong>管理别名…</strong>：查看已有别名、移除别名、添加新别名，通过 <code>POST _aliases</code> 生效。</li>
 <li><strong>测试分词…</strong>：调用 <code>POST {index}/_analyze</code>，可选分词器，展示 position / token / type / offset。</li>
@@ -326,7 +329,7 @@
           </a>
           <p>基于 Go 与 MyGo Native UI 构建的跨平台 Elasticsearch 桌面客户端。原生 GPU 渲染、零 WebView、纯 Go 无 cgo。</p>
           <div class="footer-badges">
-            <span>v0.2.1</span>
+            <span>v0.2.2</span>
             <span>Go 1.27.3</span>
             <span>AGPL-3.0</span>
             <span>macOS · Windows · Linux</span>
