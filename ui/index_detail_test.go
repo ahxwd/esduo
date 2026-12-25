@@ -84,6 +84,20 @@ func TestOverviewDisksAndShardDistributionSquares(t *testing.T) {
 		}
 	}
 	clickText(t, tt, "关闭")
+
+	// Clicking a shard square opens the same shard detail dialog.
+	tt.Scroll(ui.Point{X: 700, Y: 600}, 0, 500)
+	tt.Frame()
+	if err := tt.Click("查看分片 logs-2026:0:p"); err != nil {
+		t.Fatalf("click shard square: %v (texts=%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	for _, want := range []string{"分片详情", "分片参数", "logs-2026", "同步 ID"} {
+		if !tt.HasText(want) {
+			t.Errorf("shard detail from square missing %q; texts=%q", want, tt.Texts())
+		}
+	}
+	clickText(t, tt, "关闭")
 	checkTesterClean(t, tt)
 }
 

@@ -383,16 +383,22 @@ func shardBlockTooltip(sh es.ShardInfo) string {
 	return strings.Join(parts, " · ")
 }
 
-func shardSquare(sh es.ShardInfo) {
+func shardSquare(sh es.ShardInfo, open func(es.ShardInfo)) {
 	bg, fg, border := shardBlockColors(sh)
-	ui.Box().Style(
+	tooltip := shardBlockTooltip(sh) + " · " + tr("点击查看分片详情")
+	label := tr("查看分片") + " " + sh.Key()
+	el := ui.Box().Style(
 		s.Width(20), s.Height(20), s.MinWidth(20), s.MinHeight(20),
 		s.Align(s.Center), s.Justify(s.Center),
 		s.Radius(radiusSm), s.Background(bg),
 		s.BorderWidth(1), s.BorderColor(border),
-	).Tooltip(shardBlockTooltip(sh)).Children(func() {
+		s.Cursor(s.CursorPointer),
+	).Tooltip(tooltip).Label(label).Children(func() {
 		ui.Text(strconv.Itoa(sh.Shard)).Style(s.FontSize(fs(fontCaption)), s.FontWeight(s.Semibold), s.NoWrap(true), s.TextColor(fg))
 	})
+	if open != nil {
+		el.OnClick(func() { open(sh) })
+	}
 }
 
 func shardLegendItem(label string, bg, fg, border s.Color) {
@@ -416,9 +422,10 @@ func shardDistributionLegend() {
 	})
 }
 
-// shardDistributionCard renders a node x index matrix of shard numbers, with
-// p marking primaries and r replicas plus a row for unassigned shards.
-func shardDistributionCard(ov *es.Overview, collapsed *ui.Signal[map[string]bool]) {
+// shardDistributionCard renders a node x index matrix of shard squares, with
+// solid squares for primaries and tinted squares for replicas plus a row for
+// unassigned shards. Clicking a square opens the shard detail dialog.
+func shardDistributionCard(ov *es.Overview, open func(es.ShardInfo), collapsed *ui.Signal[map[string]bool]) {
 	if ov == nil || len(ov.Shards) == 0 {
 		return
 	}
@@ -430,7 +437,7 @@ func shardDistributionCard(ov *es.Overview, collapsed *ui.Signal[map[string]bool
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			cardToggleBtn(collapsed, "shard-dist", tr("展开或收起分片分布卡片"), tr("展开或收起分片分布"))
 			ui.Text(tr("分片分布（节点 × 索引）")).Style(cardTitle).
-				Tooltip(tr("行是节点、列是索引，单元格中的小方块代表分片；颜色表示状态，实心为主分片、浅色为副本；横向滚动查看全部索引"))
+				Tooltip(tr("行是节点、列是索引，单元格中的小方块代表分片；颜色表示状态，实心为主分片、浅色为副本；点击方块查看分片详情，横向滚动查看全部索引"))
 			ui.Text(trf("%d 个节点 · %d 个索引 · %d 个分片", len(ov.Nodes), len(indices), len(ov.Shards))).Style(hintStyle)
 		})
 		ui.Show(func() bool { return cardExpanded(collapsed, "shard-dist") }, func() {
@@ -489,7 +496,7 @@ func shardDistributionCard(ov *es.Overview, collapsed *ui.Signal[map[string]bool
 							}
 							ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {
 								for _, sh := range shards {
-									shardSquare(sh)
+									shardSquare(sh, open)
 								}
 							})
 						}

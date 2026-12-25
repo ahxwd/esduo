@@ -232,7 +232,7 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 					unassignedShardsCard(unreadyShards, selectedShard, openShard, connAddr)
 					nodesCard(ov.Nodes, selectedNode, openNode, connAddr, collapsedCards)
 					disksCard(ov.Nodes, collapsedCards)
-					shardDistributionCard(ov, collapsedCards)
+					shardDistributionCard(ov, openShard, collapsedCards)
 					allShardsCard(allShards, shardStats, filter, onlyUnready, selectedShard, openShard, connAddr, collapsedCards)
 					indicesPreviewCard(st, ov, p.ID, indexFilter, collapsedCards)
 					aliasesCard(ov.Aliases, collapsedCards)

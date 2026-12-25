@@ -52,7 +52,7 @@ Release notes for the current version come first in English, followed by the Chi
 #### Index details, per-disk usage and shard distribution
 - **Index details dialog**: the index table and context menu gain Index details, showing basic index attributes plus every `GET {index}/_settings?flat_settings=true` setting (refresh interval, creation time, UUID, created version, store type, codec, routing / allocation, etc.) with copy / raw JSON view, and a shard disk location table derived from the nodes' `fs.data[]` paths and mount points.
 - **Per-disk usage**: nodes now collect each `_nodes/stats/fs` `fs.data[]` entry; the node detail dialog shows a per-disk capacity table and the cluster overview adds a collapsible Disks card listing every node's disks with path, mount point, type, total, used, available and usage percentage.
-- **Shard distribution matrix**: the cluster overview adds a collapsible node × index matrix rendering shards as small coloured squares — green STARTED, yellow initializing / recovering, blue relocating, grey unassigned; solid squares are primaries and tinted squares replicas, with the shard number inside, hover tooltips for state / reason, dynamic column widths, and an unassigned row at the end.
+- **Shard distribution matrix**: the cluster overview adds a collapsible node × index matrix rendering shards as small coloured squares — green STARTED, yellow initializing / recovering, blue relocating, grey unassigned; solid squares are primaries and tinted squares replicas, with the shard number inside, hover tooltips for state / reason, click-to-open shard details with allocation diagnostics, dynamic column widths, and an unassigned row at the end.
 
 ### 中文
 
@@ -100,4 +100,4 @@ Release notes for the current version come first in English, followed by the Chi
 #### 索引详情、逐盘占用与分片分布
 - **索引详情对话框**：索引表与右键菜单新增「索引详情」，展示索引基本信息与 `GET {index}/_settings?flat_settings=true` 全部设置（刷新间隔、创建时间、UUID、创建版本、存储类型、codec、路由 / 分配等），支持复制 / 查看原始设置 JSON，并根据节点 `fs.data[]` 数据目录 / 挂载点显示分片磁盘位置表。
 - **逐盘占用**：节点采集 `_nodes/stats/fs` 的每个 `fs.data[]` 条目；节点详情展示逐盘容量明细，集群概览新增可折叠「磁盘（Disks）」卡片，逐块列出节点、磁盘路径、挂载点、类型、总容量、已用、可用与使用率。
-- **分片分布矩阵**：集群概览新增可折叠的节点 × 索引矩阵，用彩色小方块表示分片——绿色 STARTED、黄色初始化 / 恢复中、蓝色迁移中、灰色未分配；实心方块为主分片、浅色为副本，方块内显示分片号，悬停显示状态 / 原因，列宽自适应分片数，未分配分片单独占最后一行。
+- **分片分布矩阵**：集群概览新增可折叠的节点 × 索引矩阵，用彩色小方块表示分片——绿色 STARTED、黄色初始化 / 恢复中、蓝色迁移中、灰色未分配；实心方块为主分片、浅色为副本，方块内显示分片号，悬停显示状态 / 原因，点击方块打开分片详情与分配诊断，列宽自适应分片数，未分配分片单独占最后一行。
