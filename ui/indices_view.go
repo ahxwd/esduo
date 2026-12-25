@@ -41,6 +41,35 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 	forceTarget := ui.NewSignal("")
 	aliasTarget := ui.NewSignal("")
 	analyzeTarget := ui.NewSignal("")
+	detailTarget := ui.NewSignal("")
+	detailLoading := ui.NewSignal(false)
+	detailErr := ui.NewSignal("")
+	detailResult := ui.NewSignal[*es.IndexDetail](nil)
+	detailRawOpen := ui.NewSignal(false)
+	detailSeq := 0
+	openDetail := func(name string) {
+		if strings.TrimSpace(name) == "" {
+			return
+		}
+		detailSeq++
+		seq := detailSeq
+		detailErr.Set("")
+		detailResult.Set(nil)
+		detailRawOpen.Set(false)
+		detailLoading.Set(true)
+		detailTarget.Set(name)
+		st.FetchIndexDetail(c, p.ID, name, func(detail *es.IndexDetail, err error) {
+			if seq != detailSeq || detailTarget.Peek() != name {
+				return
+			}
+			detailLoading.Set(false)
+			if err != nil {
+				detailErr.Set(err.Error())
+				return
+			}
+			detailResult.Set(detail)
+		})
+	}
 
 	filterActive := func() bool {
 		return strings.TrimSpace(indexQuery.Get()) != "" || healthFilter.Get() != ""
@@ -131,7 +160,7 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 					return trf("显示 %d / %d 个索引", len(rows.Get()), len(rt.Overview.Get().Indices))
 				}).Style(hintStyle, s.NoWrap(true))
 			})
-			ui.Text(tr("双击行浏览文档；右键行执行别名、刷新、Flush、Optimize、分词、打开 / 关闭与删除等操作。查询与排序文档请使用“结构化查询”或“任意请求”。")).Style(hintStyle)
+			ui.Text(tr("双击行浏览文档；点击“索引详情”或右键行查看设置、刷新间隔、磁盘位置与分片分布，右键还可执行别名、刷新、Flush、Optimize、分词、打开 / 关闭与删除等操作。查询与排序文档请使用“结构化查询”或“任意请求”。")).Style(hintStyle)
 			errorBanner(func() string { return rt.OverviewError.Get() })
 		})
 
@@ -181,6 +210,7 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 								{Title: tr("已删除文档"), Width: 104, Align: s.End},
 								{Title: tr("存储"), Width: 100, Align: s.End},
 								{Title: tr("别名"), Width: 180},
+								{Title: tr("详情"), Width: 104},
 							}
 							ui.Table(shown, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
 								switch col {
@@ -211,13 +241,17 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 										joined := strings.Join(idx.Aliases, ", ")
 										ui.Text(joined).Style(small, s.SingleLine(true)).Tooltip(joined)
 									}
+								case 9:
+									ui.Button(tr("索引详情")).Style(ghostBtn).Label(tr("索引详情") + " " + idx.Name).OnClick(func() {
+										openDetail(idx.Name)
+									})
 								}
 							}).RowHeight(30).Select(selected).Label(tr("索引列表")).
 								OnActivate(func(idx es.IndexSummary) {
 									st.OpenBrowserTab(c, idx.Name)
 								}).
 								CellMenu(func(m *ui.Menu, idx es.IndexSummary, col int) {
-									indexRowMenu(m, st, p.ID, idx, c, aliasTarget, analyzeTarget, forceTarget, deleteTarget)
+									indexRowMenu(m, st, p.ID, idx, c, aliasTarget, analyzeTarget, forceTarget, deleteTarget, openDetail)
 								}).
 								Style(s.Grow(1), s.MinHeight(0))
 						})
@@ -232,12 +266,14 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 	forceMergeDialog(st, p.ID, forceTarget)
 	aliasDialog(st, p.ID, aliasTarget, rt)
 	analyzeDialog(st, p.ID, analyzeTarget)
+	indexDetailDialog(st, rt, detailTarget, detailLoading, detailErr, detailResult, detailRawOpen, openDetail)
 }
 
 // indexRowMenu fills the right-click / context menu of one index table row.
 func indexRowMenu(m *ui.Menu, st *state.AppState, profileID string, idx es.IndexSummary, c *ui.Context,
-	aliasTarget, analyzeTarget, forceTarget, deleteTarget *ui.Signal[string]) {
+	aliasTarget, analyzeTarget, forceTarget, deleteTarget *ui.Signal[string], detailOpen func(string)) {
 	m.Item(tr("浏览文档")).OnClick(func() { st.OpenBrowserTab(c, idx.Name) })
+	m.Item(tr("索引详情")).OnClick(func() { detailOpen(idx.Name) })
 	m.Separator()
 	m.Item(tr("管理别名…")).OnClick(func() { aliasTarget.Set(idx.Name) })
 	m.Item(tr("测试分词…")).OnClick(func() { analyzeTarget.Set(idx.Name) })

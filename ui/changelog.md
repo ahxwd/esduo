@@ -49,6 +49,11 @@ Release notes for the current version come first in English, followed by the Chi
 - **Any Request table / JSON views**: console responses can switch between JSON and table views. `_search` responses project `hits.hits` with `_index` / `_id` / `_score` and flattened `_source` columns; arrays of objects become rows and plain objects flatten into field / value rows, with row/column safety caps. Table cells are filterable by keyword with glyph-level highlighting.
 - **Find in results without a browser**: the structured query JSON view and Any Request JSON view show keyword occurrence counts with previous / next match navigation that scrolls the current match into view; `Ctrl+F` focuses the result search field in both pages. Table views continue to filter rows and highlight matches.
 
+#### Index details, per-disk usage and shard distribution
+- **Index details dialog**: the index table and context menu gain Index details, showing basic index attributes plus every `GET {index}/_settings?flat_settings=true` setting (refresh interval, creation time, UUID, created version, store type, codec, routing / allocation, etc.) with copy / raw JSON view, and a shard disk location table derived from the nodes' `fs.data[]` paths and mount points.
+- **Per-disk usage**: nodes now collect each `_nodes/stats/fs` `fs.data[]` entry; the node detail dialog shows a per-disk capacity table and the cluster overview adds a collapsible Disks card listing every node's disks with path, mount point, type, total, used, available and usage percentage.
+- **Shard distribution matrix**: the cluster overview adds a collapsible node × index matrix rendering shards as small coloured squares — green STARTED, yellow initializing / recovering, blue relocating, grey unassigned; solid squares are primaries and tinted squares replicas, with the shard number inside, hover tooltips for state / reason, dynamic column widths, and an unassigned row at the end.
+
 ### 中文
 
 #### 连接地址展示
@@ -91,3 +96,8 @@ Release notes for the current version come first in English, followed by the Chi
 - **索引搜索支持别名**：索引管理过滤框与侧边栏索引搜索同时匹配索引名称与别名。
 - **任意请求 JSON / 表格视图**：控制台响应可在 JSON 与表格之间切换。`_search` 响应自动展开 `hits.hits` 的 `_index` / `_id` / `_score` 与扁平化 `_source` 列；对象数组按行展开，普通对象展平为字段 / 值行，并带行列安全上限。表格单元格支持关键字过滤与字形级高亮。
 - **无浏览器环境的结果查找**：结构化查询 JSON 视图与任意请求 JSON 视图显示关键字出现次数，支持上一个 / 下一个命中跳转并将当前命中滚入视野；两个页面均可用 `Ctrl+F` 聚焦结果搜索框。表格视图继续支持按关键字过滤行并高亮命中。
+
+#### 索引详情、逐盘占用与分片分布
+- **索引详情对话框**：索引表与右键菜单新增「索引详情」，展示索引基本信息与 `GET {index}/_settings?flat_settings=true` 全部设置（刷新间隔、创建时间、UUID、创建版本、存储类型、codec、路由 / 分配等），支持复制 / 查看原始设置 JSON，并根据节点 `fs.data[]` 数据目录 / 挂载点显示分片磁盘位置表。
+- **逐盘占用**：节点采集 `_nodes/stats/fs` 的每个 `fs.data[]` 条目；节点详情展示逐盘容量明细，集群概览新增可折叠「磁盘（Disks）」卡片，逐块列出节点、磁盘路径、挂载点、类型、总容量、已用、可用与使用率。
+- **分片分布矩阵**：集群概览新增可折叠的节点 × 索引矩阵，用彩色小方块表示分片——绿色 STARTED、黄色初始化 / 恢复中、蓝色迁移中、灰色未分配；实心方块为主分片、浅色为副本，方块内显示分片号，悬停显示状态 / 原因，列宽自适应分片数，未分配分片单独占最后一行。

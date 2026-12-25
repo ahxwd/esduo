@@ -19,9 +19,10 @@ import (
 )
 
 // OverviewView renders the cluster overview: cluster health, cluster info,
-// unready shards, nodes with resource stats, the full shard list, an index
-// preview and aliases. Clicking a shard opens its parameters plus the
-// allocation explain diagnosis; clicking a node opens all its parameters.
+// unready shards, nodes with resource stats, per-disk usage, shard
+// distribution across nodes, the full shard list, an index preview and
+// aliases. Clicking a shard opens its parameters plus the allocation explain
+// diagnosis; clicking a node opens all its parameters.
 func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 	p, ok := st.Profile(tab.ProfileID)
 	if !ok {
@@ -230,6 +231,8 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 					clusterInfoCard(ov, rt.Info.Get(), connAddr)
 					unassignedShardsCard(unreadyShards, selectedShard, openShard, connAddr)
 					nodesCard(ov.Nodes, selectedNode, openNode, connAddr, collapsedCards)
+					disksCard(ov.Nodes, collapsedCards)
+					shardDistributionCard(ov, collapsedCards)
 					allShardsCard(allShards, shardStats, filter, onlyUnready, selectedShard, openShard, connAddr, collapsedCards)
 					indicesPreviewCard(st, ov, p.ID, indexFilter, collapsedCards)
 					aliasesCard(ov.Aliases, collapsedCards)

@@ -373,6 +373,7 @@ func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 					})
 					ui.Text(tr("客户端始终通过连接地址访问集群；上报主机 / IP / 传输地址是节点在集群内部网络中的地址（K8s 场景下为 pod 内网），外部不可直连，仅用于诊断。")).Style(tiny, muted)
 				})
+				nodeDisksCard(n)
 				ui.Column().Style(cardCol).Children(func() {
 					ui.Text(tr("节点属性（attributes）")).Style(cardTitle)
 					if len(n.Attributes) == 0 {
@@ -389,7 +390,7 @@ func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 						}
 					})
 				})
-				ui.Text(tr("资源指标来自 GET _nodes/stats/jvm,os,fs；节点基础信息来自 GET _nodes。")).Style(tiny, muted)
+				ui.Text(tr("资源指标来自 GET _nodes/stats/jvm,os,fs（磁盘含 fs.data[] 逐盘明细）；节点基础信息来自 GET _nodes。")).Style(tiny, muted)
 			})
 		})
 		ui.Row().Style(s.Justify(s.End)).Children(func() {

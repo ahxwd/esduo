@@ -38,15 +38,19 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 
 - Health card: status (GREEN / YELLOW / RED), nodes / data nodes, active shards, active primary shards, unassigned shards, initializing / relocating shards, active shards percentage and delayed unassigned shards; when unhealthy, clickable diagnostic counters filter the shard table, and healthy clusters show "No anomalies".
 - Node table: master badge, name, configured connection address, version, roles, heap usage and percentage (plus memory, CPU, load, disk and uptime from `_nodes/stats`), with node detail dialog. Cluster-internal host / IP / transport addresses reported by `_nodes` and `_cat/shards` only appear in the detail dialogs under explicit "cluster-internal" labels, so K8s / NAT deployments never show unreachable internal addresses in the main views.
-- Alias list, index preview table with shared RED / YELLOW / closed health filter chips, and unready-shard warnings; tables hug their row count with internal scrolling, and node / shard / index preview / alias cards collapse with a compact 22px chevron.
+- Per-disk usage: the cluster overview "Disks" card lists each node's `_nodes/stats/fs` `fs.data[]` data paths / mount points with type, total, used, available and usage percentage; the node detail dialog shows the same per-disk breakdown.
+- Shard distribution: the overview "Shard distribution (nodes × indices)" matrix renders shards as small coloured squares (green STARTED, yellow initializing / recovering, blue relocating, grey unassigned; solid for primaries, tinted for replicas, number = shard id, hover for state and reason).
+- Alias list, index preview table with shared RED / YELLOW / closed health filter chips, and unready-shard warnings; tables hug their row count with internal scrolling, and node / shard / disk / shard-distribution / index preview / alias cards collapse with a compact 22px chevron.
 - Shard table with keyword filter and unready-only toggle; clicking a row opens shard details with online `POST _cluster/allocation/explain` diagnostics (`can_allocate`, unassigned info, per-node deciders, raw JSON).
 - Top bar and status bar always show the active connection, health pill, cluster name, node count, version and index count.
 
 ### Index management
 
-- Filterable index table: index-name / alias search and shared RED / YELLOW / closed health filter chips; the table hugs its rows and scrolls internally; columns show name, health, status (open / closed), primaries, replicas, docs, deleted docs, store size and aliases.
+- Filterable index table: index-name / alias search and shared RED / YELLOW / closed health filter chips; the table hugs its rows and scrolls internally; columns show name, health, status (open / closed), primaries, replicas, docs, deleted docs, store size, aliases and an Index details action.
+- Index details dialog: basics (health, status, shards, docs, store, aliases) plus every setting from `GET {index}/_settings?flat_settings=true` (refresh interval `refresh_interval`, creation time, UUID, created version, store type, codec, routing / allocation, etc.), with copy / raw settings JSON; the "Shard disk locations" table combines the node's `fs.data[]` to show each shard's node and data paths / mount points.
 - Create-index dialog with index name, primaries and replicas validation.
 - Row context menu / double-click actions:
+  - Index details (settings, refresh interval, disk locations and shard distribution)
   - Browse documents (double-click)
   - Manage aliases (list, remove, add via `POST _aliases`)
   - Analyze text (`POST {index}/_analyze`, optional analyzer, position / token / type / offset)
@@ -172,7 +176,8 @@ App bundles, raw binaries, icons, plist files, install scripts, package build fi
 ├── es/                      # Elasticsearch protocol layer (pure Go, independently testable)
 │   ├── config.go            # Profiles, address normalization, validation
 │   ├── client.go            # HTTP client, auth, multi-address failover, API error parsing
-│   ├── cluster.go           # Health, nodes, indices, aliases, shard overview, connection test
+│   ├── cluster.go           # Health, nodes, indices, aliases, shards, per-disk usage, connection test
+│   ├── index_detail.go      # Index details: GET {index}/_settings parsing and flattening
 │   ├── raw.go               # Any REST request, JSON pretty-print / validation, presets
 │   ├── search.go            # Search, hit parsing, field flattening, summaries
 │   ├── mapping.go           # Mapping field parsing
@@ -200,7 +205,9 @@ App bundles, raw binaries, icons, plist files, install scripts, package build fi
 │   ├── lock_screen.go       # Lock screen with password and biometric unlock
 │   ├── app_dialog.go        # Shared dialog chrome and pinned status bar
 │   ├── overview_view.go     # Cluster overview
+│   ├── cluster_details.go   # Disk usage card, shard distribution squares and shard disk locations
 │   ├── indices_view.go      # Index management and action dialogs
+│   ├── index_detail_dialog.go # Index detail dialog (settings, refresh interval, disk locations)
 │   ├── browser_view.go      # Document browser and export
 │   ├── query_view.go        # Structured query
 │   ├── console_view.go      # Any Request

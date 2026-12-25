@@ -77,7 +77,9 @@ Click **Cluster Overview** in the sidebar (or the shortcut on the empty workspac
 - **Diagnostic strip**: when anomalies exist, clickable counters appear below the statistic tiles (Unassigned / Initializing / Relocating / Delayed unassigned). Clicking a counter turns on "Unready only", fills the shard filter below and expands the shard card; a healthy cluster shows just one line, "No anomalies".
 - **Cluster info**: configured connection address, cluster name, UUID, version (including distribution and Lucene version), master node, node count, index count, shard count, document count, storage and fetch time.
 - **Unready shards**: shown only when some shards are not `STARTED`, listing the reason and duration. Click a row or **View reason** to open shard details and run `POST _cluster/allocation/explain` for the diagnosis and raw JSON response.
-- **Nodes**: master marker, name, configured connection address, roles, heap, memory, CPU, load, disk, uptime and **Details**. Clicking a row or Details opens the node dialog with all node parameters and attributes.
+- **Nodes**: master marker, name, configured connection address, roles, heap, memory, CPU, load, disk, uptime and **Details**. Clicking a row or Details opens the node dialog with all node parameters, attributes and the per-disk capacity breakdown from `fs.data[]` in `_nodes/stats/fs`.
+- **Disks**: lists each node's data paths / mount points with type, total, used, available and usage percentage.
+- **Shard distribution (nodes × indices)**: a matrix of small coloured squares showing which shards live on each node: green STARTED, yellow initializing / recovering, blue relocating, grey unassigned; solid squares are primaries, tinted ones replicas, the number is the shard id, hover for full state and reason, and unassigned shards get their own last row.
 - **Shards**: filter by index / node / state / reason, the "Unready only" switch and a **Clear shard filters** action. The table supports dynamic height and horizontal scrolling; click a row or **Details** for shard parameters and allocation diagnostics.
 - **Index overview**: total index, document and storage counts plus the first 10 indices; when indices are unhealthy or closed, shared `All / RED / YELLOW / Closed` health chips appear to filter the preview rows; **View all indices** opens the index management page.
 - **Aliases**: lists related indices and index counts per alias.
@@ -95,8 +97,9 @@ Click **Index Management** in the sidebar. The header provides Refresh and **New
 - **Clear index filters**: resets both name and health filters.
 - **Row-hugging table**: the table sizes to its rows and caps with internal scrolling when long (up to 12 rows on wide windows, 7 on narrow windows).
 
-Columns are index name, health, status (open / closed), primaries, replicas, docs, deleted docs, store size and aliases. Double-clicking a row opens the document browser; the right-click / `...` menu offers:
+Columns are index name, health, status (open / closed), primaries, replicas, docs, deleted docs, store size, aliases and an **Index details** action. Double-clicking a row opens the document browser; clicking Index details or using the right-click / `...` menu offers:
 
+- **Index details**: basics plus every setting from `GET {index}/_settings?flat_settings=true` (refresh interval, creation time, UUID, created version, store type, codec, routing / allocation, etc.), copy / view the raw settings JSON, and a shard disk location table derived from each node's `fs.data[]`.
 - **Browse documents**: opens the index in a document browser tab.
 - **Manage aliases…**: list existing aliases, remove aliases and add a new alias via `POST _aliases`.
 - **Test analyzer…**: calls `POST {index}/_analyze` with an optional analyzer and shows position / token / type / offset.

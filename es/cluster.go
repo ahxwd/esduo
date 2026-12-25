@@ -180,6 +180,18 @@ func TestConnection(ctx context.Context, p Profile) *TestResult {
 	return res
 }
 
+// DiskInfo is one data path entry of _nodes/stats/fs (fs.data[]): the
+// per-device / per-mount capacity behind the node's aggregate disk usage.
+type DiskInfo struct {
+	Path       string
+	Mount      string
+	Type       string
+	TotalBytes int64
+	FreeBytes  int64
+	AvailBytes int64
+	UsedBytes  int64
+}
+
 // NodeInfo is one entry of GET _nodes plus the best-effort stats from
 // GET _nodes/stats/jvm,os,fs: heap, memory, CPU, load, disk and uptime.
 type NodeInfo struct {
@@ -211,6 +223,7 @@ type NodeInfo struct {
 	DiskTotalBytes int64
 	DiskAvailBytes int64
 	DiskUsedBytes  int64
+	Disks          []DiskInfo
 
 	UptimeMs int64
 }
@@ -678,9 +691,12 @@ func mergeNodeStats(ctx context.Context, c *Client, nodes []NodeInfo) {
 					AvailableInBytes int64 `json:"available_in_bytes"`
 				} `json:"total"`
 				Data []struct {
-					TotalInBytes     int64 `json:"total_in_bytes"`
-					FreeInBytes      int64 `json:"free_in_bytes"`
-					AvailableInBytes int64 `json:"available_in_bytes"`
+					Path             string `json:"path"`
+					Mount            string `json:"mount"`
+					Type             string `json:"type"`
+					TotalInBytes     int64  `json:"total_in_bytes"`
+					FreeInBytes      int64  `json:"free_in_bytes"`
+					AvailableInBytes int64  `json:"available_in_bytes"`
 				} `json:"data"`
 			} `json:"fs"`
 		} `json:"nodes"`
@@ -728,6 +744,37 @@ func mergeNodeStats(ctx context.Context, c *Client, nodes []NodeInfo) {
 			n.CPUCores = st.OS.AvailableProcessors
 		}
 		total, free, avail := st.FS.Total.TotalInBytes, st.FS.Total.FreeInBytes, st.FS.Total.AvailableInBytes
+		if len(st.FS.Data) > 0 {
+			disks := make([]DiskInfo, 0, len(st.FS.Data))
+			for _, d := range st.FS.Data {
+				if d.Path == "" && d.Mount == "" && d.TotalInBytes <= 0 {
+					continue
+				}
+				used := d.TotalInBytes - d.FreeInBytes
+				if used < 0 {
+					used = 0
+				}
+				if used > d.TotalInBytes {
+					used = d.TotalInBytes
+				}
+				disks = append(disks, DiskInfo{
+					Path:       d.Path,
+					Mount:      d.Mount,
+					Type:       d.Type,
+					TotalBytes: d.TotalInBytes,
+					FreeBytes:  d.FreeInBytes,
+					AvailBytes: d.AvailableInBytes,
+					UsedBytes:  used,
+				})
+			}
+			sort.Slice(disks, func(i, j int) bool {
+				if disks[i].Mount != disks[j].Mount {
+					return disks[i].Mount < disks[j].Mount
+				}
+				return disks[i].Path < disks[j].Path
+			})
+			n.Disks = disks
+		}
 		if total == 0 && len(st.FS.Data) > 0 {
 			total, free, avail = 0, 0, 0
 			for _, d := range st.FS.Data {
