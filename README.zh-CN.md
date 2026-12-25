@@ -5,7 +5,7 @@
 ![platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 ![UI](https://img.shields.io/badge/UI-MyGo%20Native-6E56CF)
 ![languages](https://img.shields.io/badge/languages-%E4%B8%AD%E6%96%87%20%7C%20English-green)
-![license](https://img.shields.io/badge/license-Apache--2.0-blue)
+![license](https://img.shields.io/badge/license-AGPL--3.0-blue)
 
 **EsDuo 是一个基于 Go + MyGo Native UI 的跨平台 Elasticsearch 桌面客户端** —— 原生 GPU 渲染、零 WebView、纯 Go 无 cgo，覆盖 macOS / Windows / Linux。
 
@@ -44,7 +44,7 @@ EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群�
 
 ### 索引管理
 
-- 可过滤的索引表：按索引名搜索、RED / YELLOW / 关闭健康筛选芯片，表格按行数自适应并表内滚动；列含索引名称、健康、状态（打开 / 关闭）、主分片、副本、文档数、已删除文档、存储、别名。
+- 可过滤的索引表：按索引名或别名搜索、RED / YELLOW / 关闭健康筛选芯片，表格按行数自适应并表内滚动；列含索引名称、健康、状态（打开 / 关闭）、主分片、副本、文档数、已删除文档、存储、别名。
 - 新建索引对话框：校验索引名称、主分片数、副本数。
 - 行右键菜单 / 双击操作：
   - 浏览文档（双击行）
@@ -61,7 +61,7 @@ EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群�
 - 每页条数（1–10000）、排序字段（`_doc`、`_score` 与 mapping 字段）与升 / 降序。
 - 命中结果虚拟化表格：`_index`、`_id`、`_score` 与展开 `_source` 的扁平化列（自动跟随当前结果列集合变化）。
 - 分页栏：总数（`≥10000` 时带 `≥` 前缀）、当前范围、耗时、首页 / 上一页 / 下一页。
-- 选中行后在下方分割面板查看 `_source`：支持关键字搜索高亮（匹配计数、上一个 / 下一个、当前高亮）、表格 / JSON 视图切换与单字段复制。
+- 选中行后在下方分割面板查看 `_source`：支持关键字搜索高亮（`Ctrl+F` 聚焦、匹配计数、上一个 / 下一个、当前高亮）、表格 / JSON 视图切换与单字段复制。
 - 导出当前结果为 **JSON**（完整原始搜索响应）或 **CSV**（`_index,_type,_id,_score` + 全部 `_source` 列），通过系统保存对话框写入文件。
 
 ### 结构化查询（Structured Query）
@@ -72,7 +72,7 @@ EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群�
 - 可增删条件行；空条件或 `match_all` 行生成 `{"match_all":{}}`。
 - 实时校验条件并生成 bool 查询 DSL，可展开「显示查询 DSL」预览请求体。
 - 结果支持 **表格**（可选中查看文档详情）、**JSON** 原始响应、以及「以 `_source` JSON 展示」逐条查看命中文档，支持复制结果 JSON 与导出 JSON / CSV。
-- 结果搜索框：按关键字过滤行（匹配索引、`_id` 与 `_source`，显示「n / 总数 条命中」），并在表格单元格、`_source` 卡片与原始 JSON 中以字形级背景高亮命中；进入页面只加载字段映射，点击「搜索」才发起查询。
+- 结果搜索框：表格视图按关键字过滤行（匹配索引、`_id` 与 `_source`，显示「n / 总数 条命中」）并在表格单元格与 `_source` 卡片中以字形级背景高亮；JSON 视图统计命中次数并提供上一个 / 下一个跳转。`Ctrl+F` 可直接聚焦搜索框。进入页面只加载字段映射，点击「搜索」才发起查询。
 
 ### 任意请求（Any Request）
 
@@ -80,8 +80,8 @@ EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群�
 - JSON 请求体编辑器：实时校验格式、发送前格式化（`Pretty`）、手动格式化与清空。
 - 14 个常用端点预置菜单（集群信息、健康、状态、节点、统计、`_cat/*`、模板、`_search` 等）。
 - 请求历史侧栏：按方法与路径去重，最多保留最近 100 条，点击回填到编辑器，随每次发送持久化到 `request_history.json`。
-- 响应查看：状态码、方法 / 路径、实际节点地址、耗时、字节数，JSON 自动缩进格式化，支持一键复制响应与导出 `.json` / `.txt`。
-- 顶栏在发送前即常驻显示配置的集群地址；响应搜索框支持在响应体中搜索并高亮命中，同时统计命中次数。
+- 响应查看：状态码、方法 / 路径、实际节点地址、耗时、字节数，支持一键复制响应、导出 `.json` / `.txt` 与 **JSON / 表格**视图切换：`_search` 响应自动展开 `_index` / `_id` / `_score` + `_source` 命中表，对象数组按行展开，普通对象展平为字段 / 值行。
+- 顶栏在发送前即常驻显示配置的集群地址；响应搜索框（`Ctrl+F` 聚焦）在 JSON 视图高亮命中并统计次数、支持上一个 / 下一个跳转，在表格视图按关键字过滤行并高亮单元格。
 
 ### 外观、设置中心与应用锁
 
@@ -249,6 +249,7 @@ App 包、裸二进制、图标、plist、安装脚本、包构建文件等中�
 ```bash
 go test ./...        # es / biometric / storage / state / i18n / update / ui 全部单元与原生 UI 测试
 go tool mygo vet .   # MyGo 原生 UI 静态检查（未跟踪读取、绑定内写入等）
+./scripts/check-licenses.sh  # 按 THIRD_PARTY_NOTICES.md 核查依赖许可证
 ```
 
 - `es/`：httptest 驱动的协议层测试（地址规范化、认证、故障转移、概览 / mapping / 搜索解析、查询构建、索引操作、任意请求等）。
@@ -261,4 +262,7 @@ go tool mygo vet .   # MyGo 原生 UI 静态检查（未跟踪读取、绑定内
 
 ## 许可证
 
-[Apache-2.0](LICENSE)
+[GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-or-later）。
+
+第三方依赖的许可归属与声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，可通过
+`./scripts/check-licenses.sh` 核查 `go.mod` 直接 / 间接依赖的许可证。

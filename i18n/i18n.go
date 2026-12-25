@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 // Package i18n holds the lightweight runtime translation table for EsDuo.
 // Simplified Chinese source text is the lookup key; when the UI language is
 // English and a translation exists, T returns it, otherwise it falls back to

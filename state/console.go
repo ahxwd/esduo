@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 package state
 
 import (
@@ -21,6 +27,7 @@ type ConsoleData struct {
 	Path      *ui.Signal[string]
 	Body      *ui.Signal[string]
 	Pretty    *ui.Signal[bool]
+	ViewMode  *ui.Signal[string] // json | table
 	Result    *ui.Signal[*es.RawResult]
 	Loading   *ui.Signal[bool]
 	Err       *ui.Signal[string]
@@ -38,6 +45,7 @@ func newConsoleData(profileID string, history []storage.RequestHistoryEntry) *Co
 		Path:      ui.NewSignal("_search"),
 		Body:      ui.NewSignal(defaultConsoleBody),
 		Pretty:    ui.NewSignal(true),
+		ViewMode:  ui.NewSignal("json"),
 		Result:    ui.NewSignal[*es.RawResult](nil),
 		Loading:   ui.NewSignal(false),
 		Err:       ui.NewSignal(""),

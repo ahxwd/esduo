@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 // Package es holds EsDuo's Elasticsearch protocol and domain layer. It has
 // no dependency on the UI toolkit or on local storage so every request
 // builder and response parser can be tested against httptest servers.

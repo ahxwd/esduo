@@ -1,6 +1,14 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 package uiapp
 
 import (
+	"strings"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -27,6 +35,24 @@ func indexMatchesHealthFilter(idx es.IndexSummary, filter string) bool {
 	default:
 		return true
 	}
+}
+
+// indexMatchesQuery reports whether idx matches the search keyword in its
+// name or any alias, case-insensitively. An empty keyword matches every index.
+func indexMatchesQuery(idx es.IndexSummary, keyword string) bool {
+	q := strings.TrimSpace(keyword)
+	if q == "" {
+		return true
+	}
+	if containsKeyword(idx.Name, q) {
+		return true
+	}
+	for _, alias := range idx.Aliases {
+		if containsKeyword(alias, q) {
+			return true
+		}
+	}
+	return false
 }
 
 // indexFilterCounts returns the shared counts (red / yellow / closed) and

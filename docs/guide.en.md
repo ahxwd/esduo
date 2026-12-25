@@ -90,7 +90,7 @@ All overview tables show the connection's configured address instead of pod-inte
 
 Click **Index Management** in the sidebar. The header provides Refresh and **New Index**, while the toolbar contains:
 
-- **Index-name filter**: type to filter by name in real time; when filtering, `Showing x / y indices` appears next to the filter.
+- **Index-name / alias filter**: type to filter by index name or alias in real time; when filtering, `Showing x / y indices` appears next to the filter.
 - **Health filter chips**: the same `All / RED / YELLOW / Closed` chips as the overview, showing only categories that exist; they combine with the name filter.
 - **Clear index filters**: resets both name and health filters.
 - **Row-hugging table**: the table sizes to its rows and caps with internal scrolling when long (up to 12 rows on wide windows, 7 on narrow windows).
@@ -129,7 +129,7 @@ Hits appear in a virtualized table with `_index`, `_id`, `_score` and flattened 
 Selecting a hit opens the detail pane below the split (click it again to deselect):
 
 - **Table / JSON views**: the table view lists flattened fields and values (including nested paths such as `nested.path`), while JSON shows formatted `_source`. Copy `_source` / `_id` or individual field values.
-- **Detail search**: type a keyword to count and highlight matches with previous / next navigation.
+- **Detail search**: `Ctrl+F` focuses the search box; type a keyword to count and highlight matches with previous / next navigation.
 - **Export**: Export JSON saves the raw search response; Export CSV writes `_index,_type,_id,_score` plus all `_source` columns.
 
 ## 5. Structured query
@@ -149,7 +149,7 @@ Click **Structured Query** in the sidebar. Opening the page only loads index fie
 ### Viewing results
 
 - **Output views**: table, raw JSON response, or **Show as `_source` JSON** to inspect each hit's source.
-- **Result search**: filters rows by keyword and reports `n / total hits`, highlighting matches at glyph level in table cells, `_source` cards and raw JSON; copy result JSON or export JSON / CSV.
+- **Result search**: `Ctrl+F` focuses the search box. The table view filters rows by keyword and reports `n / total hits`, highlighting matches at glyph level in table cells and `_source` cards; the JSON view reports occurrence counts with previous / next navigation that scrolls the current match into view. Copy result JSON or export JSON / CSV.
 - **Paging**: the result table follows the page size and scrolls through hits.
 
 ## 6. Any Request console
@@ -160,8 +160,8 @@ Click **Any Request** in the sidebar. The configured cluster address is always v
 - **Body**: JSON editor with live validation, Pretty formatting and Clear.
 - **Presets**: a menu of common endpoints including cluster info, health, state, nodes, stats, `_cat/*`, templates and `_search`.
 - **Request history**: deduplicated by method and path, keeping up to 100 entries; click to restore into the editor; persisted to `request_history.json` (0600).
-- **Send and response**: shows status code, method / path, actual node address, elapsed time and byte count, with pretty-printed JSON; copy or export the response as `.json` / `.txt`.
-- **Response search**: find keywords in the response body with highlights and a hit count.
+- **Send and response**: shows status code, method / path, actual node address, elapsed time and byte count; switch between **JSON / table** views: `_search` responses expand into an `_index` / `_id` / `_score` + `_source` hits table, arrays of objects become rows, and plain objects flatten into field / value rows; pretty-printed JSON; copy or export the response as `.json` / `.txt`.
+- **Response search**: `Ctrl+F` focuses the search box. JSON view counts keyword occurrences with previous / next navigation; table view filters rows and highlights cells with an `n / total hits` count.
 
 ## 7. Appearance, settings page and app lock
 
@@ -188,7 +188,7 @@ Default page size controls the page size of subsequently opened document browser
 ### Logs and About
 
 - **Logs**: enable debug mode to write `debug.log` in the config directory (never passwords, API keys or tokens); copy, export, clear and open the log directory, or use **Report an issue** to bundle the zipped log with a prefilled GitHub Issue.
-- **About**: current version, in-app changelog for the current release, update channel / feed URL / access token, check for updates and install updates.
+- **About**: current version, open-source license (GNU AGPL-3.0) and third-party dependency notices, in-app changelog for the current release, update channel / feed URL / access token, check for updates and install updates.
 
 ### App lock and biometrics
 

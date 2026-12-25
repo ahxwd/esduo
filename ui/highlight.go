@@ -1,6 +1,13 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 package uiapp
 
 import (
+	"fmt"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -163,4 +170,94 @@ func renderHighlightedText(text string, filter *ui.Signal[string]) {
 			ui.Spans(highlightSpans(text, kw))
 		}).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true))
 	})
+}
+
+// findState tracks in-result keyword matching and the current match for
+// previous / next navigation. Views attach Highlight to the result text (or
+// findableText does) and call Step from previous / next buttons.
+type findState struct {
+	Query     *ui.Signal[string]
+	Current   *ui.Signal[int]
+	Highlight *ui.TextHighlight
+}
+
+func newFindState(query *ui.Signal[string]) *findState {
+	if query == nil {
+		query = ui.NewSignal("")
+	}
+	current := ui.NewSignal(0)
+	f := &findState{Query: query, Current: current}
+	f.Highlight = &ui.TextHighlight{
+		Terms: func() []string {
+			q := strings.TrimSpace(query.Get())
+			if q == "" {
+				return nil
+			}
+			return []string{q}
+		},
+		Current: current.Get,
+	}
+	ui.Watch(query.Get, func(q, prev string) {
+		if q != prev {
+			current.Set(0)
+		}
+	})
+	return f
+}
+
+// Step moves the current match by delta among total matches, wrapping around.
+func (f *findState) Step(delta, total int) {
+	if total <= 0 {
+		f.Current.Set(0)
+		return
+	}
+	cur := f.Current.Peek()
+	if cur < 0 || cur >= total {
+		cur = 0
+	}
+	f.Current.Set((cur + delta + total) % total)
+}
+
+// renderFindStatus renders the live match count and, while steppable reports
+// true, previous / next buttons with the current position.
+func renderFindStatus(f *findState, count func() int, steppable func() bool) {
+	ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {
+		ui.Show(func() bool { return strings.TrimSpace(f.Query.Get()) != "" }, func() {
+			ui.Text(func() string {
+				return trf("匹配 %d 处", count())
+			}).Style(hintStyle, s.NoWrap(true))
+			ui.Show(steppable, func() {
+				ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {
+					ui.Button("◀").Style(ghostBtn).Label(tr("上一个匹配")).Disabled(func() bool { return count() <= 0 }).OnClick(func() {
+						f.Step(-1, count())
+					})
+					ui.Text(func() string {
+						n := count()
+						if n <= 0 {
+							return "0 / 0"
+						}
+						cur := f.Current.Get()
+						if cur < 0 || cur >= n {
+							cur = 0
+						}
+						return fmt.Sprintf("%d / %d", cur+1, n)
+					}).Style(hintStyle, s.NoWrap(true))
+					ui.Button("▶").Style(ghostBtn).Label(tr("下一个匹配")).Disabled(func() bool { return count() <= 0 }).OnClick(func() {
+						f.Step(1, count())
+					})
+				})
+			})
+		})
+	})
+}
+
+// findableText renders one text block whose matches are marked through f.
+// Texts beyond the highlight safety cap render plain so pathological payloads
+// cannot stall layout.
+func findableText(text string, f *findState, attrs ...s.Attr) ui.Element {
+	el := ui.Text(text).Style(attrs...)
+	if f != nil && len(text) <= highlightMaxTextLen {
+		el = el.HighlightText(f.Highlight)
+	}
+	return el
 }

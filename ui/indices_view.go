@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 package uiapp
 
 import (
@@ -44,14 +50,14 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 		if ov == nil {
 			return nil
 		}
-		q := strings.ToLower(strings.TrimSpace(indexQuery.Get()))
+		q := strings.TrimSpace(indexQuery.Get())
 		health := healthFilter.Get()
 		if q == "" && health == "" {
 			return ov.Indices
 		}
 		out := make([]es.IndexSummary, 0, len(ov.Indices))
 		for _, idx := range ov.Indices {
-			if q != "" && !strings.Contains(strings.ToLower(idx.Name), q) {
+			if !indexMatchesQuery(idx, q) {
 				continue
 			}
 			if !indexMatchesHealthFilter(idx, health) {
@@ -98,7 +104,7 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 		// Filter toolbar + hint + error.
 		ui.Column().Style(s.Padding(space2, space4, 0, space4), s.Gap(space2)).Children(func() {
 			ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-				ui.SearchField(indexQuery).Placeholder(tr("按索引名过滤…")).Label(tr("过滤索引")).
+				ui.SearchField(indexQuery).Placeholder(tr("按索引名或别名过滤…")).Label(tr("过滤索引")).
 					Style(s.Width(280), s.MinHeight(rowHeight))
 				ui.Dynamic(func() {
 					ov := rt.Overview.Get()

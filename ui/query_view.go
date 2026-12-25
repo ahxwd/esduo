@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 package uiapp
 
 import (
@@ -379,6 +385,7 @@ func queryClauseRow(st *state.AppState, tabID string, d *state.QueryData, r *sta
 func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[int],
 	detailHeight *ui.Signal[float32], run func(), filter *ui.Signal[string]) {
 	c := ui.Current()
+	find := newFindState(filter)
 	ui.Column().Style(fillCol, s.Gap(space2)).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			ui.Text(func() string {
@@ -387,24 +394,36 @@ func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[in
 				}
 				return tr("尚无查询结果")
 			}).Style(hintStyle)
-			ui.TextInput(filter).Placeholder(tr("在结果中搜索…")).Label(tr("搜索结果")).Style(s.Width(200))
-			ui.Text(func() string {
-				res := d.Result.Get()
-				if res == nil {
-					return ""
-				}
-				kw := strings.TrimSpace(filter.Get())
-				if kw == "" {
-					return trf("共 %d 条", len(res.Hits))
-				}
-				n := 0
-				for _, h := range res.Hits {
-					if hitMatches(h, kw) {
-						n++
+			searchInput := ui.TextInput(filter).Placeholder(tr("在结果中搜索…")).Label(tr("搜索结果")).Style(s.Width(200))
+			ui.Shortcut(ui.Cmd, ui.KeyF, func() { searchInput.Focus() })
+			ui.Show(func() bool { return d.Output.Get() == "json" }, func() {
+				renderFindStatus(find, func() int {
+					res := d.Result.Get()
+					if res == nil {
+						return 0
 					}
-				}
-				return trf("%d / %d 条命中", n, len(res.Hits))
-			}).Style(hintStyle, s.SingleLine(true))
+					return keywordCount(resultJSONText(res), filter.Get())
+				}, func() bool { return true })
+			})
+			ui.Show(func() bool { return d.Output.Get() != "json" }, func() {
+				ui.Text(func() string {
+					res := d.Result.Get()
+					if res == nil {
+						return ""
+					}
+					kw := strings.TrimSpace(filter.Get())
+					if kw == "" {
+						return trf("共 %d 条", len(res.Hits))
+					}
+					n := 0
+					for _, h := range res.Hits {
+						if hitMatches(h, kw) {
+							n++
+						}
+					}
+					return trf("%d / %d 条命中", n, len(res.Hits))
+				}).Style(hintStyle, s.SingleLine(true))
+			})
 			ui.Spacer()
 			ui.Show(func() bool { return d.Output.Get() == "table" }, func() {
 				ui.Switch(d.ShowSource, tr("以 _source JSON 展示"))
@@ -447,8 +466,9 @@ func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[in
 					return
 				}
 				if mode == "json" {
+					text := resultJSONText(res)
 					ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(space3)).Children(func() {
-						renderHighlightedText(resultJSONText(res), filter)
+						findableText(text, find, monoStyle, s.Width(s.Fill), s.BreakAll(true))
 					})
 					return
 				}

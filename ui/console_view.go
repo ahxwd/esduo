@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 package uiapp
 
 import (
@@ -199,31 +205,60 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 		// Response.
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Radius(radiusLg), s.Background(s.Palette.Surface),
 			s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Overflow(s.Clip)).Children(func() {
-			// In-results search: highlights matches in the response body and
-			// reports how many times the keyword appears.
+			// In-results search: highlights matches in the response (JSON or
+			// table view), reports the count and steps previous / next;
+			// Ctrl+F focuses the field without a browser find bar.
 			filter := ui.NewSignal("")
+			find := newFindState(filter)
+			rawTable := ui.NewMemoFunc(func() *es.TableData {
+				res := d.Result.Get()
+				if res == nil || !res.IsJSON {
+					return nil
+				}
+				tbl, ok := es.RawTable(res.Body)
+				if !ok {
+					return nil
+				}
+				return tbl
+			}, nil)
+			tableRows := ui.NewMemoFunc(func() []rawTableRow {
+				tbl := rawTable.Get()
+				if tbl == nil {
+					return nil
+				}
+				kw := strings.TrimSpace(filter.Get())
+				out := make([]rawTableRow, 0, len(tbl.Rows))
+				for i, cells := range tbl.Rows {
+					if kw != "" && !rawRowMatches(cells, kw) {
+						continue
+					}
+					out = append(out, rawTableRow{Index: i, Cells: cells})
+				}
+				return out
+			}, nil)
 			ui.Row().Style(
 				s.Align(s.Center), s.Gap(space2), s.Padding(4, space3, 0, space3), s.Wrap(true),
 			).Children(func() {
-				ui.TextInput(filter).Placeholder(tr("在响应中搜索并高亮…")).Label(tr("搜索结果")).Style(s.Width(220))
-				ui.Text(func() string {
-					res := d.Result.Get()
-					if res == nil {
-						return ""
-					}
-					text := res.Body
-					if res.IsJSON && res.Pretty != "" {
-						text = res.Pretty
-					}
-					kw := strings.TrimSpace(filter.Get())
-					if kw == "" {
-						return ""
-					}
-					if n := keywordCount(text, kw); n > 0 {
-						return trf("%d 处命中", n)
-					}
-					return tr("无命中")
-				}).Style(hintStyle, s.SingleLine(true))
+				searchInput := ui.TextInput(filter).Placeholder(tr("在响应中搜索并高亮…")).Label(tr("搜索结果")).Style(s.Width(220))
+				ui.Shortcut(ui.Cmd, ui.KeyF, func() { searchInput.Focus() })
+				ui.Show(func() bool { return d.ViewMode.Get() == "json" }, func() {
+					renderFindStatus(find, func() int {
+						res := d.Result.Get()
+						if res == nil {
+							return 0
+						}
+						return keywordCount(rawResponseText(res), filter.Get())
+					}, func() bool { return true })
+				})
+				ui.Show(func() bool { return d.ViewMode.Get() == "table" }, func() {
+					ui.Text(func() string {
+						tbl := rawTable.Get()
+						if tbl == nil || strings.TrimSpace(filter.Get()) == "" {
+							return ""
+						}
+						return trf("%d / %d 条命中", len(tableRows.Get()), len(tbl.Rows))
+					}).Style(hintStyle, s.SingleLine(true))
+				})
 			})
 			ui.Row().Style(
 				s.Align(s.Center), s.Gap(space2), s.Padding(6, space3), s.Wrap(true),
@@ -243,12 +278,10 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 					}
 					ui.Text(trf("%d ms · %d 字节", res.DurationMs, res.Bytes)).Style(tiny, muted, s.NoWrap(true))
 					ui.Spacer()
+					modeButton(tr("表格"), "table", d.ViewMode)
+					modeButton("JSON", "json", d.ViewMode)
 					ui.Button(tr("复制响应")).Style(ghostBtn).OnClick(func() {
-						text := res.Body
-						if res.IsJSON && res.Pretty != "" {
-							text = res.Pretty
-						}
-						ui.Current().WriteClipboard(text)
+						ui.Current().WriteClipboard(rawResponseText(res))
 						ui.Current().Toast(tr("已复制响应内容"))
 					})
 					ui.Button(tr("导出响应")).Style(ghostBtn).OnClick(func() {
@@ -264,10 +297,48 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 					})
 					return
 				}
-				text := res.Body
-				if res.IsJSON && res.Pretty != "" {
-					text = res.Pretty
+				if d.ViewMode.Get() == "table" {
+					tbl := rawTable.Get()
+					if tbl == nil {
+						ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(space4)).Children(func() {
+							ui.Text(tr("响应不是 JSON，无法以表格展示")).Style(hintStyle)
+						})
+						return
+					}
+					if len(tbl.Columns) == 0 || len(tbl.Rows) == 0 {
+						ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(space4)).Children(func() {
+							ui.Text(tr("响应中没有可展示的表格数据")).Style(hintStyle)
+						})
+						return
+					}
+					rows := tableRows.Get()
+					if len(rows) == 0 {
+						ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(space4)).Children(func() {
+							ui.Text(tr("无命中结果，请调整搜索关键字")).Style(hintStyle)
+						})
+						return
+					}
+					cols := make([]ui.TableColumn, len(tbl.Columns))
+					for i, c := range tbl.Columns {
+						cols[i] = ui.TableColumn{Title: tr(c), Width: 0, MinWidth: 110}
+					}
+					ui.Table(rows, func(r rawTableRow) int { return r.Index }, cols, func(r rawTableRow, col int) {
+						val := ""
+						if col < len(r.Cells) {
+							val = r.Cells[col]
+						}
+						if val == "" {
+							ui.Text("-").Style(small, muted)
+							return
+						}
+						ui.Dynamic(func() {
+							_ = strings.TrimSpace(filter.Get())
+							cellText(val, filter, small, s.SingleLine(true))
+						})
+					}).RowHeight(28).Label(tr("响应表格")).Style(s.Width(s.Fill), s.Height(s.Fill))
+					return
 				}
+				text := rawResponseText(res)
 				if strings.TrimSpace(text) == "" {
 					ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(space4)).Children(func() {
 						ui.Text(tr("（响应体为空）")).Style(hintStyle)
@@ -275,11 +346,40 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 					return
 				}
 				ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(space3, space4)).Children(func() {
-					renderHighlightedText(text, filter)
+					findableText(text, find, monoStyle, s.Width(s.Fill), s.BreakAll(true))
 				})
 			})
 		})
 	})
+}
+
+// rawTableRow carries the original row index so filtering keeps stable table
+// keys across keyword changes.
+type rawTableRow struct {
+	Index int
+	Cells []string
+}
+
+// rawRowMatches reports whether any cell contains keyword case-insensitively.
+func rawRowMatches(cells []string, keyword string) bool {
+	for _, c := range cells {
+		if containsKeyword(c, keyword) {
+			return true
+		}
+	}
+	return false
+}
+
+// rawResponseText returns the response body to show: pretty-printed JSON when
+// available, otherwise the raw body text.
+func rawResponseText(res *es.RawResult) string {
+	if res == nil {
+		return ""
+	}
+	if res.IsJSON && res.Pretty != "" {
+		return res.Pretty
+	}
+	return res.Body
 }
 
 // exportRawResult saves the current Any Request response body via a native
@@ -289,10 +389,9 @@ func exportRawResult(c *ui.Context, res *es.RawResult) {
 		c.Toast(tr("当前没有可导出的响应"))
 		return
 	}
-	text := res.Body
+	text := rawResponseText(res)
 	ext := "txt"
 	if res.IsJSON && strings.TrimSpace(res.Pretty) != "" {
-		text = res.Pretty
 		ext = "json"
 	}
 	pathPart := strings.TrimPrefix(strings.TrimSpace(res.Path), "/")

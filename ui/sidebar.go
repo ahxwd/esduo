@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 package uiapp
 
 import (
@@ -480,14 +486,13 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 		if ov == nil {
 			return nil
 		}
-		_ = indexFilter.Get()
-		q := strings.ToLower(strings.TrimSpace(indexFilter.Get()))
+		q := strings.TrimSpace(indexFilter.Get())
 		if q == "" {
 			return ov.Indices
 		}
 		out := make([]es.IndexSummary, 0, len(ov.Indices))
 		for _, idx := range ov.Indices {
-			if strings.Contains(strings.ToLower(idx.Name), q) {
+			if indexMatchesQuery(idx, q) {
 				out = append(out, idx)
 			}
 		}

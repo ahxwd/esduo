@@ -188,7 +188,7 @@
 <figure class="doc-figure"><a href="/assets/img/screenshots/zh-CN/02-indices.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/zh-CN/02-indices.png" alt="索引管理与健康筛选" width="1440" height="900" loading="lazy"></a><figcaption>索引管理与健康筛选</figcaption></figure>
 <p>点击侧边栏「索引管理」打开页面。顶部提供刷新与「新建索引」，工具栏包含：</p>
 <ul>
-<li><strong>索引名过滤</strong>：输入关键词实时按索引名称过滤，输入框旁显示 <code>显示 x / y 个索引</code>（过滤生效时）。</li>
+<li><strong>索引名 / 别名过滤</strong>：输入关键词实时按索引名称或别名过滤，输入框旁显示 <code>显示 x / y 个索引</code>（过滤生效时）。</li>
 <li><strong>健康筛选芯片</strong>：与概览页共享 <code>全部 / RED / YELLOW / 关闭</code> 芯片，只显示实际存在的异常分类；可与名称过滤叠加。</li>
 <li><strong>清除索引筛选</strong>：一键清空名称与健康过滤。</li>
 <li><strong>动态高度表格</strong>：表格按实际行数伸缩，行数较多时封顶并在表内滚动（宽屏最多 12 行、窄屏最多 7 行）。</li>
@@ -220,7 +220,7 @@
 <p>点击命中行后在下方分割面板打开详情，再次点击或取消选中可收起：</p>
 <ul>
 <li><strong>表格 / JSON 切换</strong>：表格视图列出扁平化字段与值（含嵌套路径如 <code>nested.path</code>），JSON 视图展示格式化 <code>_source</code>；支持复制 <code>_source</code> / <code>_id</code> 与单字段复制。</li>
-<li><strong>详情搜索</strong>：输入关键词后实时统计匹配数量并高亮命中，支持上一个 / 下一个跳转。</li>
+<li><strong>详情搜索</strong>：<code>Ctrl+F</code> 可聚焦搜索框；输入关键词后实时统计匹配数量并高亮命中，支持上一个 / 下一个跳转。</li>
 <li><strong>导出</strong>：顶部「导出 JSON」保存原始搜索响应，「导出 CSV」导出 <code>_index,_type,_id,_score</code> 与全部 <code>_source</code> 列。</li>
 </ul>
 <h2 id="chapter-6">5. 结构化查询</h2>
@@ -237,7 +237,7 @@
 <h3>结果查看</h3>
 <ul>
 <li><strong>输出视图</strong>：表格、JSON 原始响应，或开启「以 <code>_source</code> JSON 展示」逐条查看命中文档。</li>
-<li><strong>结果搜索</strong>：输入关键词过滤行并统计 <code>n / 总数 条命中</code>，命中在表格单元格、<code>_source</code> 卡片与原始 JSON 中以字形级背景高亮；支持复制结果 JSON 与导出 JSON / CSV。</li>
+<li><strong>结果搜索</strong>：<code>Ctrl+F</code> 可直接聚焦搜索框。表格视图按关键词过滤行并统计 <code>n / 总数 条命中</code>，命中在表格单元格与 <code>_source</code> 卡片中以字形级背景高亮；JSON 视图统计命中次数并提供上一个 / 下一个跳转与当前命中滚动定位。支持复制结果 JSON 与导出 JSON / CSV。</li>
 <li><strong>分页</strong>：结果表格支持通过每页条数与滚动浏览命中数据。</li>
 </ul>
 <h2 id="chapter-7">6. 任意请求控制台</h2>
@@ -247,8 +247,8 @@
 <li><strong>请求体</strong>：JSON 编辑器，实时校验格式，提供 Pretty 格式化与清空。</li>
 <li><strong>预置请求</strong>：菜单提供集群信息、健康、状态、节点、统计、<code>_cat/*</code>、模板、<code>_search</code> 等常用端点。</li>
 <li><strong>请求历史</strong>：按方法与路径去重，最多保留最近 100 条，点击回填编辑器；持久化到 <code>request_history.json</code>（0600）。</li>
-<li><strong>发送与响应</strong>：展示状态码、方法 / 路径、实际节点地址、耗时与字节数；JSON 自动缩进；支持复制响应与导出 <code>.json</code> / <code>.txt</code>。</li>
-<li><strong>响应搜索</strong>：在响应体中搜索关键词并高亮命中，同时统计命中次数。</li>
+<li><strong>发送与响应</strong>：展示状态码、方法 / 路径、实际节点地址、耗时与字节数；支持切换 <strong>JSON / 表格</strong> 视图：<code>_search</code> 响应展开 <code>_index</code> / <code>_id</code> / <code>_score</code> + <code>_source</code> 命中表，对象数组按行展开，普通对象展平为字段 / 值行；JSON 自动缩进；支持复制响应与导出 <code>.json</code> / <code>.txt</code>。</li>
+<li><strong>响应搜索</strong>：<code>Ctrl+F</code> 可直接聚焦搜索框。JSON 视图统计关键词命中次数并提供上一个 / 下一个跳转；表格视图按关键词过滤行并高亮单元格，显示 <code>n / 总数 条命中</code>。</li>
 </ul>
 <h2 id="chapter-8">7. 外观、设置独立页面与应用锁</h2>
 <figure class="doc-figure"><a href="/assets/img/screenshots/zh-CN/05-settings.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/zh-CN/05-settings.png" alt="设置独立页面与主题预览" width="1440" height="900" loading="lazy"></a><figcaption>设置独立页面与主题预览</figcaption></figure>
@@ -270,7 +270,7 @@
 <h3>日志与关于</h3>
 <ul>
 <li><strong>日志</strong>：开启调试模式后写入配置目录的 <code>debug.log</code>（不记录密码、API Key 与 Token）；可复制、导出、清空日志与打开日志目录，或使用「反馈问题」把压缩日志随 GitHub Issue 提交。</li>
-<li><strong>关于</strong>：显示当前版本、更新日志（应用内查看当前版本说明）、软件更新通道 / 更新源 / 访问 Token、检查更新与下载安装更新。</li>
+<li><strong>关于</strong>：显示当前版本、开源许可（GNU AGPL-3.0）与第三方依赖声明、更新日志（应用内查看当前版本说明）、软件更新通道 / 更新源 / 访问 Token、检查更新与下载安装更新。</li>
 </ul>
 <h3>应用锁与生物识别</h3>
 <figure class="doc-figure"><a href="/assets/img/screenshots/zh-CN/06-lock.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/zh-CN/06-lock.png" alt="应用锁屏" width="1440" height="900" loading="lazy"></a><figcaption>应用锁屏</figcaption></figure>
@@ -328,13 +328,13 @@
           <div class="footer-badges">
             <span>v0.2.1</span>
             <span>Go 1.27.3</span>
-            <span>Apache-2.0</span>
+            <span>AGPL-3.0</span>
             <span>macOS · Windows · Linux</span>
           </div>
         </div>
         <div class="footer-col"><h4>产品</h4><a href="/zh/#features">核心特性</a><a href="/zh/#gallery">界面预览</a><a href="/zh/#download">下载安装</a></div>
         <div class="footer-col"><h4>资源</h4><a href="/zh/docs">使用手册</a><a href="/docs">English docs</a><a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">更新日志</a><a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a></div>
-        <div class="footer-col"><h4>项目</h4><a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">源码仓库</a><a href="https://github.com/ahxwd/esduo/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">README</a><a href="https://github.com/ahxwd/esduo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0 许可证</a></div>
+        <div class="footer-col"><h4>项目</h4><a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">源码仓库</a><a href="https://github.com/ahxwd/esduo/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">README</a><a href="https://github.com/ahxwd/esduo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0 许可证</a></div>
       </div>
       <div class="footer-bottom">
         <span>© 2026 EsDuo · 基于 Go 与 MyGo Native UI 构建</span>

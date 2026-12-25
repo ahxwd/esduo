@@ -39,6 +39,16 @@ Release notes for the current version come first in English, followed by the Chi
 - **Portable packages**: `scripts/build-all.sh` now builds a portable no-install package alongside each installer (macOS `.app` zip, Windows portable zip, Linux `.tar.gz`) and accepts explicit `GOOS/GOARCH` targets. GitHub Actions runs the same script per target, uploads both installers and portable packages, and publishes a combined `SHA256SUMS.txt`.
 - **Bilingual user guide**: added `docs/guide.md` and `docs/guide.en.md`, and generated standalone site pages at `/docs` and `/zh/docs` with 11 chapters and screenshots in both languages, linked from homepage navigation, footer and download sections.
 
+
+#### License and compliance
+- **License switched to AGPL-3.0**: EsDuo is now licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later), matching KafkaDuo. The root `LICENSE` now carries the full AGPL v3.0 text and all Go source files include the AGPL-3.0-or-later copyright/SPDX header.
+- **Third-party notices and license gate**: added `THIRD_PARTY_NOTICES.md` documenting the license attribution of every direct, indirect and transitive Go module with full license texts, plus `scripts/check-licenses.sh` to verify the module graph against the notices. README badges and license sections, website copy, generated docs pages, the in-app About page and user guides now reflect AGPL-3.0.
+
+#### Index and result search
+- **Index search covers aliases**: the index management filter and sidebar index search match both index names and aliases.
+- **Any Request table / JSON views**: console responses can switch between JSON and table views. `_search` responses project `hits.hits` with `_index` / `_id` / `_score` and flattened `_source` columns; arrays of objects become rows and plain objects flatten into field / value rows, with row/column safety caps. Table cells are filterable by keyword with glyph-level highlighting.
+- **Find in results without a browser**: the structured query JSON view and Any Request JSON view show keyword occurrence counts with previous / next match navigation that scrolls the current match into view; `Ctrl+F` focuses the result search field in both pages. Table views continue to filter rows and highlight matches.
+
 ### 中文
 
 #### 连接地址展示
@@ -72,3 +82,12 @@ Release notes for the current version come first in English, followed by the Chi
 #### 便携打包与使用手册
 - **便携包**：`scripts/build-all.sh` 现在会在每个安装包之外同时生成免安装便携包（macOS `.app` zip、Windows 便携 zip、Linux `.tar.gz`），并支持显式指定 `GOOS/GOARCH` 目标。GitHub Actions 对每个平台目标运行同一脚本，同时上传安装包与便携包，并发布汇总的 `SHA256SUMS.txt`。
 - **双语使用手册**：新增 `docs/guide.md` 与 `docs/guide.en.md`，并在官网生成中英文独立手册页面 `/docs` 与 `/zh/docs`（11 个章节、中英文对照截图），入口已加入首页导航、页脚与下载区。
+
+#### 开源协议与合规声明
+- **开源协议切换为 AGPL-3.0**：EsDuo 现采用与 KafkaDuo 一致的 GNU Affero General Public License v3.0（AGPL-3.0-or-later）。根目录 `LICENSE` 已替换为完整 AGPL v3.0 文本，全部 Go 源码文件补充 AGPL-3.0-or-later 版权与 SPDX 头。
+- **第三方依赖声明与许可证检查**：新增 `THIRD_PARTY_NOTICES.md`，记录全部直接 / 间接 / 传递 Go 模块的许可归属并附完整许可证文本；新增 `scripts/check-licenses.sh` 对模块图与声明进行核查。README 徽章与许可证章节、官网文案、生成的文档页面、应用内「关于」页及使用手册均已同步为 AGPL-3.0。
+
+#### 索引与结果搜索
+- **索引搜索支持别名**：索引管理过滤框与侧边栏索引搜索同时匹配索引名称与别名。
+- **任意请求 JSON / 表格视图**：控制台响应可在 JSON 与表格之间切换。`_search` 响应自动展开 `hits.hits` 的 `_index` / `_id` / `_score` 与扁平化 `_source` 列；对象数组按行展开，普通对象展平为字段 / 值行，并带行列安全上限。表格单元格支持关键字过滤与字形级高亮。
+- **无浏览器环境的结果查找**：结构化查询 JSON 视图与任意请求 JSON 视图显示关键字出现次数，支持上一个 / 下一个命中跳转并将当前命中滚入视野；两个页面均可用 `Ctrl+F` 聚焦结果搜索框。表格视图继续支持按关键字过滤行并高亮命中。

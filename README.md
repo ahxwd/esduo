@@ -5,7 +5,7 @@
 ![platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 ![UI](https://img.shields.io/badge/UI-MyGo%20Native-6E56CF)
 ![languages](https://img.shields.io/badge/languages-English%20%7C%20%E4%B8%AD%E6%96%87-green)
-![license](https://img.shields.io/badge/license-Apache--2.0-blue)
+![license](https://img.shields.io/badge/license-AGPL--3.0-blue)
 
 **EsDuo is a cross-platform Elasticsearch desktop client built with Go and MyGo Native UI** — native GPU rendering, zero WebView, pure Go with no cgo, running on macOS, Windows and Linux.
 
@@ -44,7 +44,7 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 
 ### Index management
 
-- Filterable index table: index-name search and shared RED / YELLOW / closed health filter chips; the table hugs its rows and scrolls internally; columns show name, health, status (open / closed), primaries, replicas, docs, deleted docs, store size and aliases.
+- Filterable index table: index-name / alias search and shared RED / YELLOW / closed health filter chips; the table hugs its rows and scrolls internally; columns show name, health, status (open / closed), primaries, replicas, docs, deleted docs, store size and aliases.
 - Create-index dialog with index name, primaries and replicas validation.
 - Row context menu / double-click actions:
   - Browse documents (double-click)
@@ -61,7 +61,7 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 - Page size (1–10000), sort field (`_doc`, `_score` and mapping fields) and ascending / descending order.
 - Virtualized hit table: `_index`, `_id`, `_score` and flattened `_source` columns.
 - Paging bar with total (`≥10000` prefix), current range and elapsed time.
-- Selected row opens the `_source` panel with formatted JSON, keyword highlight search, table / JSON views and per-field copy.
+- Selected row opens the `_source` panel with formatted JSON, keyword highlight search (`Ctrl+F` to focus, previous / next matches), table / JSON views and per-field copy.
 - Export results as **JSON** (full raw response) or **CSV** via the native save dialog.
 
 ### Structured query
@@ -71,7 +71,7 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 - `range` supports lower / upper bounds and comparison operators; `exists` / `missing` need no value.
 - Add / remove clauses; empty clauses or `match_all` produce `{"match_all":{}}`.
 - Live DSL preview, table / JSON / `_source` result views, copy and JSON / CSV export.
-- Results search box: filter rows by keyword across index, `_id` and `_source` (`n / total hits`) with glyph-level highlighting in table cells, `_source` cards and raw JSON; opening the page only loads field mappings and does not run a query until Search is clicked.
+- Results search box: filters table rows by keyword across index, `_id` and `_source` (`n / total hits`) with glyph-level highlighting in table cells and `_source` cards; in JSON view it reports occurrence counts with previous / next match navigation. `Ctrl+F` focuses the search box. Opening the page only loads field mappings and does not run a query until Search is clicked.
 
 ### Any Request
 
@@ -79,8 +79,8 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 - JSON body editor with live validation, pretty formatting and clearing.
 - 14 preset endpoint menu items (cluster info, health, state, nodes, stats, `_cat/*`, templates, `_search`, …).
 - Request history sidebar: deduplicated by method and path, up to 100 entries, click to restore, persisted to `request_history.json`.
-- Response viewer with status code, method / path, actual node address, duration, byte count, pretty-printed JSON and one-click copy.
-- The configured cluster address is always visible in the header before any request is sent; a response search box highlights matches in the body and reports the hit count.
+- Response viewer with status code, method / path, actual node address, duration, byte count, one-click copy and **JSON / table** views: `_search` hits flatten into an `_index` / `_id` / `_score` + `_source` table, arrays of objects become rows, and plain objects flatten into field / value rows; copy or export as `.json` / `.txt`.
+- The configured cluster address is always visible in the header before any request is sent; the response search box (`Ctrl+F` to focus) highlights matches in JSON view with occurrence count and previous / next navigation, and filters rows with highlighting in table view.
 
 ### Appearance, settings center, app lock
 
@@ -248,6 +248,7 @@ All writes use atomic replacement (temp file + sync + rename + directory sync) t
 ```bash
 go test ./...        # es / biometric / storage / state / i18n / update / ui unit and headless UI tests
 go tool mygo vet .   # MyGo native UI static checks (untracked reads, writes inside bindings, …)
+./scripts/check-licenses.sh  # verify dependency licenses against THIRD_PARTY_NOTICES.md
 ```
 
 - `es/`: httptest-driven protocol tests (address normalization, auth, failover, overview / mapping / search parsing, query building, index actions, Any Request).
@@ -260,4 +261,8 @@ go tool mygo vet .   # MyGo native UI static checks (untracked reads, writes ins
 
 ## License
 
-[Apache-2.0](LICENSE)
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-or-later).
+
+Third-party dependency licenses and attributions are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and can be verified with
+`./scripts/check-licenses.sh`.

@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 package uiapp
 
 import (
@@ -316,7 +322,8 @@ func hitDetail(res *es.SearchResult, sel int) {
 			s.Align(s.Center), s.Gap(space2), s.Padding(4, space3), s.Wrap(true),
 			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			ui.TextInput(query).Placeholder(tr("搜索关键字（高亮显示）")).Label(tr("搜索文档内容")).Style(s.Width(220))
+			queryInput := ui.TextInput(query).Placeholder(tr("搜索关键字（高亮显示）")).Label(tr("搜索文档内容")).Style(s.Width(220))
+			ui.Shortcut(ui.Cmd, ui.KeyF, func() { queryInput.Focus() })
 			ui.Show(func() bool { return strings.TrimSpace(query.Get()) != "" }, func() {
 				ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {
 					ui.Text(func() string {

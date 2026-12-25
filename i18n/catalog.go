@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 package i18n
 
 // Catalog maps Chinese source strings to English translations. It is keyed by
@@ -159,7 +165,12 @@ var Catalog = map[string]string{
 	"启动时自动连接上次活跃连接（默认关闭）":                       "Auto-connect to the last active connection on startup (off by default)",
 	"启动行为": "Startup",
 	"启用调试模式（采集运行日志）": "Enable debug mode (collect runtime logs)",
-	"响应": "Response",
+	"响应":         "Response",
+	"按索引名或别名过滤…": "Filter by index name or alias…",
+	"EsDuo 以 GNU AGPL-3.0 协议开源；第三方依赖许可声明见 THIRD_PARTY_NOTICES.md。": "EsDuo is licensed under GNU AGPL-3.0; third-party dependency notices are in THIRD_PARTY_NOTICES.md.",
+	"响应不是 JSON，无法以表格展示":                                            "The response is not JSON and cannot be shown as a table",
+	"响应中没有可展示的表格数据":                                                "The response has no tabular data to show",
+	"响应表格": "Response table",
 	"在左侧新建或选择一个连接，点击“连接”开始使用": "Create or select a connection on the left and click Connect to start",
 	"在线更新":       "Online Updates",
 	"基础信息":       "Basics",
@@ -375,21 +386,21 @@ var Catalog = map[string]string{
 	"编辑 / 复制 / 删除（需先断开连接）": "Edit / duplicate / delete (disconnect first)",
 	"编辑连接": "Edit Connection",
 	"编辑连接配置前需要先断开当前连接": "Disconnect before editing the connection",
-	"自定义更新源":           "Custom Update Feed",
-	"自定义更新源（可选）":       "Custom update feed (optional)",
-	"节点":               "Nodes",
-	"节点列表":             "Nodes",
-	"节点地址":             "Node addresses",
-	"节点地址 *":           "Node addresses *",
-	"节点（Nodes）":        "Nodes",
-	"范围（至少填写一端）":       "Range (fill at least one bound)",
-	"表格":               "Table",
-	"角色":               "Roles",
-	"认证":               "Authentication",
-	"认证方式":             "Auth method",
-	"设置":               "Settings",
-	"设置与在线更新":          "Settings and online updates",
-	"设置已保存":            "Settings saved",
+	"自定义更新源":     "Custom Update Feed",
+	"自定义更新源（可选）": "Custom update feed (optional)",
+	"节点":         "Nodes",
+	"节点列表":       "Nodes",
+	"节点地址":       "Node addresses",
+	"节点地址 *":     "Node addresses *",
+	"节点（Nodes）":  "Nodes",
+	"范围（至少填写一端）": "Range (fill at least one bound)",
+	"表格":         "Table",
+	"角色":         "Roles",
+	"认证":         "Authentication",
+	"认证方式":       "Auth method",
+	"设置":         "Settings",
+	"设置与在线更新":    "Settings and online updates",
+	"设置已保存":      "Settings saved",
 	"设置条件后点击“搜索”执行查询": "Set conditions and click Search to run the query",
 	"访问 Token（可选）":    "Access token (optional)",
 	"该索引当前没有别名":       "This index has no aliases",

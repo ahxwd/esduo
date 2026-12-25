@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 // Package uiapp holds EsDuo's MyGo native UI views. The package is named
 // uiapp so that it can import the toolkit's package ui without aliasing.
 package uiapp

@@ -224,7 +224,7 @@ LANGS = {
         "footer_cols": [
             ("Product", [("Core features", "/#features"), ("Interface preview", "/#gallery"), ("Download", "/#download")]),
             ("Resources", [("User guide", "/docs"), ("中文文档", "/zh/docs"), ("Changelog", GITHUB + "/blob/main/CHANGELOG.md"), ("GitHub Releases", GITHUB + "/releases")]),
-            ("Project", [("Source repository", GITHUB), ("README", GITHUB + "/blob/main/README.md"), ("Apache-2.0 License", GITHUB + "/blob/main/LICENSE")]),
+            ("Project", [("Source repository", GITHUB), ("README", GITHUB + "/blob/main/README.md"), ("AGPL-3.0 license", GITHUB + "/blob/main/LICENSE")]),
         ],
         "footer_left": "© 2026 EsDuo · Built with Go and MyGo Native UI",
         "footer_right": "Static site · no tracking scripts · hosted on Cloudflare Pages",
@@ -268,7 +268,7 @@ LANGS = {
         "footer_cols": [
             ("产品", [("核心特性", "/zh/#features"), ("界面预览", "/zh/#gallery"), ("下载安装", "/zh/#download")]),
             ("资源", [("使用手册", "/zh/docs"), ("English docs", "/docs"), ("更新日志", GITHUB + "/blob/main/CHANGELOG.md"), ("GitHub Releases", GITHUB + "/releases")]),
-            ("项目", [("源码仓库", GITHUB), ("README", GITHUB + "/blob/main/README.zh-CN.md"), ("Apache-2.0 许可证", GITHUB + "/blob/main/LICENSE")]),
+            ("项目", [("源码仓库", GITHUB), ("README", GITHUB + "/blob/main/README.zh-CN.md"), ("AGPL-3.0 许可证", GITHUB + "/blob/main/LICENSE")]),
         ],
         "footer_left": "© 2026 EsDuo · 基于 Go 与 MyGo Native UI 构建",
         "footer_right": "纯静态站点 · 无追踪脚本 · 托管于 Cloudflare Pages",
@@ -404,7 +404,7 @@ def render_page(cfg, body, toc):
           <div class="footer-badges">
             <span>v{VERSION}</span>
             <span>Go 1.27.3</span>
-            <span>Apache-2.0</span>
+            <span>AGPL-3.0</span>
             <span>macOS · Windows · Linux</span>
           </div>
         </div>

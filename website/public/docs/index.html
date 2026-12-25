@@ -188,7 +188,7 @@
 <figure class="doc-figure"><a href="/assets/img/screenshots/en/02-indices.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/en/02-indices.png" alt="Index management and health filters" width="1440" height="900" loading="lazy"></a><figcaption>Index management and health filters</figcaption></figure>
 <p>Click <strong>Index Management</strong> in the sidebar. The header provides Refresh and <strong>New Index</strong>, while the toolbar contains:</p>
 <ul>
-<li><strong>Index-name filter</strong>: type to filter by name in real time; when filtering, <code>Showing x / y indices</code> appears next to the filter.</li>
+<li><strong>Index-name / alias filter</strong>: type to filter by index name or alias in real time; when filtering, <code>Showing x / y indices</code> appears next to the filter.</li>
 <li><strong>Health filter chips</strong>: the same <code>All / RED / YELLOW / Closed</code> chips as the overview, showing only categories that exist; they combine with the name filter.</li>
 <li><strong>Clear index filters</strong>: resets both name and health filters.</li>
 <li><strong>Row-hugging table</strong>: the table sizes to its rows and caps with internal scrolling when long (up to 12 rows on wide windows, 7 on narrow windows).</li>
@@ -220,7 +220,7 @@
 <p>Selecting a hit opens the detail pane below the split (click it again to deselect):</p>
 <ul>
 <li><strong>Table / JSON views</strong>: the table view lists flattened fields and values (including nested paths such as <code>nested.path</code>), while JSON shows formatted <code>_source</code>. Copy <code>_source</code> / <code>_id</code> or individual field values.</li>
-<li><strong>Detail search</strong>: type a keyword to count and highlight matches with previous / next navigation.</li>
+<li><strong>Detail search</strong>: <code>Ctrl+F</code> focuses the search box; type a keyword to count and highlight matches with previous / next navigation.</li>
 <li><strong>Export</strong>: Export JSON saves the raw search response; Export CSV writes <code>_index,_type,_id,_score</code> plus all <code>_source</code> columns.</li>
 </ul>
 <h2 id="chapter-6">5. Structured query</h2>
@@ -237,7 +237,7 @@
 <h3>Viewing results</h3>
 <ul>
 <li><strong>Output views</strong>: table, raw JSON response, or <strong>Show as <code>_source</code> JSON</strong> to inspect each hit&#x27;s source.</li>
-<li><strong>Result search</strong>: filters rows by keyword and reports <code>n / total hits</code>, highlighting matches at glyph level in table cells, <code>_source</code> cards and raw JSON; copy result JSON or export JSON / CSV.</li>
+<li><strong>Result search</strong>: <code>Ctrl+F</code> focuses the search box. The table view filters rows by keyword and reports <code>n / total hits</code>, highlighting matches at glyph level in table cells and <code>_source</code> cards; the JSON view reports occurrence counts with previous / next navigation that scrolls the current match into view. Copy result JSON or export JSON / CSV.</li>
 <li><strong>Paging</strong>: the result table follows the page size and scrolls through hits.</li>
 </ul>
 <h2 id="chapter-7">6. Any Request console</h2>
@@ -247,8 +247,8 @@
 <li><strong>Body</strong>: JSON editor with live validation, Pretty formatting and Clear.</li>
 <li><strong>Presets</strong>: a menu of common endpoints including cluster info, health, state, nodes, stats, <code>_cat/*</code>, templates and <code>_search</code>.</li>
 <li><strong>Request history</strong>: deduplicated by method and path, keeping up to 100 entries; click to restore into the editor; persisted to <code>request_history.json</code> (0600).</li>
-<li><strong>Send and response</strong>: shows status code, method / path, actual node address, elapsed time and byte count, with pretty-printed JSON; copy or export the response as <code>.json</code> / <code>.txt</code>.</li>
-<li><strong>Response search</strong>: find keywords in the response body with highlights and a hit count.</li>
+<li><strong>Send and response</strong>: shows status code, method / path, actual node address, elapsed time and byte count; switch between <strong>JSON / table</strong> views: <code>_search</code> responses expand into an <code>_index</code> / <code>_id</code> / <code>_score</code> + <code>_source</code> hits table, arrays of objects become rows, and plain objects flatten into field / value rows; pretty-printed JSON; copy or export the response as <code>.json</code> / <code>.txt</code>.</li>
+<li><strong>Response search</strong>: <code>Ctrl+F</code> focuses the search box. JSON view counts keyword occurrences with previous / next navigation; table view filters rows and highlights cells with an <code>n / total hits</code> count.</li>
 </ul>
 <h2 id="chapter-8">7. Appearance, settings page and app lock</h2>
 <figure class="doc-figure"><a href="/assets/img/screenshots/en/05-settings.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/en/05-settings.png" alt="Settings workspace page and theme previews" width="1440" height="900" loading="lazy"></a><figcaption>Settings workspace page and theme previews</figcaption></figure>
@@ -270,7 +270,7 @@
 <h3>Logs and About</h3>
 <ul>
 <li><strong>Logs</strong>: enable debug mode to write <code>debug.log</code> in the config directory (never passwords, API keys or tokens); copy, export, clear and open the log directory, or use <strong>Report an issue</strong> to bundle the zipped log with a prefilled GitHub Issue.</li>
-<li><strong>About</strong>: current version, in-app changelog for the current release, update channel / feed URL / access token, check for updates and install updates.</li>
+<li><strong>About</strong>: current version, open-source license (GNU AGPL-3.0) and third-party dependency notices, in-app changelog for the current release, update channel / feed URL / access token, check for updates and install updates.</li>
 </ul>
 <h3>App lock and biometrics</h3>
 <figure class="doc-figure"><a href="/assets/img/screenshots/en/06-lock.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/en/06-lock.png" alt="App lock screen" width="1440" height="900" loading="lazy"></a><figcaption>App lock screen</figcaption></figure>
@@ -328,13 +328,13 @@
           <div class="footer-badges">
             <span>v0.2.1</span>
             <span>Go 1.27.3</span>
-            <span>Apache-2.0</span>
+            <span>AGPL-3.0</span>
             <span>macOS · Windows · Linux</span>
           </div>
         </div>
         <div class="footer-col"><h4>Product</h4><a href="/#features">Core features</a><a href="/#gallery">Interface preview</a><a href="/#download">Download</a></div>
         <div class="footer-col"><h4>Resources</h4><a href="/docs">User guide</a><a href="/zh/docs">中文文档</a><a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a><a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a></div>
-        <div class="footer-col"><h4>Project</h4><a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">Source repository</a><a href="https://github.com/ahxwd/esduo/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a><a href="https://github.com/ahxwd/esduo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0 License</a></div>
+        <div class="footer-col"><h4>Project</h4><a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">Source repository</a><a href="https://github.com/ahxwd/esduo/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a><a href="https://github.com/ahxwd/esduo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0 license</a></div>
       </div>
       <div class="footer-bottom">
         <span>© 2026 EsDuo · Built with Go and MyGo Native UI</span>
