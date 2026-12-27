@@ -222,6 +222,7 @@ func prefsEqual(a, b storage.Preferences) bool {
 		a.AutoConnect == b.AutoConnect && a.DebugMode == b.DebugMode &&
 		maps.Equal(a.LastIndex, b.LastIndex) && sameAuto && sameBio &&
 		a.UpdateChannel == b.UpdateChannel && a.UpdateFeedURL == b.UpdateFeedURL &&
+		a.UpdateMirror == b.UpdateMirror &&
 		a.AutoLockMinutes == b.AutoLockMinutes && a.FontFamily == b.FontFamily &&
 		a.AppIcon == b.AppIcon && a.WindowOpacity == b.WindowOpacity && a.FontScale == b.FontScale &&
 		a.SidebarCollapsed == b.SidebarCollapsed &&
@@ -247,7 +248,11 @@ func (s *AppState) Runtime(id string) *ProfileRuntime {
 	if s.Store != nil {
 		hist, _ = s.Store.LoadRequestHistoryFor(id)
 	}
-	rt := newProfileRuntime(newConsoleData(id, hist))
+	baseURL := ""
+	if p, ok := s.Profile(id); ok {
+		baseURL = p.PrimaryAddress()
+	}
+	rt := newProfileRuntime(newConsoleData(id, baseURL, hist))
 	s.runtimes[id] = rt
 	return rt
 }
@@ -720,6 +725,7 @@ func (s *AppState) OpenConsoleTab(c *ui.Context) {
 	}
 	tab := s.newTab(TabConsole, tr("任意请求"), p.ID, "")
 	s.addTab(c, tab)
+	s.Runtime(p.ID).Console.SyncBaseURL(p.PrimaryAddress())
 }
 
 // CloseTabsToLeft closes every tab left of tabID.
@@ -994,6 +1000,7 @@ func (s *AppState) connectProfile(c *ui.Context, id string, p es.Profile, preser
 		if res.ov != nil {
 			indices = len(res.ov.Indices)
 		}
+		rt.Console.SyncBaseURL(p.PrimaryAddress())
 		s.setConnState(id, ConnState{
 			Status: StatusConnected, Message: tr("已连接"), CheckedAt: time.Now(),
 			ClusterName: clusterName, Version: version, Health: health, Nodes: nodes, Indices: indices,

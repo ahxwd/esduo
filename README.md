@@ -79,17 +79,17 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 
 ### Any Request
 
-- Any HTTP method (GET / POST / PUT / DELETE / HEAD / PATCH) and path (leading `/` auto-completed).
+- Any HTTP method (GET / POST / PUT / DELETE / HEAD / PATCH) and API address: the address field is prefilled with the active cluster node (e.g. `http://127.0.0.1:9200/_search`) so only the path needs editing; relative paths still get a leading `/`, while full URLs on other hosts are rejected so credentials never leave the configured cluster.
 - JSON body editor with live validation, pretty formatting and clearing.
 - 14 preset endpoint menu items (cluster info, health, state, nodes, stats, `_cat/*`, templates, `_search`, …).
 - Request history sidebar: deduplicated by method and path, up to 100 entries, click to restore, persisted to `request_history.json`; history is stored per connection and never shows or overwrites another cluster's history.
 - Response viewer with status code, method / path, actual node address, duration, byte count, one-click copy and **JSON / table** views: `_search` hits flatten into an `_index` / `_id` / `_score` + `_source` table, arrays of objects become rows, and plain objects flatten into field / value rows; copy or export as `.json` / `.txt`.
-- The configured cluster address is always visible in the header before any request is sent; the response search box (`Ctrl+F` to focus) highlights matches in JSON view with occurrence count and previous / next navigation, and filters rows with highlighting in table view.
+- The configured cluster address lives inside the API address field instead of the page header; the response search box (`Ctrl+F` to focus) highlights matches in JSON view with occurrence count and previous / next navigation, and filters rows with highlighting in table view.
 
 ### Appearance, settings center, app lock
 
 - **Themes**: follow-system, built-in light / dark, plus 5 flat palettes shared with KafkaDuo — One Dark Pro Flat (`#282c34`), One Dark Pro Night Flat (`#16191d`), One Light Flat (`#fafafa`), GitHub Light (`#f6f8fa` sidebar) and GitHub Light Flat. The settings center presents them as grouped miniature-window preview cards (System / Light / Dark).
-- **Display & layout**: font family (System default / Sans / Serif / Monospace), font size (80%–140%, backed by five semantic font sizes and a 4-point spacing grid), window opacity (75%–100%), sidebar collapse persisted, default page size for browsing and queries.
+- **Display & layout**: font family (System default / Sans / Serif / Monospace), font size (80%–140%, backed by five semantic font sizes and a 4-point spacing grid), window opacity (75%–100%), sidebar collapse persisted, default page size for browsing and queries; long settings and form explanations fold into label tooltips to keep pages compact.
 - **App icon**: Default, Dark, Light, Mono and a custom image (PNG / JPEG, resized to a square icon), applied to the window and the macOS Dock.
 - **Settings workspace page**: settings open as an independent workspace page (the sidebar and status anchors stay interactive, and selecting a tab closes settings); left category navigation (General, Browsing & Query, Logs, About) with a search box that filters categories and jumps to the first match; Reset Defaults / Cancel / Apply / Save Settings footer.
 - **Export / import settings**: `esduo-settings` JSON containing preferences only (no passwords, API keys, app-lock hash or update token).
@@ -97,7 +97,7 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 - **Custom window chrome**: the title bar and tab strip merge into one 38px row with platform-aware window-control slots; tabs offer close-current / close-left / close-right context actions; the 28px status bar pins [All tabs] [Notifications] [Settings] [Lock] anchors, with a searchable all-tabs switcher and a notification center for update, connection-failure and config-load events; macOS menu bar adds Settings… (`CmdOrCtrl+,`).
 - **In-app changelog & feedback**: About page shows the bundled changelog for the current release (older notes live in previous GitHub Releases); Logs page can zip `debug.log` and open a prefilled GitHub issue page.
 - **Debug mode**: writes connection tests, overview refreshes, searches, index actions, requests and errors to `debug.log` (never passwords, API keys or tokens); copy, export, clear and open log directory from Settings.
-- **Online updates**: stable / prerelease channels, custom update feed and access token; packaged builds prefer MyGo signed self-updates, otherwise read GitHub Releases and open the release page / installer download.
+- **Online updates**: stable / prerelease channels; when a newer release is found, download and install it in place — signed builds use the MyGo native updater first, while other builds pick the platform installer / portable package from GitHub Releases, download through an optional HTTPS mirror, always verify the official SHA-256 checksum, show download / install phases and progress, and offer an immediate restart after installation.
 - **Pure native**: only `github.com/egoist/mygo` and the standard library `net/http`; no cgo.
 
 ---

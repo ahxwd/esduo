@@ -23,26 +23,35 @@ const defaultConsoleBody = "{\n  \"query\": {\n    \"match_all\": {}\n  }\n}"
 // ConsoleData is the per-profile state of the Any Request console.
 type ConsoleData struct {
 	ProfileID string
-	Method    *ui.Signal[string]
-	Path      *ui.Signal[string]
-	Body      *ui.Signal[string]
-	Pretty    *ui.Signal[bool]
-	ViewMode  *ui.Signal[string] // json | table
-	Result    *ui.Signal[*es.RawResult]
-	Loading   *ui.Signal[bool]
-	Err       *ui.Signal[string]
-	History   *ui.Signal[[]storage.RequestHistoryEntry]
-	seq       int
+	// BaseURL is the open cluster's primary node address used to prefill and
+	// keep the API address field on the active connection.
+	BaseURL  string
+	Method   *ui.Signal[string]
+	Path     *ui.Signal[string]
+	Body     *ui.Signal[string]
+	Pretty   *ui.Signal[bool]
+	ViewMode *ui.Signal[string] // json | table
+	Result   *ui.Signal[*es.RawResult]
+	Loading  *ui.Signal[bool]
+	Err      *ui.Signal[string]
+	History  *ui.Signal[[]storage.RequestHistoryEntry]
+	seq      int
 }
 
-func newConsoleData(profileID string, history []storage.RequestHistoryEntry) *ConsoleData {
+func newConsoleData(profileID, baseURL string, history []storage.RequestHistoryEntry) *ConsoleData {
 	if history == nil {
 		history = []storage.RequestHistoryEntry{}
 	}
+	baseURL = strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	initialPath := es.ConsoleRequestURL(baseURL, "_search")
+	if initialPath == "" {
+		initialPath = "_search"
+	}
 	return &ConsoleData{
 		ProfileID: profileID,
+		BaseURL:   baseURL,
 		Method:    ui.NewSignal("POST"),
-		Path:      ui.NewSignal("_search"),
+		Path:      ui.NewSignal(initialPath),
 		Body:      ui.NewSignal(defaultConsoleBody),
 		Pretty:    ui.NewSignal(true),
 		ViewMode:  ui.NewSignal("json"),
@@ -50,6 +59,42 @@ func newConsoleData(profileID string, history []storage.RequestHistoryEntry) *Co
 		Loading:   ui.NewSignal(false),
 		Err:       ui.NewSignal(""),
 		History:   ui.NewSignalFunc(history, slices.Equal),
+	}
+}
+
+// SyncBaseURL keeps the API address field prefilled with the active
+// profile's primary node address. Relative paths and addresses pointing at
+// the previous node are rewritten to the new address; a user-edited foreign
+// URL is left untouched.
+func (d *ConsoleData) SyncBaseURL(base string) {
+	if d == nil {
+		return
+	}
+	base = strings.TrimRight(strings.TrimSpace(base), "/")
+	if base == "" || d.BaseURL == base {
+		return
+	}
+	old := d.BaseURL
+	d.BaseURL = base
+	cur := strings.TrimSpace(d.Path.Peek())
+	rest := ""
+	matchesOld := old != "" && strings.HasPrefix(cur, old)
+	if matchesOld {
+		rest = strings.TrimPrefix(cur, old)
+		matchesOld = rest == "" || strings.HasPrefix(rest, "/") || strings.HasPrefix(rest, "?")
+	}
+	switch {
+	case cur == "":
+		d.Path.Set(es.ConsoleRequestURL(base, "_search"))
+	case matchesOld:
+		if rest == "" {
+			rest = "/_search"
+		} else if strings.HasPrefix(rest, "?") {
+			rest = "/" + rest
+		}
+		d.Path.Set(base + rest)
+	case !strings.Contains(cur, "://"):
+		d.Path.Set(es.ConsoleRequestURL(base, cur))
 	}
 }
 
@@ -61,7 +106,7 @@ func (d *ConsoleData) ApplyHistory(e storage.RequestHistoryEntry) {
 	if strings.TrimSpace(e.Method) != "" {
 		d.Method.Set(strings.ToUpper(strings.TrimSpace(e.Method)))
 	}
-	d.Path.Set(e.Path)
+	d.Path.Set(es.ConsoleRequestURL(d.BaseURL, e.Path))
 	d.Body.Set(e.Body)
 	d.Result.Set(nil)
 	d.Err.Set("")
@@ -73,7 +118,7 @@ func (d *ConsoleData) ApplyPreset(p es.RawPreset) {
 		return
 	}
 	d.Method.Set(strings.ToUpper(strings.TrimSpace(p.Method)))
-	d.Path.Set(p.Path)
+	d.Path.Set(es.ConsoleRequestURL(d.BaseURL, p.Path))
 	d.Body.Set(p.Body)
 	d.Result.Set(nil)
 	d.Err.Set("")
@@ -92,9 +137,14 @@ func (s *AppState) SendConsole(c *ui.Context, profileID string) {
 	if method == "" {
 		method = "GET"
 	}
-	path := strings.TrimSpace(d.Path.Peek())
-	if path == "" {
-		d.Err.Set(tr("请求路径不能为空，例如 _cluster/health"))
+	rawPath := strings.TrimSpace(d.Path.Peek())
+	if rawPath == "" {
+		d.Err.Set(tr("请求地址不能为空，例如 http://localhost:9200/_cluster/health"))
+		return
+	}
+	path, err := es.ResolveConsoleTarget(p, rawPath)
+	if err != nil {
+		d.Err.Set(err.Error())
 		return
 	}
 	// Read-only profiles keep Any Request usable for reads (GET / HEAD and

@@ -243,6 +243,17 @@ func (p Profile) Validate() []string {
 	return problems
 }
 
+// PrimaryAddress returns the first normalised node address of the profile,
+// or an empty string when none is configured. The Any Request console uses it
+// to prefill its API address field with the open cluster's node URL.
+func (p Profile) PrimaryAddress() string {
+	addrs := p.Addresses()
+	if len(addrs) == 0 {
+		return ""
+	}
+	return addrs[0]
+}
+
 // DisplayURLs renders the profile's addresses for compact labels.
 func (p Profile) DisplayURLs() string {
 	addrs := p.Addresses()

@@ -47,8 +47,12 @@ type Preferences struct {
 	AutoCheckUpdates *bool  `json:"auto_check_updates,omitempty"`
 	UpdateChannel    string `json:"update_channel,omitempty"`
 	UpdateFeedURL    string `json:"update_feed_url,omitempty"`
-	AutoLockMinutes  int    `json:"auto_lock_minutes,omitempty"`
-	BiometricUnlock  *bool  `json:"biometric_unlock,omitempty"`
+	// UpdateMirror is an optional download mirror for release assets (for
+	// example "https://gh-proxy.com/" or "https://mirror.example.com/{url}")
+	// used by the in-app updater. Empty downloads directly from GitHub.
+	UpdateMirror    string `json:"update_mirror,omitempty"`
+	AutoLockMinutes int    `json:"auto_lock_minutes,omitempty"`
+	BiometricUnlock *bool  `json:"biometric_unlock,omitempty"`
 	// FontFamily selects the UI font: "system" (default), "sans", "serif"
 	// or "mono".
 	FontFamily string `json:"font_family,omitempty"`

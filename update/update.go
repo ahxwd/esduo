@@ -17,7 +17,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -36,8 +38,16 @@ const (
 // Asset is one downloadable file attached to a release.
 type Asset struct {
 	Name string `json:"name"`
-	URL  string `json:"url"`
-	Size int64  `json:"size,omitempty"`
+	// URL is the public browser download link (browser_download_url), which
+	// needs no token and can be rewritten through a download mirror.
+	URL string `json:"url"`
+	// APIURL is GitHub's asset API endpoint, only usable with a token; it is
+	// kept as a fallback for private repositories.
+	APIURL string `json:"-"`
+	Size   int64  `json:"size,omitempty"`
+	// Digest is an optional "sha256:<hex>" checksum published with the asset
+	// (GitHub release metadata includes it; custom feeds may supply it).
+	Digest string `json:"digest,omitempty"`
 }
 
 // Release is the newest available version found by Check.
@@ -197,15 +207,22 @@ func httpGet(ctx context.Context, opts Options, url string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("更新地址无效：%w", err)
 	}
+	if scheme := strings.ToLower(req.URL.Scheme); scheme != "http" && scheme != "https" {
+		return nil, fmt.Errorf("更新地址仅支持 http / https 协议，收到 %q", req.URL.Scheme)
+	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 	req.Header.Set("User-Agent", "EsDuo-Updater")
 	if token := strings.TrimSpace(opts.Token); token != "" {
+		// Never send the update token over plaintext HTTP to a remote host.
+		if !strings.EqualFold(req.URL.Scheme, "https") && !isLoopbackURL(req.URL) {
+			return nil, errors.New("更新 Token 只能发送到 HTTPS 更新源（本机回环地址除外）")
+		}
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	client := opts.Client
 	if client == nil {
-		client = &http.Client{Timeout: 15 * time.Second}
+		client = &http.Client{Timeout: 15 * time.Second, CheckRedirect: secureRedirectPolicy}
 	}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -237,6 +254,26 @@ func httpGet(ctx context.Context, opts Options, url string) ([]byte, error) {
 	return body, nil
 }
 
+// isGitHubAPIURL reports whether u targets GitHub's API host exactly (never a
+// substring match that a crafted URL such as https://evil.com/api.github.com
+// could satisfy to steal the bearer token).
+func isGitHubAPIURL(u *url.URL) bool {
+	return u != nil && strings.EqualFold(u.Hostname(), "api.github.com")
+}
+
+// isLoopbackURL reports whether u points at localhost or a loopback literal.
+func isLoopbackURL(u *url.URL) bool {
+	if u == nil {
+		return false
+	}
+	host := strings.Trim(strings.ToLower(u.Hostname()), "[]")
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
 // wireRelease accepts both GitHub's release JSON and EsDuo's compact feed
 // format ({version, notes, page_url, assets:[{name,url}]}).
 type wireRelease struct {
@@ -254,6 +291,7 @@ type wireRelease struct {
 		URL                string `json:"url"`
 		BrowserDownloadURL string `json:"browser_download_url"`
 		Size               int64  `json:"size"`
+		Digest             string `json:"digest"`
 	} `json:"assets"`
 }
 
@@ -287,14 +325,23 @@ func (w wireRelease) release() Release {
 		Prerelease:  pre,
 	}
 	for _, a := range w.Assets {
-		u := a.URL
+		// Prefer the public browser download URL: it works without a token,
+		// is what mirrors expect, and avoids pointing users at the JSON API
+		// asset endpoint.
+		u := strings.TrimSpace(a.BrowserDownloadURL)
+		api := strings.TrimSpace(a.URL)
 		if u == "" {
-			u = a.BrowserDownloadURL
+			u = api
+		} else if api == u {
+			api = ""
 		}
-		if strings.TrimSpace(a.Name) == "" || strings.TrimSpace(u) == "" {
+		if strings.TrimSpace(a.Name) == "" || u == "" {
 			continue
 		}
-		rel.Assets = append(rel.Assets, Asset{Name: a.Name, URL: u, Size: a.Size})
+		if api == u {
+			api = ""
+		}
+		rel.Assets = append(rel.Assets, Asset{Name: a.Name, URL: u, APIURL: api, Size: a.Size, Digest: strings.TrimSpace(a.Digest)})
 	}
 	return rel
 }
@@ -428,6 +475,44 @@ func cmpInt(a, b int) int {
 	}
 }
 
+// isRawBinaryAsset reports whether name is a single-file executable release
+// asset for goos/goarch (rather than an archive or installer package). The
+// release pipeline publishes standalone binaries such as
+// esduo-0.1.9-linux-amd64, esduo-0.1.9-windows-amd64.exe and
+// esduo-0.1.9-darwin-arm64.
+func isRawBinaryAsset(name, goos, goarch string) bool {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if name == "" || strings.Contains(name, "sha256") || strings.Contains(name, "checksum") {
+		return false
+	}
+	for _, suffix := range []string{".zip", ".dmg", ".tar.gz", ".deb", ".rpm", ".msi"} {
+		if strings.HasSuffix(name, suffix) {
+			return false
+		}
+	}
+	if strings.Contains(name, "setup") || strings.Contains(name, "installer") {
+		return false
+	}
+	if goos == "windows" {
+		if !strings.HasSuffix(name, ".exe") {
+			return false
+		}
+	} else if strings.HasSuffix(name, ".exe") {
+		return false
+	}
+	if !strings.Contains(name, strings.ToLower(goos)) {
+		return false
+	}
+	switch goarch {
+	case "arm64":
+		return strings.Contains(name, "arm64")
+	case "amd64":
+		return strings.Contains(name, "amd64") || strings.Contains(name, "x64")
+	default:
+		return false
+	}
+}
+
 // PickAsset selects the best installer asset for the given platform. It
 // returns nil when no asset matches.
 func PickAsset(assets []Asset, goos, goarch string) *Asset {
@@ -468,7 +553,10 @@ func PickAsset(assets []Asset, goos, goarch string) *Asset {
 		})
 	case "darwin":
 		wantArm := goarch == "arm64"
-		return pick(func(_ int, name string) int {
+		return pick(func(i int, name string) int {
+			if isRawBinaryAsset(assets[i].Name, goos, goarch) {
+				return 1
+			}
 			if !strings.HasSuffix(name, ".dmg") {
 				return 0
 			}
@@ -492,7 +580,7 @@ func PickAsset(assets []Asset, goos, goarch string) *Asset {
 			return 2
 		})
 	case "linux":
-		return pick(func(_ int, name string) int {
+		return pick(func(i int, name string) int {
 			switch {
 			case strings.HasSuffix(name, ".deb"):
 				return 4
@@ -502,9 +590,115 @@ func PickAsset(assets []Asset, goos, goarch string) *Asset {
 				return 2
 			case strings.HasSuffix(name, ".rpm"):
 				return 1
+			case isRawBinaryAsset(assets[i].Name, goos, goarch):
+				return 1
 			}
 			return 0
 		})
+	default:
+		return nil
+	}
+}
+
+// PickUpdateAsset selects the artifact that the in-app self-updater should
+// download and install. It prefers packages that can replace the running
+// installation without user interaction: the portable zip on macOS, the
+// setup installer on Windows and the portable tarball on Linux, falling back
+// to standalone single-file binaries when a release publishes only binaries.
+func PickUpdateAsset(assets []Asset, goos, goarch string) *Asset {
+	if len(assets) == 0 {
+		return nil
+	}
+	pick := func(match func(i int, name string) int) *Asset {
+		best, bestScore := -1, 0
+		for i, a := range assets {
+			name := strings.ToLower(a.Name)
+			if score := match(i, name); score > bestScore {
+				best, bestScore = i, score
+			}
+		}
+		if best < 0 {
+			return nil
+		}
+		a := assets[best]
+		return &a
+	}
+	archMatch := func(name string) int {
+		switch goarch {
+		case "arm64":
+			if strings.Contains(name, "arm64") {
+				return 2
+			}
+		case "amd64":
+			if strings.Contains(name, "amd64") || strings.Contains(name, "x64") {
+				return 2
+			}
+		}
+		return 0
+	}
+	switch goos {
+	case "darwin":
+		if a := pick(func(_ int, name string) int {
+			if !strings.HasSuffix(name, "-portable.zip") && !strings.HasSuffix(name, ".zip") {
+				return 0
+			}
+			if strings.HasSuffix(name, ".zip") {
+				if s := archMatch(name); s > 0 {
+					return 3 + s
+				}
+				if !strings.Contains(name, "arm64") && !strings.Contains(name, "amd64") && !strings.Contains(name, "x64") {
+					return 2
+				}
+			}
+			return 0
+		}); a != nil {
+			return a
+		}
+		if a := pick(func(i int, _ string) int {
+			if isRawBinaryAsset(assets[i].Name, goos, goarch) {
+				return 1
+			}
+			return 0
+		}); a != nil {
+			return a
+		}
+		return PickAsset(assets, goos, goarch)
+	case "windows":
+		if a := pick(func(i int, name string) int {
+			switch {
+			case strings.HasSuffix(name, ".exe") && (strings.Contains(name, "setup") || strings.Contains(name, "installer")):
+				return 4
+			case strings.HasSuffix(name, "-portable.zip"):
+				return 3
+			case strings.HasSuffix(name, ".zip"):
+				return 2
+			case isRawBinaryAsset(assets[i].Name, goos, goarch):
+				return 1
+			case strings.HasSuffix(name, ".exe"):
+				return 1
+			}
+			return 0
+		}); a != nil {
+			return a
+		}
+		return nil
+	case "linux":
+		if a := pick(func(i int, name string) int {
+			switch {
+			case strings.HasSuffix(name, ".tar.gz"):
+				return 4
+			case strings.HasSuffix(name, ".deb"):
+				return 3
+			case strings.HasSuffix(name, ".rpm"):
+				return 2
+			case isRawBinaryAsset(assets[i].Name, goos, goarch):
+				return 1
+			}
+			return 0
+		}); a != nil {
+			return a
+		}
+		return nil
 	default:
 		return nil
 	}

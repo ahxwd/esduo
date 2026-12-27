@@ -157,9 +157,9 @@ Click **Structured Query** in the sidebar. Opening the page only loads index fie
 
 ## 6. Any Request console
 
-Click **Any Request** in the sidebar. The configured cluster address is always visible in the header before sending. On read-only connections `PUT` / `DELETE` / `PATCH` requests and mutation-capable `POST` endpoints (`_delete_by_query`, `_update_by_query`, `_bulk`, `_close`, `_aliases`, `_cluster/settings`, …) are blocked before they leave the app; only read-only POST endpoints such as `_search`, `_count`, `_mget`, `_analyze` and `_explain` are allowed.
+Click **Any Request** in the sidebar. The API address field is prefilled with the active cluster node (e.g. `http://127.0.0.1:9200/_search`) instead of repeating the address in the page header, and stays in sync after switching or reconnecting. On read-only connections `PUT` / `DELETE` / `PATCH` requests and mutation-capable `POST` endpoints (`_delete_by_query`, `_update_by_query`, `_bulk`, `_close`, `_aliases`, `_cluster/settings`, …) are blocked before they leave the app; only read-only POST endpoints such as `_search`, `_count`, `_mget`, `_analyze` and `_explain` are allowed.
 
-- **Method and path**: `GET` / `POST` / `PUT` / `DELETE` / `HEAD` / `PATCH`; a missing leading `/` is added automatically.
+- **Method and API address**: `GET` / `POST` / `PUT` / `DELETE` / `HEAD` / `PATCH`. The address field accepts a full URL or a relative path: a full URL must point at a node configured for the active connection (only its path and query are sent; other hosts and embedded credentials are rejected), while relative paths get a leading `/`.
 - **Body**: JSON editor with live validation, Pretty formatting and Clear.
 - **Presets**: a menu of common endpoints including cluster info, health, state, nodes, stats, `_cat/*`, templates and `_search`.
 - **Request history**: deduplicated by method and path, keeping up to 100 entries; click to restore into the editor; persisted per connection to `request_history.json` (0600) so clusters never share or overwrite each other's history.
@@ -191,7 +191,7 @@ Default page size controls the page size of subsequently opened document browser
 ### Logs and About
 
 - **Logs**: enable debug mode to write `debug.log` in the config directory (never passwords, API keys or tokens); copy, export, clear and open the log directory, or use **Report an issue** to bundle the zipped log with a prefilled GitHub Issue.
-- **About**: current version, open-source license (GNU AGPL-3.0) and third-party dependency notices, in-app changelog for the current release, update channel / feed URL / access token, check for updates and install updates.
+- **About**: current version, open-source license (GNU AGPL-3.0) and third-party dependency notices, in-app changelog for the current release, update channel and check for updates; a newer release can be downloaded and installed in place with an optional HTTPS download mirror, mandatory official SHA-256 verification, visible download / install progress and an immediate restart action.
 
 ### App lock and biometrics
 

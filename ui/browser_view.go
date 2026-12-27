@@ -107,7 +107,8 @@ func BrowserView(st *state.AppState, tab state.WorkspaceTab) {
 				ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 					ui.Text(tr("查询")).Style(fieldLabelStyle)
 					ui.TextInput(b.Query).Placeholder(tr("query_string，如 status:200 AND message:error；留空匹配全部")).
-						OnSubmit(search).Label(tr("查询条件")).Style(s.Grow(1), s.MinWidth(260))
+						OnSubmit(search).Label(tr("查询条件")).Tooltip(tr("查询使用 Elasticsearch query_string 语法；排序字段来自索引 mapping，可对 _doc / _score 排序。")).
+						Style(s.Grow(1), s.MinWidth(260))
 					ui.Text(tr("每页")).Style(fieldLabelStyle)
 					ui.TextInput(b.Size).Placeholder("50").OnSubmit(search).Label(tr("每页条数")).Style(s.Width(76))
 					ui.Text(tr("排序")).Style(fieldLabelStyle)
@@ -122,7 +123,6 @@ func BrowserView(st *state.AppState, tab state.WorkspaceTab) {
 						return tr("字段映射加载失败（仍可使用 _doc / _score 排序）：") + b.FieldsErr.Get()
 					}).Style(tiny, muted)
 				})
-				ui.Text(tr("查询使用 Elasticsearch query_string 语法；排序字段来自索引 mapping，可对 _doc / _score 排序。")).Style(tiny, muted)
 			})
 		})
 
@@ -300,7 +300,8 @@ func hitDetail(res *es.SearchResult, sel int) {
 			s.Align(s.Center), s.Gap(space2), s.Padding(6, space3), s.Wrap(true),
 			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			ui.Text(tr("文档详情")).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Semibold), muted)
+			ui.Text(tr("文档详情")).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Semibold), muted).
+				Tooltip(tr("支持按表格查看各字段值或原始 JSON；搜索关键字会高亮，字段值可逐个复制。"))
 			pill(h.Index, "accent")
 			ui.Text("_id: "+h.ID).Style(tiny, muted, s.SingleLine(true)).Tooltip(h.ID)
 			if h.HasScore {
@@ -349,7 +350,6 @@ func hitDetail(res *es.SearchResult, sel int) {
 				})
 			})
 			ui.Spacer()
-			ui.Text(tr("支持按表格查看各字段值或原始 JSON；搜索关键字会高亮，字段值可逐个复制。")).Style(tiny, muted)
 		})
 		ui.Show(func() bool { return viewMode.Get() == "table" }, func() {
 			ui.Show(func() bool { return len(fields.Get()) == 0 }, func() {

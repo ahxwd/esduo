@@ -74,14 +74,11 @@ func ConsoleView(st *state.AppState, tab state.WorkspaceTab) {
 	send := func() { st.SendConsole(c, p.ID) }
 
 	ui.Column().Style(fillCol).Children(func() {
-		// Header.
+		// Header: the API address field below carries the active cluster node,
+		// so the top bar stays concise.
 		ui.Row().Style(topBar).Children(func() {
 			ui.Text(tr("任意请求")).Style(pageTitle)
 			ui.Text(p.Name).Style(small, muted)
-			// The target address stays visible before any request is sent,
-			// so the user always knows which cluster the call will hit.
-			ui.Text(p.DisplayURLs()).Style(small, s.TextColor(s.Palette.Accent), s.SingleLine(true)).Tooltip(p.DisplayURLs())
-			ui.Text(tr("向集群发送任意 REST 请求（对应 es-head 的 Any Request）")).Style(hintStyle, s.SingleLine(true))
 			ui.Spacer()
 			ui.Show(d.Loading, func() { ui.Spinner().Style(s.Width(14), s.Height(14)) })
 			ui.Button(tr("格式化 JSON")).Style(smallBtn).OnClick(func() {
@@ -168,8 +165,8 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 					ui.SelectNamed(d.Method, httpMethods, httpMethodLabel).Label(tr("请求方法")).Style(s.Width(s.Fill))
 				})
 				ui.Column().Style(s.Grow(1), s.MinWidth(220), s.Gap(space1)).Children(func() {
-					ui.Text(tr("路径")).Style(fieldLabelStyle)
-					ui.TextInput(d.Path).Placeholder("_cluster/health 或 /my-index/_search?size=5").OnSubmit(send).Label(tr("请求路径")).Style(s.Width(s.Fill))
+					labelledText(tr("接口地址"), tr("自动带入当前连接节点地址；可直接修改路径或节点地址，回车发送。"), fieldLabelStyle)
+					ui.TextInput(d.Path).Placeholder("http://localhost:9200/_cluster/health").OnSubmit(send).Label(tr("接口地址")).Style(s.Width(s.Fill))
 				})
 				ui.Button(tr("预置请求")).Style(smallBtn).PopoverMenuButton(func(m *ui.Menu) {
 					for _, preset := range es.Presets() {
@@ -179,7 +176,8 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 				})
 				ui.PrimaryButton(tr("发送")).Style(smallBtn).Disabled(d.Loading).OnClick(send)
 			})
-			ui.Text(tr("点击“预置请求”可快速填入常用端点；路径以 / 开头即可，不带前导斜杠时会自动补全。")).Style(tiny, muted)
+			// Presets fill the API address field in place; the helper text
+			// lives in the field tooltip to keep the editor compact.
 		})
 
 		// Body editor.
@@ -293,7 +291,7 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 				res := d.Result.Get()
 				if res == nil {
 					ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(space4)).Children(func() {
-						ui.Text(tr("选择方法并填写路径后点击“发送”，响应会显示在这里。")).Style(hintStyle)
+						ui.Text(tr("选择方法并填写接口地址后点击“发送”，响应会显示在这里。")).Style(hintStyle)
 					})
 					return
 				}

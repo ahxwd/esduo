@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 )
 
@@ -110,6 +111,87 @@ func CompactJSONBody(body string) (string, error) {
 		return trimmed, fmt.Errorf("JSON 格式无效：%w", err)
 	}
 	return buf.String(), nil
+}
+
+// ConsoleRequestURL combines a profile's base node address with a request
+// path for display in the console's API address field. It returns path
+// unchanged when base is empty or path is already an absolute URL.
+func ConsoleRequestURL(base, path string) string {
+	base = strings.TrimRight(strings.TrimSpace(base), "/")
+	path = strings.TrimSpace(path)
+	if base == "" {
+		return path
+	}
+	if path == "" {
+		return base
+	}
+	if strings.Contains(path, "://") {
+		return path
+	}
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	return base + path
+}
+
+// ResolveConsoleTarget turns the console API address field into the request
+// path sent to the profile's client. A relative path is accepted as before;
+// an absolute URL must point at one of the profile's configured nodes (so
+// credentials never travel to an arbitrary host) and its path + query are
+// extracted after the node's optional base path.
+func ResolveConsoleTarget(p Profile, raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", errors.New("请求地址不能为空，例如 http://localhost:9200/_cluster/health")
+	}
+	if strings.HasPrefix(raw, "/") && !strings.HasPrefix(raw, "//") {
+		return raw, nil
+	}
+	// Backwards-compatible relative paths (without a leading slash) are sent
+	// to the configured node as before.
+	if !strings.Contains(raw, "://") {
+		if strings.HasPrefix(raw, "//") {
+			return "", errors.New("请求地址无效：请填写节点接口地址或相对路径")
+		}
+		return "/" + raw, nil
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("请求地址无效：%w", err)
+	}
+	if u.User != nil {
+		return "", errors.New("请求地址不能包含用户名或密码，请在连接配置中填写凭据")
+	}
+	scheme := strings.ToLower(u.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return "", fmt.Errorf("请求地址仅支持 http / https 协议，收到 %q", u.Scheme)
+	}
+	for _, base := range p.Addresses() {
+		bu, berr := url.Parse(base)
+		if berr != nil || !strings.EqualFold(bu.Scheme, u.Scheme) || !strings.EqualFold(bu.Host, u.Host) {
+			continue
+		}
+		basePath := strings.TrimRight(bu.EscapedPath(), "/")
+		reqPath := u.EscapedPath()
+		if basePath != "" {
+			if reqPath != basePath && !strings.HasPrefix(reqPath, basePath+"/") {
+				continue
+			}
+			reqPath = strings.TrimPrefix(reqPath, basePath)
+		}
+		if reqPath == "" {
+			reqPath = "/"
+		}
+		if !strings.HasPrefix(reqPath, "/") {
+			reqPath = "/" + reqPath
+		}
+		target := reqPath
+		if u.RawQuery != "" || u.ForceQuery {
+			target += "?" + u.RawQuery
+		}
+		return target, nil
+	}
+	return "", fmt.Errorf("请求地址必须指向当前连接的集群节点（%s）", p.DisplayURLs())
 }
 
 // RawPreset is a quick request available from the console template menu.

@@ -169,9 +169,6 @@ func QueryView(st *state.AppState, tab state.WorkspaceTab) {
 			}).Style(hintStyle, s.SingleLine(true))
 			ui.Spacer()
 			ui.Show(d.Loading, func() { ui.Spinner().Style(s.Width(14), s.Height(14)) })
-			ui.Button(tr("刷新字段")).Style(smallBtn).Disabled(d.FieldsLoading).OnClick(func() {
-				st.LoadQueryFields(c, tab.ID)
-			})
 			ui.PrimaryButton(tr("搜索")).Style(smallBtn).Disabled(d.Loading).OnClick(run)
 		})
 
@@ -242,8 +239,9 @@ func queryBuilder(st *state.AppState, tabID string, d *state.QueryData, run func
 			})
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-			ui.Button(tr("＋ 添加条件")).Style(smallBtn).OnClick(func() { st.AddQueryClause(tabID) })
-			ui.Text(tr("条件按 must / must_not / should 组合为 bool 查询；match_all 行表示匹配全部文档。")).Style(tiny, muted)
+			ui.Button(tr("＋ 添加条件")).Style(smallBtn).
+				Tooltip(tr("条件按 must / must_not / should 组合为 bool 查询；match_all 行表示匹配全部文档。")).
+				OnClick(func() { st.AddQueryClause(tabID) })
 		})
 	})
 }
@@ -310,9 +308,9 @@ func queryClauseRow(st *state.AppState, tabID string, d *state.QueryData, r *sta
 			op := r.Op.Get()
 			if op == es.OpMatchAll {
 				ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-					ui.Text(tr("匹配全部文档")).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Medium))
+					ui.Text(tr("匹配全部文档")).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Medium)).
+						Tooltip(tr("该行不添加过滤条件；若要过滤请删除该行后添加具体条件。"))
 					pill("match_all", "accent")
-					ui.Text(tr("该行不添加过滤条件；若要过滤请删除该行后添加具体条件。")).Style(hintStyle)
 					ui.Spacer()
 					ui.Button(tr("删除")).Style(dangerBtn).Tooltip(tr("删除该条件")).OnClick(func() {
 						st.RemoveQueryClause(tabID, r.ID)

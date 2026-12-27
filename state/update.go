@@ -9,6 +9,9 @@ package state
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -31,9 +34,16 @@ type UpdateState struct {
 	Release         *ui.Signal[*update.Release]
 	NativeAvailable *ui.Signal[bool]
 	Installing      *ui.Signal[bool]
-	Progress        *ui.Signal[float32]
-	Installed       *ui.Signal[bool]
-	InstallErr      *ui.Signal[string]
+	// Phase is "downloading" or "installing" while Installing is true.
+	Phase      *ui.Signal[string]
+	Progress   *ui.Signal[float32]
+	Downloaded *ui.Signal[int64]
+	Total      *ui.Signal[int64]
+	Installed  *ui.Signal[bool]
+	// RelaunchPath is the newly installed bundle or executable to start
+	// after a self-update.
+	RelaunchPath *ui.Signal[string]
+	InstallErr   *ui.Signal[string]
 }
 
 func newUpdateState() *UpdateState {
@@ -44,8 +54,12 @@ func newUpdateState() *UpdateState {
 		Release:         ui.NewSignal[*update.Release](nil),
 		NativeAvailable: ui.NewSignal(mygo.Updater.Enabled()),
 		Installing:      ui.NewSignal(false),
+		Phase:           ui.NewSignal(""),
 		Progress:        ui.NewSignal[float32](0),
+		Downloaded:      ui.NewSignal[int64](0),
+		Total:           ui.NewSignal[int64](0),
 		Installed:       ui.NewSignal(false),
+		RelaunchPath:    ui.NewSignal(""),
 		InstallErr:      ui.NewSignal(""),
 	}
 }
@@ -77,7 +91,7 @@ func (s *AppState) AutoCheckUpdates(c *ui.Context) {
 // CheckUpdates queries the configured update source in the background.
 func (s *AppState) CheckUpdates(c *ui.Context) {
 	us := s.Update
-	if us.Checking.Peek() {
+	if us.Checking.Peek() || us.Installing.Peek() {
 		return
 	}
 	prefs := s.Prefs.Peek()
@@ -94,6 +108,10 @@ func (s *AppState) CheckUpdates(c *ui.Context) {
 	us.Installed.Set(false)
 	us.InstallErr.Set("")
 	us.Progress.Set(0)
+	us.Phase.Set("")
+	us.Downloaded.Set(0)
+	us.Total.Set(0)
+	us.RelaunchPath.Set("")
 	us.NativeAvailable.Set(native)
 
 	RunAsync(c, 20*time.Second, func(ctx context.Context) (*update.Release, error) {
@@ -130,16 +148,41 @@ func (s *AppState) CheckUpdates(c *ui.Context) {
 	})
 }
 
-// InstallUpdate downloads and installs the update through the native signed
-// updater when the build supports it.
+// InstallUpdate downloads the available update inside the app and installs
+// it over the running copy. Builds with the native signed updater keep using
+// it; other builds pick the platform package, download it (through the
+// configured mirror first, then directly) and replace the installation in
+// place.
 func (s *AppState) InstallUpdate(c *ui.Context) {
 	us := s.Update
-	if us.Installing.Peek() || !mygo.Updater.Enabled() {
+	if us.Installing.Peek() {
+		return
+	}
+	rel := us.Release.Peek()
+	if rel == nil {
+		return
+	}
+	if rel.Native && mygo.Updater.Enabled() {
+		s.installNative(c, rel)
+		return
+	}
+	s.installDownloaded(c, rel)
+}
+
+// installNative downloads and installs the update through the native signed
+// updater.
+func (s *AppState) installNative(c *ui.Context, rel *update.Release) {
+	us := s.Update
+	if !mygo.Updater.Enabled() {
 		return
 	}
 	channel := s.Prefs.Peek().EffectiveUpdateChannel()
 	us.Installing.Set(true)
+	us.Phase.Set("")
 	us.Progress.Set(0)
+	us.Downloaded.Set(0)
+	us.Total.Set(0)
+	us.RelaunchPath.Set("")
 	us.InstallErr.Set("")
 	us.Installed.Set(false)
 
@@ -152,10 +195,12 @@ func (s *AppState) InstallUpdate(c *ui.Context) {
 			err = errors.New(tr("当前已是最新版本"))
 		}
 		if err != nil {
-			c.Post(func() {
-				us.Installing.Set(false)
-				us.InstallErr.Set(err.Error())
-			})
+			if c != nil {
+				c.Post(func() {
+					us.Installing.Set(false)
+					us.InstallErr.Set(err.Error())
+				})
+			}
 			return
 		}
 		lastPct := -1
@@ -169,18 +214,207 @@ func (s *AppState) InstallUpdate(c *ui.Context) {
 			}
 			lastPct = pct
 			progress := float32(downloaded) / float32(total)
-			c.Post(func() { us.Progress.Set(progress) })
-		})
-		c.Post(func() {
-			us.Installing.Set(false)
-			if err != nil {
-				us.InstallErr.Set(err.Error())
-				return
+			if c != nil {
+				c.Post(func() {
+					us.Downloaded.Set(downloaded)
+					us.Total.Set(total)
+					us.Progress.Set(progress)
+				})
 			}
-			us.Progress.Set(1)
-			us.Installed.Set(true)
 		})
+		if c != nil {
+			c.Post(func() {
+				us.Installing.Set(false)
+				if err != nil {
+					us.InstallErr.Set(err.Error())
+					return
+				}
+				us.Progress.Set(1)
+				us.Installed.Set(true)
+			})
+		}
 	}()
+}
+
+// installDownloaded downloads the chosen release asset into the temp dir and
+// installs it in place. The release's asset list must be populated (the
+// GitHub Releases feed always is); browsers are never opened.
+func (s *AppState) installDownloaded(c *ui.Context, rel *update.Release) {
+	us := s.Update
+	asset := update.PickUpdateAsset(rel.Assets, runtime.GOOS, runtime.GOARCH)
+	if asset == nil {
+		us.InstallErr.Set(tr("未找到适合当前系统的更新安装包"))
+		return
+	}
+	mirror := strings.TrimSpace(s.Prefs.Peek().UpdateMirror)
+	if err := update.ValidateMirror(mirror); err != nil {
+		us.InstallErr.Set(err.Error())
+		return
+	}
+	exePath, err := os.Executable()
+	if err != nil {
+		us.InstallErr.Set(tr("无法定位当前程序路径，不能自动覆盖安装"))
+		return
+	}
+	if !update.CanSelfInstall(runtime.GOOS, exePath) {
+		us.InstallErr.Set(tr("当前安装目录不可写，无法自动覆盖安装，请前往发布页面下载"))
+		return
+	}
+	token := strings.TrimSpace(s.UpdateToken.Peek())
+	urls := update.AssetDownloadURLs(*asset, mirror, token)
+	// Download into a private per-run temp directory instead of a predictable
+	// path directly under the shared temp directory, and clean it up after
+	// installation finishes.
+	stageDir, err := os.MkdirTemp("", "esduo-update-*")
+	if err != nil {
+		us.InstallErr.Set(tr("无法创建更新临时目录：") + err.Error())
+		return
+	}
+	dest := filepath.Join(stageDir, filepath.Base(asset.Name))
+	assetCopy := *asset
+
+	us.Installing.Set(true)
+	us.Phase.Set("downloading")
+	us.Progress.Set(0)
+	us.Downloaded.Set(0)
+	us.Total.Set(0)
+	us.RelaunchPath.Set("")
+	us.InstallErr.Set("")
+	us.Installed.Set(false)
+
+	go func() {
+		cleanupStage := true
+		defer func() {
+			if cleanupStage {
+				_ = os.RemoveAll(stageDir)
+			}
+		}()
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+		defer cancel()
+		// Integrity gate: every package must match the SHA-256 published in
+		// the release metadata or SHA256SUMS.txt. The checksum is always
+		// resolved from the official release source, never through a mirror,
+		// so a tampered mirror download fails verification and falls back to
+		// the official URL instead of being installed.
+		expected, derr := update.ExpectedSHA256(ctx, rel, assetCopy, token, nil)
+		if derr != nil || expected == "" {
+			if derr == nil {
+				derr = errors.New("缺少 SHA-256 校验值")
+			}
+			if c != nil {
+				c.Post(func() {
+					us.Installing.Set(false)
+					us.Phase.Set("")
+					us.InstallErr.Set(tr("无法校验更新包完整性，已拒绝自动安装：") + derr.Error())
+				})
+			}
+			return
+		}
+		_, err := update.Download(ctx, update.DownloadOptions{
+			URLs:           urls,
+			Dest:           dest,
+			Token:          token,
+			AssetSize:      assetCopy.Size,
+			ExpectedSHA256: expected,
+			Logf:           func(format string, args ...any) { s.Debugf("update", format, args...) },
+			Progress: func(downloaded, total int64) {
+				progress := float32(0)
+				if total > 0 {
+					progress = float32(downloaded) / float32(total)
+					if progress > 1 {
+						progress = 1
+					}
+				}
+				if c != nil {
+					c.Post(func() {
+						us.Downloaded.Set(downloaded)
+						us.Total.Set(total)
+						us.Progress.Set(progress)
+					})
+				}
+			},
+		})
+		if err != nil {
+			if c != nil {
+				c.Post(func() {
+					us.Installing.Set(false)
+					us.Phase.Set("")
+					us.InstallErr.Set(err.Error())
+				})
+			}
+			return
+		}
+		if c != nil {
+			c.Post(func() {
+				us.Phase.Set("installing")
+				us.Downloaded.Set(assetCopy.Size)
+				us.Total.Set(assetCopy.Size)
+				us.Progress.Set(1)
+			})
+		}
+		result, err := update.SelfInstall(update.InstallRequest{
+			AssetName:   assetCopy.Name,
+			ArchivePath: dest,
+			ExePath:     exePath,
+			CleanupDir:  stageDir,
+		})
+		if err != nil {
+			if c != nil {
+				c.Post(func() {
+					us.Installing.Set(false)
+					us.Phase.Set("")
+					us.InstallErr.Set(err.Error())
+				})
+			}
+			return
+		}
+		if result.QuitNow && runtime.GOOS == "windows" {
+			// The detached Windows helper consumes the archive after this
+			// process exits and removes the staging directory itself.
+			cleanupStage = false
+		}
+		if c != nil {
+			c.Post(func() {
+				us.Installing.Set(false)
+				us.Phase.Set("")
+				us.RelaunchPath.Set(result.RelaunchPath)
+				us.Progress.Set(1)
+				us.Installed.Set(true)
+				if result.QuitNow {
+					// A detached helper finishes the install once this process
+					// exits (Windows): quit shortly after the UI shows the state.
+					go func() {
+						time.Sleep(400 * time.Millisecond)
+						mygo.App.Quit()
+					}()
+				}
+			})
+		}
+	}()
+}
+
+// RelaunchUpdate starts the newly installed version and quits the old one.
+// It falls back to the regular relaunch when no self-update target is known.
+func (s *AppState) RelaunchUpdate() {
+	if target := strings.TrimSpace(s.Update.RelaunchPath.Peek()); target != "" {
+		if err := update.Launch(target); err == nil {
+			mygo.App.Quit()
+			return
+		}
+	}
+	mygo.App.Relaunch()
+}
+
+// SetUpdateMirror persists the optional download mirror used for in-app
+// updates. An empty value downloads directly from GitHub.
+func (s *AppState) SetUpdateMirror(c *ui.Context, mirror string) {
+	mirror = strings.TrimSpace(mirror)
+	prefs := s.Prefs.Peek()
+	if prefs.UpdateMirror == mirror {
+		return
+	}
+	prefs.UpdateMirror = mirror
+	s.UpdatePrefs(c, prefs)
 }
 
 // SetUpdateToken persists the optional release-feed access token in the

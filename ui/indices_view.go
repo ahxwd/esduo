@@ -119,7 +119,8 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 	ui.Column().Style(fillCol).Children(func() {
 		// Header.
 		ui.Row().Style(topBar).Children(func() {
-			ui.Text(tr("索引管理")).Style(pageTitle)
+			ui.Text(tr("索引管理")).Style(pageTitle).
+				Tooltip(tr("双击行浏览文档；点击“索引详情”或右键行查看设置、刷新间隔、磁盘位置与分片分布，右键还可执行别名、刷新、Flush、Optimize、分词、打开 / 关闭与删除等操作。查询与排序文档请使用“结构化查询”或“任意请求”。"))
 			ui.Text(p.Name).Style(small, muted)
 			ui.Text(summary.Get).Style(hintStyle, s.SingleLine(true))
 			ui.Spacer()
@@ -160,7 +161,6 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 					return trf("显示 %d / %d 个索引", len(rows.Get()), len(rt.Overview.Get().Indices))
 				}).Style(hintStyle, s.NoWrap(true))
 			})
-			ui.Text(tr("双击行浏览文档；点击“索引详情”或右键行查看设置、刷新间隔、磁盘位置与分片分布，右键还可执行别名、刷新、Flush、Optimize、分词、打开 / 关闭与删除等操作。查询与排序文档请使用“结构化查询”或“任意请求”。")).Style(hintStyle)
 			errorBanner(func() string { return rt.OverviewError.Get() })
 		})
 
@@ -329,8 +329,7 @@ func createIndexDialog(st *state.AppState, profileID string, open *ui.Signal[boo
 			st.CreateIndex(c, profileID, n, sh, rep)
 		}
 
-		ui.Text(tr("新建索引")).Style(pageTitle)
-		ui.Text(tr("索引名称须为小写，且不能包含空格、逗号、引号、* ? \" < > | / \\ 等字符，也不能以 - _ + 开头。")).Style(hintStyle, s.LineHeight(1.5))
+		ui.Text(tr("新建索引")).Style(pageTitle).Tooltip(tr("索引名称须为小写，且不能包含空格、逗号、引号、* ? \" < > | / \\ 等字符，也不能以 - _ + 开头。"))
 		field(tr("索引名称 *"), tr("例如 logs-2026.01"), func() {
 			ui.TextInput(name).Placeholder("logs-2026.01").OnSubmit(submit).Label(tr("索引名称")).Style(s.Width(s.Fill))
 		})
