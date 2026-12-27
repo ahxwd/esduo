@@ -52,7 +52,7 @@
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS, Windows, Linux",
         "softwareVersion": "0.2.2",
-        "datePublished": "2026-12-21",
+        "datePublished": "2026-12-27",
         "description": "基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端：原生 GPU 渲染、零 WebView、纯 Go 无 cgo。",
         "url": "https://esduo.pages.dev/zh/",
         "downloadUrl": "https://github.com/ahxwd/esduo/releases/latest",
@@ -153,7 +153,7 @@
             <span class="pill-dot" aria-hidden="true"></span>
             <span class="pill-strong">v0.2.2 已发布</span>
             <span class="pill-sep" aria-hidden="true">·</span>
-            <span class="pill-extra">索引详情 · 逐盘占用 · 分片分布方块</span>
+            <span class="pill-extra">应用内在线更新 · 精简界面 · 接口地址自动带入集群</span>
             <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
 
@@ -241,13 +241,14 @@
             <div class="card-icon" aria-hidden="true">
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>
             </div>
-            <h3>安全、应用锁与设置中心</h3>
-            <p>凭据隔离保存在 0600 文件；应用锁仅保存加盐 PBKDF2 哈希，支持一键锁定、无操作自动锁定与 Touch ID / Windows Hello 解锁。设置中心升级为独立工作区页面（侧栏与状态栏仍可交互），支持分类搜索、主题预览卡片、80%–140% 字体大小、应用图标、导出导入与应用内更新日志；连接编辑器加宽为分组卡片，支持分组选择与字段就地校验，新建连接默认生产环境 + 只读模式。</p>
+            <h3>安全、应用锁、设置中心与在线更新</h3>
+            <p>凭据隔离保存在 0600 文件；应用锁仅保存加盐 PBKDF2 哈希，支持一键锁定、无操作自动锁定与 Touch ID / Windows Hello 解锁。设置中心升级为独立工作区页面（侧栏与状态栏仍可交互），支持分类搜索、主题预览卡片、80%–140% 字体大小、应用图标、导出导入与应用内更新日志，长说明自动折叠到标签 Tooltip 保持页面精简；连接编辑器加宽为分组卡片，支持分组选择与字段就地校验，新建连接默认生产环境 + 只读模式。在线更新支持应用内下载并覆盖安装：可选 HTTPS 下载镜像、强制官方 SHA-256 校验、下载 / 安装进度与立即重启。</p>
           </article>
         </div>
 
         <ul class="more-strip" aria-label="更多能力">
-          <li>任意请求控制台</li>
+          <li>任意请求控制台（地址自动带入集群）</li>
+          <li>应用内校验在线更新</li>
           <li>侧边栏连接搜索</li>
           <li>连接文件夹与拖拽分组</li>
           <li>全部展开 / 收起</li>
@@ -255,6 +256,7 @@
           <li>环境标识与只读保护</li>
           <li>结果内搜索与高亮</li>
           <li>配置地址统一展示</li>
+          <li>精简提示与 Tooltip 折叠</li>
           <li>合并顶栏与状态栏锚点</li>
           <li>全部标签切换浮层</li>
           <li>通知中心</li>
@@ -412,7 +414,7 @@
                 </div>
                 <div>
                   <h3>默认不联网，日志不记密钥</h3>
-                  <p>应用只访问你填写的 Elasticsearch 节点；只有检查更新、打开官网或提交反馈时才会访问 GitHub。调试日志写入 debug.log，不记录密码、API Key 与访问 Token。</p>
+                  <p>应用只访问你填写的 Elasticsearch 节点；只有检查 / 下载更新、打开官网或提交反馈时才会访问 GitHub。调试日志写入 debug.log，不记录密码、API Key 与访问 Token。</p>
                 </div>
               </div>
             </div>
@@ -454,7 +456,7 @@
               <span class="file-desc">自定义应用图标（本地图片裁为方形）</span>
               <span class="badge">常规</span>
             </div>
-            <p class="vault-note">配置目录可用 <code class="inline-code">ESDUO_HOME</code> 覆盖。只有手动开启更新检查或点击官网 / 反馈链接后，应用才会访问 GitHub Releases 或 GitHub。</p>
+            <p class="vault-note">配置目录可用 <code class="inline-code">ESDUO_HOME</code> 覆盖。只有手动检查 / 下载更新或点击官网 / 反馈链接后，应用才会访问 GitHub Releases 或 GitHub。</p>
           </div>
         </div>
       </div>
@@ -549,7 +551,7 @@
         <article class="release">
           <div class="release-head">
             <span class="release-ver">v0.2.2</span>
-            <span class="release-date">2026-12-25</span>
+            <span class="release-date">2026-12-27</span>
             <span class="release-tag">最新</span>
           </div>
                     <ul>
@@ -557,6 +559,8 @@
             <li><strong>逐盘磁盘占用</strong>：节点采集 <code>_nodes/stats/fs</code> 的每个 <code>fs.data[]</code> 条目；节点详情展示逐盘容量明细，集群概览新增可折叠「磁盘（Disks）」卡片，逐块列出节点、磁盘路径、挂载点、类型、总容量、已用、可用与使用率。</li>
             <li><strong>分片分布小方块</strong>：集群概览新增节点 × 索引矩阵，用彩色小方块展示分片——绿色 STARTED、黄色初始化 / 恢复中、蓝色迁移中、灰色未分配；实心方块为主分片、浅色为副本，方块内显示分片号，悬停显示状态与原因，点击方块打开分片详情与分配诊断，列宽自适应并单独列出未分配分片。</li>
             <li><strong>搜索与结果视图</strong>：索引管理过滤与侧边栏搜索同时匹配别名；任意请求可在 JSON / 表格视图间切换并展开 <code>_search</code> 命中与字段行；结构化查询与任意请求支持结果内关键字计数、上一个 / 下一个命中跳转与字形级高亮。</li>
+            <li><strong>应用内在线更新</strong>：发现新版本后可在应用内直接下载并覆盖安装——签名构建优先使用 MyGo 原生自更新，其余构建选择当前平台安装包 / 便携包，支持可选 HTTPS 下载镜像并自动回退 GitHub 直连，强制使用官方 SHA-256 校验值验证，展示下载 / 安装阶段与进度，安装完成后可立即重启。</li>
+            <li><strong>精简 UI 与接口地址自动带入</strong>：设置项、表单与页面长说明自动折叠到标签 Tooltip，移除冗余页面提示与重复的查询刷新按钮；任意请求的接口地址文本框自动带入当前打开集群的节点地址而不是显示在顶栏，兼容相对路径，发送前校验完整 URL 必须指向当前连接节点，切换 / 重连后自动同步。</li>
             <li><strong>AGPL-3.0 开源协议与合规</strong>：EsDuo 切换为 AGPL-3.0-or-later，全部 Go 源码补充 SPDX 头，新增第三方依赖声明与许可证检查脚本覆盖完整模块图。</li>
           </ul>
           <div class="release-links">
@@ -585,7 +589,7 @@
           <details open>
             <summary>EsDuo 会把我的数据上传到云端吗？</summary>
             <div class="faq-a">
-              <p>不会。EsDuo 没有账号体系、遥测或云同步，所有连接配置、凭据、偏好与请求历史只保存在本机配置目录。应用只访问你填写的 Elasticsearch 节点；只有当你检查更新、打开官网或提交反馈时才会访问 GitHub。</p>
+              <p>不会。EsDuo 没有账号体系、遥测或云同步，所有连接配置、凭据、偏好与请求历史只保存在本机配置目录。应用只访问你填写的 Elasticsearch 节点；只有当你检查 / 下载更新、打开官网或提交反馈时才会访问 GitHub。</p>
             </div>
           </details>
 

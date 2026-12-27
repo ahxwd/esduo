@@ -1007,7 +1007,14 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 															size = " · " + formatBytes(a.Size)
 														}
 														ui.PrimaryButton(tr("立即更新")).Style(smallBtn).Disabled(st.Update.Installing).OnClick(func() {
-															st.SetUpdateMirror(ui.Current(), updateMirror.Peek())
+															mirrorVal := strings.TrimSpace(updateMirror.Peek())
+															if mirrorVal != "" {
+																if err := update.ValidateMirror(mirrorVal); err != nil {
+																	st.Update.InstallErr.Set(err.Error())
+																	return
+																}
+															}
+															st.SetUpdateMirror(ui.Current(), mirrorVal)
 															st.InstallUpdate(ui.Current())
 														})
 														ui.Text(a.Name+size).Style(tiny, muted)

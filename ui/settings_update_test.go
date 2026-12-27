@@ -7,6 +7,7 @@
 package uiapp
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -105,6 +106,54 @@ func TestSettingsFoldsLongHintsIntoLabels(t *testing.T) {
 	}
 	if tt.HasText("主题决定配色与原生窗口外观，点击预览卡片即可选择；应用图标作用于 Dock / 任务栏；界面语言支持中文与 English。") {
 		t.Fatal("long settings card description should be folded into the title tooltip")
+	}
+	checkTesterClean(t, tt)
+}
+
+// TestUpdateCardRejectsInvalidMirrorBeforePersisting verifies the immediate
+// update action validates the optional mirror before saving it or starting a
+// download, so a typo cannot poison preferences or hit the network.
+func TestUpdateCardRejectsInvalidMirrorBeforePersisting(t *testing.T) {
+	st := newTestState(t)
+	rel := &update.Release{
+		Version: "0.9.9",
+		Notes:   "test release notes",
+		Assets: []update.Asset{
+			{Name: "esduo-0.9.9-arm64-portable.zip", URL: "https://example.com/a.zip", Size: 1024},
+			{Name: "esduo-setup-0.9.9-amd64.exe", URL: "https://example.com/a.exe", Size: 1024},
+			{Name: "esduo-0.9.9-linux-amd64.tar.gz", URL: "https://example.com/a.tar.gz", Size: 1024},
+		},
+	}
+	st.Update.Checked.Set(true)
+	st.Update.Release.Set(rel)
+	tt := ui.NewTester(func() { Root(st) }, 1380, 900)
+	t.Cleanup(tt.Close)
+	if err := tt.Click("打开设置"); err != nil {
+		t.Fatalf("open settings: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("关于"); err != nil {
+		t.Fatalf("open about: %v", err)
+	}
+	tt.Frame()
+	scrollSettingsTo(t, tt, "立即更新")
+	tt.Frame()
+	if err := tt.Click("下载镜像"); err != nil {
+		t.Fatalf("focus mirror field: %v", err)
+	}
+	tt.Type("http://insecure.example/")
+	if err := tt.Click("立即更新"); err != nil {
+		t.Fatalf("click update: %v", err)
+	}
+	tt.Frame()
+	if got := st.Prefs.Peek().UpdateMirror; got != "" {
+		t.Fatalf("invalid mirror was persisted: %q", got)
+	}
+	if st.Update.Installing.Peek() {
+		t.Fatal("invalid mirror started an install")
+	}
+	if got := st.Update.InstallErr.Peek(); !strings.Contains(got, "https://") {
+		t.Fatalf("invalid mirror error = %q, want https validation error", got)
 	}
 	checkTesterClean(t, tt)
 }

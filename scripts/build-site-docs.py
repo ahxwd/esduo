@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 VERSION = json.loads((ROOT / "mygo.json").read_text(encoding="utf-8"))["version"]
-UPDATED = "2026-12-25"
+UPDATED = "2026-12-27"
 SITE = "https://esduo.pages.dev"
 GITHUB = "https://github.com/ahxwd/esduo"
 

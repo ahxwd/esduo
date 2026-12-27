@@ -244,9 +244,9 @@
 <li><strong>Paging</strong>: the result table follows the page size and scrolls through hits.</li>
 </ul>
 <h2 id="chapter-7">6. Any Request console</h2>
-<p>Click <strong>Any Request</strong> in the sidebar. The configured cluster address is always visible in the header before sending. On read-only connections <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> requests and mutation-capable <code>POST</code> endpoints (<code>_delete_by_query</code>, <code>_update_by_query</code>, <code>_bulk</code>, <code>_close</code>, <code>_aliases</code>, <code>_cluster/settings</code>, …) are blocked before they leave the app; only read-only POST endpoints such as <code>_search</code>, <code>_count</code>, <code>_mget</code>, <code>_analyze</code> and <code>_explain</code> are allowed.</p>
+<p>Click <strong>Any Request</strong> in the sidebar. The API address field is prefilled with the active cluster node (e.g. <code>http://127.0.0.1:9200/_search</code>) instead of repeating the address in the page header, and stays in sync after switching or reconnecting. On read-only connections <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> requests and mutation-capable <code>POST</code> endpoints (<code>_delete_by_query</code>, <code>_update_by_query</code>, <code>_bulk</code>, <code>_close</code>, <code>_aliases</code>, <code>_cluster/settings</code>, …) are blocked before they leave the app; only read-only POST endpoints such as <code>_search</code>, <code>_count</code>, <code>_mget</code>, <code>_analyze</code> and <code>_explain</code> are allowed.</p>
 <ul>
-<li><strong>Method and path</strong>: <code>GET</code> / <code>POST</code> / <code>PUT</code> / <code>DELETE</code> / <code>HEAD</code> / <code>PATCH</code>; a missing leading <code>/</code> is added automatically.</li>
+<li><strong>Method and API address</strong>: <code>GET</code> / <code>POST</code> / <code>PUT</code> / <code>DELETE</code> / <code>HEAD</code> / <code>PATCH</code>. The address field accepts a full URL or a relative path: a full URL must point at a node configured for the active connection (only its path and query are sent; other hosts and embedded credentials are rejected), while relative paths get a leading <code>/</code>.</li>
 <li><strong>Body</strong>: JSON editor with live validation, Pretty formatting and Clear.</li>
 <li><strong>Presets</strong>: a menu of common endpoints including cluster info, health, state, nodes, stats, <code>_cat/*</code>, templates and <code>_search</code>.</li>
 <li><strong>Request history</strong>: deduplicated by method and path, keeping up to 100 entries; click to restore into the editor; persisted per connection to <code>request_history.json</code> (0600) so clusters never share or overwrite each other&#x27;s history.</li>
@@ -273,7 +273,7 @@
 <h3>Logs and About</h3>
 <ul>
 <li><strong>Logs</strong>: enable debug mode to write <code>debug.log</code> in the config directory (never passwords, API keys or tokens); copy, export, clear and open the log directory, or use <strong>Report an issue</strong> to bundle the zipped log with a prefilled GitHub Issue.</li>
-<li><strong>About</strong>: current version, open-source license (GNU AGPL-3.0) and third-party dependency notices, in-app changelog for the current release, update channel / feed URL / access token, check for updates and install updates.</li>
+<li><strong>About</strong>: current version, open-source license (GNU AGPL-3.0) and third-party dependency notices, in-app changelog for the current release, update channel and check for updates; a newer release can be downloaded and installed in place with an optional HTTPS download mirror, mandatory official SHA-256 verification, visible download / install progress and an immediate restart action.</li>
 </ul>
 <h3>App lock and biometrics</h3>
 <figure class="doc-figure"><a href="/assets/img/screenshots/en/06-lock.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/en/06-lock.png" alt="App lock screen" width="1440" height="900" loading="lazy"></a><figcaption>App lock screen</figcaption></figure>

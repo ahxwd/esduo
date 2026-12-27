@@ -3,7 +3,7 @@
 Release notes for the current version come first in English, followed by the Chinese version. This file only contains the latest release; older release notes live on previous GitHub Releases: https://github.com/ahxwd/esduo/releases
 本文件仅保留本次发布的更新日志，英文在前、中文在后；历史版本说明请查看之前的 GitHub Releases：https://github.com/ahxwd/esduo/releases
 
-## v0.2.2 (2026-12-25)
+## v0.2.2 (2026-12-27)
 
 ### English
 
@@ -11,6 +11,11 @@ Release notes for the current version come first in English, followed by the Chi
 - **Index details dialog**: the index table and context menu gain Index details, showing basic index attributes plus every `GET {index}/_settings?flat_settings=true` setting (refresh interval, creation time, UUID, created version, store type, codec, routing / allocation, etc.) with copy / raw JSON view, and a shard disk location table derived from the nodes' `fs.data[]` paths and mount points.
 - **Per-disk usage**: nodes now collect each `_nodes/stats/fs` `fs.data[]` entry; the node detail dialog shows a per-disk capacity table and the cluster overview adds a collapsible Disks card listing every node's disks with path, mount point, type, total, used, available and usage percentage.
 - **Shard distribution matrix**: the cluster overview adds a collapsible node × index matrix rendering shards as small coloured squares — green STARTED, yellow initializing / recovering, blue relocating, grey unassigned; solid squares are primaries and tinted squares replicas, with the shard number inside, hover tooltips for state / reason, click-to-open shard details with allocation diagnostics, dynamic column widths, and an unassigned row at the end.
+
+#### In-app online updates and concise UI
+- **In-app online updates**: when a newer release is found, EsDuo downloads and installs it in place instead of only opening the release page — signed builds prefer the MyGo native updater; other builds select the platform installer or portable package, download through an optional HTTPS mirror with automatic GitHub fallback, always verify the official SHA-256 checksum (from release metadata or `SHA256SUMS.txt`), show download / install phases with byte progress, and offer an immediate restart after installation.
+- **Simplified UI copy**: long settings, form and page explanations fold automatically into label tooltips, redundant page hints were removed and the duplicate query-field refresh button was dropped, keeping pages compact while full explanations remain one hover away.
+- **Any Request prefilled API address**: the API address field is prefilled with the active cluster node (for example `http://127.0.0.1:9200/_search`) instead of repeating the address in the page header; presets and history rewrite relative paths against the current node, full URLs are validated against the connection's configured nodes before sending (preventing credentials from leaving for other hosts), and the address follows reconnects.
 
 #### Security and reliability hardening
 - **Read-only Any Request blocks mutation POSTs**: read-only connections now also reject mutation-capable `POST` endpoints (`_delete_by_query`, `_update_by_query`, `_bulk`, `_doc`, `_close`, `_refresh`, `_aliases`, `_cluster/settings`, `_reindex`, `_snapshot`, …); only known read-only `POST` search / lookup / analysis endpoints (`_search`, `_count`, `_mget`, `_analyze`, `_explain`, …) remain allowed.
@@ -33,6 +38,11 @@ Release notes for the current version come first in English, followed by the Chi
 - **索引详情对话框**：索引表与右键菜单新增「索引详情」，展示索引基本信息与 `GET {index}/_settings?flat_settings=true` 全部设置（刷新间隔、创建时间、UUID、创建版本、存储类型、codec、路由 / 分配等），支持复制 / 查看原始设置 JSON，并根据节点 `fs.data[]` 数据目录 / 挂载点显示分片磁盘位置表。
 - **逐盘占用**：节点采集 `_nodes/stats/fs` 的每个 `fs.data[]` 条目；节点详情展示逐盘容量明细，集群概览新增可折叠「磁盘（Disks）」卡片，逐块列出节点、磁盘路径、挂载点、类型、总容量、已用、可用与使用率。
 - **分片分布矩阵**：集群概览新增可折叠的节点 × 索引矩阵，用彩色小方块表示分片——绿色 STARTED、黄色初始化 / 恢复中、蓝色迁移中、灰色未分配；实心方块为主分片、浅色为副本，方块内显示分片号，悬停显示状态 / 原因，点击方块打开分片详情与分配诊断，列宽自适应分片数，未分配分片单独占最后一行。
+
+#### 应用内在线更新与精简界面
+- **应用内在线更新**：发现新版本后可在应用内直接下载并覆盖安装，不再只打开发布页面——签名构建优先使用 MyGo 原生自更新；其余构建自动选择当前平台的安装包或便携包，支持可选 HTTPS 下载镜像并自动回退 GitHub 直连，始终使用官方 SHA-256 校验值（发布元数据或 `SHA256SUMS.txt`）验证，展示下载 / 安装阶段与字节进度，安装完成后可立即重启。
+- **精简 UI 文案**：设置项、表单与页面的长说明自动折叠到标签 Tooltip，移除冗余页面提示与重复的查询字段刷新按钮，页面保持紧凑，完整说明仍可悬停查看。
+- **任意请求接口地址自动带入集群**：接口地址文本框自动带入当前打开集群的节点地址（如 `http://127.0.0.1:9200/_search`），不再在页面顶栏重复显示；预置请求与历史记录会按当前节点补全相对路径，发送前校验完整 URL 必须指向当前连接配置的节点（避免凭据发送到其它主机），重连后地址自动同步。
 
 #### 安全性与可靠性加固
 - **只读任意请求拦截写 POST**：只读连接进一步拦截会修改状态的 `POST` 端点（`_delete_by_query`、`_update_by_query`、`_bulk`、`_doc`、`_close`、`_refresh`、`_aliases`、`_cluster/settings`、`_reindex`、`_snapshot` 等），仅放行已知只读查询 / 检索 / 分析类 `POST`（`_search`、`_count`、`_mget`、`_analyze`、`_explain` 等）。

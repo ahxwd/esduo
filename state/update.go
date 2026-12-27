@@ -162,6 +162,10 @@ func (s *AppState) InstallUpdate(c *ui.Context) {
 	if rel == nil {
 		return
 	}
+	// Clear any previous outcome before the early validation in the install
+	// branches so a stale success banner never lingers behind a new error.
+	us.Installed.Set(false)
+	us.InstallErr.Set("")
 	if rel.Native && mygo.Updater.Enabled() {
 		s.installNative(c, rel)
 		return

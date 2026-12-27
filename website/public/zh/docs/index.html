@@ -244,9 +244,9 @@
 <li><strong>分页</strong>：结果表格支持通过每页条数与滚动浏览命中数据。</li>
 </ul>
 <h2 id="chapter-7">6. 任意请求控制台</h2>
-<p>点击侧边栏「任意请求」打开控制台。顶部常驻显示配置的集群地址，发送前即可确认请求目标。只读连接下 <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> 请求以及会修改状态的 <code>POST</code> 端点（如 <code>_delete_by_query</code>、<code>_update_by_query</code>、<code>_bulk</code>、<code>_close</code>、<code>_aliases</code>、<code>_cluster/settings</code>）会在发出前被拦截，仅允许 <code>_search</code>、<code>_count</code>、<code>_mget</code>、<code>_analyze</code>、<code>_explain</code> 等只读 <code>POST</code>。</p>
+<p>点击侧边栏「任意请求」打开控制台。接口地址文本框会自动带入当前打开集群的节点地址（如 <code>http://127.0.0.1:9200/_search</code>），不再把地址重复显示在页面顶栏；切换或重连连接后地址会同步更新。只读连接下 <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> 请求以及会修改状态的 <code>POST</code> 端点（如 <code>_delete_by_query</code>、<code>_update_by_query</code>、<code>_bulk</code>、<code>_close</code>、<code>_aliases</code>、<code>_cluster/settings</code>）会在发出前被拦截，仅允许 <code>_search</code>、<code>_count</code>、<code>_mget</code>、<code>_analyze</code>、<code>_explain</code> 等只读 <code>POST</code>。</p>
 <ul>
-<li><strong>方法与路径</strong>：支持 <code>GET</code> / <code>POST</code> / <code>PUT</code> / <code>DELETE</code> / <code>HEAD</code> / <code>PATCH</code>，路径自动补全前导 <code>/</code>。</li>
+<li><strong>方法与接口地址</strong>：支持 <code>GET</code> / <code>POST</code> / <code>PUT</code> / <code>DELETE</code> / <code>HEAD</code> / <code>PATCH</code>。地址框支持完整 URL 或相对路径：完整 URL 必须指向当前连接配置的节点（只取路径与查询串发送，指向其它主机或内嵌凭据的地址会被拒绝），相对路径自动补全前导 <code>/</code>。</li>
 <li><strong>请求体</strong>：JSON 编辑器，实时校验格式，提供 Pretty 格式化与清空。</li>
 <li><strong>预置请求</strong>：菜单提供集群信息、健康、状态、节点、统计、<code>_cat/*</code>、模板、<code>_search</code> 等常用端点。</li>
 <li><strong>请求历史</strong>：按方法与路径去重，最多保留最近 100 条，点击回填编辑器；按连接隔离持久化到 <code>request_history.json</code>（0600），不同集群互不串历史。</li>
@@ -273,7 +273,7 @@
 <h3>日志与关于</h3>
 <ul>
 <li><strong>日志</strong>：开启调试模式后写入配置目录的 <code>debug.log</code>（不记录密码、API Key 与 Token）；可复制、导出、清空日志与打开日志目录，或使用「反馈问题」把压缩日志随 GitHub Issue 提交。</li>
-<li><strong>关于</strong>：显示当前版本、开源许可（GNU AGPL-3.0）与第三方依赖声明、更新日志（应用内查看当前版本说明）、软件更新通道 / 更新源 / 访问 Token、检查更新与下载安装更新。</li>
+<li><strong>关于</strong>：显示当前版本、开源许可（GNU AGPL-3.0）与第三方依赖声明、更新日志（应用内查看当前版本说明）、软件更新通道与检查更新；发现新版本后可在应用内直接下载并覆盖安装（可配置 HTTPS 下载镜像，始终使用官方 SHA-256 校验值验证，展示下载 / 安装进度，完成后可立即重启）。</li>
 </ul>
 <h3>应用锁与生物识别</h3>
 <figure class="doc-figure"><a href="/assets/img/screenshots/zh-CN/06-lock.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/zh-CN/06-lock.png" alt="应用锁屏" width="1440" height="900" loading="lazy"></a><figcaption>应用锁屏</figcaption></figure>
