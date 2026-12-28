@@ -16,6 +16,7 @@ __MACOSX/
 /.workbuddy/
 /.tmpwrap/
 /.tmpwrap2/
+/feature-list.md
 *.log
 
 # Reference-only upstream sources and scratch analysis files
