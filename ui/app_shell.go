@@ -129,6 +129,9 @@ type shellState struct {
 	notif        *notificationCenter
 	allTabsOpen  *ui.Signal[bool]
 	allTabsQuery *ui.Signal[string]
+	paletteOpen  *ui.Signal[bool]
+	paletteQuery *ui.Signal[string]
+	paletteIndex *ui.Signal[int]
 }
 
 var shellStates sync.Map
@@ -141,6 +144,9 @@ func shellFor(st *state.AppState) *shellState {
 			notif:        newNotificationCenter(),
 			allTabsOpen:  ui.NewSignal(false),
 			allTabsQuery: ui.NewSignal(""),
+			paletteOpen:  ui.NewSignal(false),
+			paletteQuery: ui.NewSignal(""),
+			paletteIndex: ui.NewSignal(0),
 		}
 	}
 	if v, ok := shellStates.Load(st); ok {
@@ -152,6 +158,9 @@ func shellFor(st *state.AppState) *shellState {
 		notif:        newNotificationCenter(),
 		allTabsOpen:  ui.NewSignal(false),
 		allTabsQuery: ui.NewSignal(""),
+		paletteOpen:  ui.NewSignal(false),
+		paletteQuery: ui.NewSignal(""),
+		paletteIndex: ui.NewSignal(0),
 	}
 	actual, _ := shellStates.LoadOrStore(st, sh)
 	return actual.(*shellState)

@@ -8,6 +8,7 @@ package uiapp
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"runtime"
 	"strconv"
@@ -96,6 +97,25 @@ func formatScaleKey(v float64) string {
 	return strconv.FormatFloat(v, 'f', -1, 64)
 }
 
+// formatPercentKey formats a scale multiplier as editable percent text.
+func formatPercentKey(v float64) string {
+	return fmt.Sprintf("%.0f", math.Round(v*100))
+}
+
+// parsePercentSetting parses a user-entered percent value (optionally with a
+// trailing %) into a multiplier, rejecting values outside [minPct, maxPct].
+func parsePercentSetting(raw string, minPct, maxPct float64) (float64, error) {
+	text := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(raw), "%"))
+	if text == "" {
+		return 0, strconv.ErrSyntax
+	}
+	pct, err := strconv.ParseFloat(text, 64)
+	if err != nil || math.IsNaN(pct) || math.IsInf(pct, 0) || pct < minPct || pct > maxPct {
+		return 0, strconv.ErrRange
+	}
+	return pct / 100, nil
+}
+
 // settingItem stacks one setting vertically: its label, its control and an
 // optional hint, all left-aligned from top to bottom.
 func settingItem(label, hint string, control func()) {
@@ -153,7 +173,7 @@ func themePreviewGrid(selected *ui.Signal[string]) {
 			selectedAttr := func() bool { return selected.Get() == key }
 			ui.Column().Style(s.Width(146), s.Gap(space1)).Children(func() {
 				ui.Column().Style(
-					s.Width(s.Fill), s.Height(84), s.Radius(8), s.Overflow(s.Clip),
+					s.Width(s.Fill), s.Height(84), s.Radius(radiusLg), s.Overflow(s.Clip),
 					s.Background(bg), s.BorderWidth(1), s.BorderColor(border),
 					s.Cursor(s.CursorPointer),
 					s.When(selectedAttr,
@@ -163,35 +183,93 @@ func themePreviewGrid(selected *ui.Signal[string]) {
 				).Label(tr("主题：") + themeLabel(key)).Tooltip(themeLabel(key)).OnClick(func() {
 					selected.Set(key)
 				}).Children(func() {
+					if key == themeSystem {
+						// Follow-system preview: a split miniature window, half
+						// dark (black) and half light (white), so it reads as
+						// both appearances instead of only the current one.
+						dark := ui.DarkTheme()
+						light := ui.LightTheme()
+						miniHalf := func(t *ui.Theme) {
+							ui.Column().Style(
+								s.Grow(1), s.Height(s.Fill), s.Background(t.Background),
+								s.Direction(s.Vertical),
+							).Children(func() {
+								ui.Row().Style(
+									s.Width(s.Fill), s.Height(17), s.Padding(0, space1),
+									s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1),
+									s.Background(t.Surface), s.BorderWidth(0, 0, 1, 0), s.BorderColor(t.Border),
+								).Children(func() {
+									for i := 0; i < 3; i++ {
+										ui.Box().Style(s.Width(4), s.Height(4), s.Radius(2), s.Background(t.TextMuted.Alpha(0.55)))
+									}
+								})
+								ui.Column().Style(
+									s.Grow(1), s.Width(s.Fill), s.Padding(space2, space1), s.Gap(space1),
+									s.Direction(s.Vertical),
+								).Children(func() {
+									ui.Box().Style(s.Width(20), s.Height(4), s.Radius(2), s.Background(t.Text.Alpha(0.75)))
+									ui.Box().Style(s.Width(28), s.Height(4), s.Radius(2), s.Background(t.TextMuted.Alpha(0.55)))
+									ui.Box().Style(s.Width(16), s.Height(8), s.Radius(radiusSm), s.Background(t.Accent))
+								})
+							})
+						}
+						ui.Row().Style(
+							s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Horizontal),
+						).Children(func() {
+							miniHalf(dark)
+							miniHalf(light)
+						})
+						return
+					}
 					// Miniature title bar with the three macOS-style dots.
 					ui.Row().Style(
-						s.Width(s.Fill), s.Height(17), s.Padding(0, 6),
+						s.Width(s.Fill), s.Height(17), s.Padding(0, space2),
 						s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1),
 						s.Background(surface), s.BorderWidth(0, 0, 1, 0), s.BorderColor(border),
 					).Children(func() {
-						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.RGBA(255, 95, 86, 0.9)))
-						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.RGBA(255, 189, 46, 0.9)))
-						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.RGBA(39, 201, 63, 0.9)))
+						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(radiusSm), s.Background(s.RGBA(255, 95, 86, 0.9)))
+						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(radiusSm), s.Background(s.RGBA(255, 189, 46, 0.9)))
+						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(radiusSm), s.Background(s.RGBA(39, 201, 63, 0.9)))
 					})
 					ui.Row().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 						// Sidebar column.
 						ui.Column().Style(
-							s.Width(34), s.Height(s.Fill), s.Padding(6, 5), s.Gap(space1),
+							s.Width(34), s.Height(s.Fill), s.Padding(space2, space1), s.Gap(space1),
 							s.Background(surface), s.BorderWidth(0, 1, 0, 0), s.BorderColor(border),
 						).Children(func() {
 							for i := 0; i < 3; i++ {
 								ui.Box().Style(s.Width(20), s.Height(4), s.Radius(2), s.Background(muted.Alpha(0.45)))
 							}
 						})
-						// Content column.
-						ui.Column().Style(s.Grow(1), s.Gap(space1), s.Padding(8, 7), s.Background(bg)).Children(func() {
-							ui.Box().Style(s.Width(42), s.Height(6), s.Radius(3), s.Background(text.Alpha(0.78)))
+						// Content column: title line, body line, primary action
+						// and tiny semantic swatches so themes differing mainly in
+						// accent / success / warning colors read at a glance.
+						ui.Column().Style(s.Grow(1), s.Gap(space1), s.Padding(space2, space2), s.Background(bg)).Children(func() {
+							ui.Box().Style(s.Width(42), s.Height(6), s.Radius(radiusSm), s.Background(text.Alpha(0.78)))
 							ui.Box().Style(s.Width(60), s.Height(4), s.Radius(2), s.Background(muted.Alpha(0.5)))
 							ui.Row().Style(s.Direction(s.Horizontal), s.Gap(space1), s.Align(s.Center)).Children(func() {
-								ui.Box().Style(s.Width(30), s.Height(10), s.Radius(5), s.Background(accent))
-								ui.Box().Style(s.Width(22), s.Height(4), s.Radius(2), s.Background(muted.Alpha(0.5)))
+								ui.Box().Style(s.Width(26), s.Height(10), s.Radius(5), s.Background(accent))
+								ui.Box().Style(s.Width(8), s.Height(8), s.Radius(4), s.Background(preview.Success))
+								ui.Box().Style(s.Width(8), s.Height(8), s.Radius(4), s.Background(preview.Warning))
+								ui.Box().Style(s.Width(8), s.Height(8), s.Radius(4), s.Background(preview.Danger))
 							})
 						})
+					})
+				})
+				ui.Dynamic(func() {
+					if !selectedAttr() {
+						return
+					}
+					// Non-color selection cue: accent check badge at the card's
+					// top-right corner, clickable like the card itself.
+					ui.Box().Style(
+						s.Position(s.Absolute), s.Right(6), s.Top(6),
+						s.Width(18), s.Height(18), s.Radius(9),
+						s.Background(s.Palette.Accent), s.BorderWidth(1), s.BorderColor(s.Palette.AccentText),
+						s.Align(s.Center), s.Justify(s.Center),
+						s.Shadow(s.BoxShadow{Y: 1, Blur: 4, Color: s.RGBA(0, 0, 0, 0.25)}),
+					).OnClick(func() { selected.Set(key) }).Children(func() {
+						ui.Text("✓").Style(s.FontSize(fs(fontCaption)), s.FontWeight(s.Bold), s.LineHeight(1), s.TextColor(s.Palette.AccentText))
 					})
 				})
 				ui.Text(themeLabel(key)).Style(
@@ -213,6 +291,9 @@ func themePreviewGrid(selected *ui.Signal[string]) {
 		}
 		ui.Column().Style(s.Width(s.Fill), s.Gap(space4)).Children(func() {
 			themeGroup(tr("系统主题"), []string{themeSystem})
+			ui.Show(func() bool { return selected.Get() == themeSystem }, func() {
+				ui.Text(tr("跟随系统：按系统外观自动在浅色 / 深色主题间切换")).Style(hintStyle).Tooltip(tr("系统切换浅色 / 深色外观时，应用标题栏、菜单与界面配色同步切换。"))
+			})
 			themeGroup(tr("浅色主题"), lightThemeModes)
 			themeGroup(tr("深色主题"), darkThemeModes)
 		})
@@ -284,10 +365,14 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 		theme := ui.NewSignal(themeModes[themeIndex(prefs.Theme)])
 		appIcon := ui.NewSignal(prefs.EffectiveAppIcon())
 		customIconVer := ui.NewSignal(0)
+		backgroundImage := ui.NewSignal(prefs.BackgroundImage)
+		backgroundVer := ui.NewSignal(0)
 		fontFamily := ui.NewSignal(prefs.EffectiveFontFamily())
-		fontScale := ui.NewSignal(formatScaleKey(prefs.EffectiveFontScale()))
+		fontScale := ui.NewSignal(formatPercentKey(prefs.EffectiveFontScale()))
+		zoom := ui.NewSignal(formatPercentKey(prefs.EffectiveZoom()))
 		language := ui.NewSignal(prefs.EffectiveLanguage())
-		opacity := ui.NewSignal(formatScaleKey(prefs.EffectiveWindowOpacity()))
+		opacity := ui.NewSignal(formatPercentKey(prefs.EffectiveWindowOpacity()))
+		logRetention := ui.NewSignal(strconv.Itoa(prefs.EffectiveLogRetentionDays()))
 		defaultSize := ui.NewSignal(strconv.Itoa(prefs.EffectiveDefaultSize()))
 		autoConnect := ui.NewSignal(prefs.AutoConnect)
 		debugMode := ui.NewSignal(prefs.DebugMode)
@@ -308,10 +393,14 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 			theme.Set(themeModes[themeIndex(p.Theme)])
 			appIcon.Set(p.EffectiveAppIcon())
 			customIconVer.Set(customIconVer.Peek() + 1)
+			backgroundImage.Set(p.BackgroundImage)
+			backgroundVer.Set(backgroundVer.Peek() + 1)
 			fontFamily.Set(p.EffectiveFontFamily())
-			fontScale.Set(formatScaleKey(p.EffectiveFontScale()))
+			fontScale.Set(formatPercentKey(p.EffectiveFontScale()))
+			zoom.Set(formatPercentKey(p.EffectiveZoom()))
 			language.Set(p.EffectiveLanguage())
-			opacity.Set(formatScaleKey(p.EffectiveWindowOpacity()))
+			opacity.Set(formatPercentKey(p.EffectiveWindowOpacity()))
+			logRetention.Set(strconv.Itoa(p.EffectiveLogRetentionDays()))
 			defaultSize.Set(strconv.Itoa(p.EffectiveDefaultSize()))
 			autoConnect.Set(p.AutoConnect)
 			debugMode.Set(p.DebugMode)
@@ -371,9 +460,29 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 				formErr.Set(tr("请先设置应用锁密码，再开启自动锁定"))
 				return false
 			}
-			oVal, oerr := strconv.ParseFloat(opacity.Peek(), 64)
+			fScale, ferr := parsePercentSetting(fontScale.Peek(), storage.MinFontScale*100, storage.MaxFontScale*100)
+			if ferr != nil {
+				formErr.Set(fmt.Sprintf(tr("字体大小需为 %d–%d 的百分比"), int(math.Round(storage.MinFontScale*100)), int(math.Round(storage.MaxFontScale*100))))
+				return false
+			}
+			zVal, zerr := parsePercentSetting(zoom.Peek(), storage.MinZoom*100, storage.MaxZoom*100)
+			if zerr != nil {
+				formErr.Set(fmt.Sprintf(tr("界面缩放需为 %d–%d 的百分比"), int(math.Round(storage.MinZoom*100)), int(math.Round(storage.MaxZoom*100))))
+				return false
+			}
+			oVal, oerr := parsePercentSetting(opacity.Peek(), 50, 100)
 			if oerr != nil {
-				oVal = 1
+				formErr.Set(tr("窗口透明度需为 50–100 的百分比"))
+				return false
+			}
+			logDays, lerr := strconv.Atoi(strings.TrimSpace(logRetention.Peek()))
+			if lerr != nil || logDays < storage.MinLogRetentionDays || logDays > storage.MaxLogRetentionDays {
+				formErr.Set(fmt.Sprintf(tr("日志保留周期需为 %d–%d 天的整数"), storage.MinLogRetentionDays, storage.MaxLogRetentionDays))
+				return false
+			}
+			if backgroundImage.Peek() && !hasBackgroundImage(st.Store.Dir) {
+				formErr.Set(tr("请先选择背景图图片"))
+				return false
 			}
 			if appIcon.Peek() == appIconCustom && !hasCustomIcon(st.Store.Dir) {
 				formErr.Set(tr("请选择自定义图标图片"))
@@ -383,13 +492,14 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 			np := st.Prefs.Peek()
 			np.Theme = theme.Peek()
 			np.AppIcon = appIcon.Peek()
+			np.BackgroundImage = backgroundImage.Peek()
 			np.FontFamily = fontFamily.Peek()
-			if fsv, ferr := strconv.ParseFloat(fontScale.Peek(), 64); ferr == nil {
-				np.FontScale = fsv
-			}
+			np.FontScale = fScale
+			np.Zoom = zVal
 			np.Language = language.Peek()
 			i18n.Set(np.EffectiveLanguage())
 			np.WindowOpacity = oVal
+			np.LogRetentionDays = logDays
 			np.DefaultSize = size
 			np.AutoConnect = autoConnect.Peek()
 			np.DebugMode = debugMode.Peek()
@@ -411,6 +521,9 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 			st.SetDebugEnabled(np.DebugMode)
 			mygo.Updater.SetPrereleases(np.EffectiveUpdateChannel() == update.ChannelPrerelease)
 			applyDisplayPrefs(c, np, st.Store.Dir)
+			if st.Debug != nil {
+				st.Debug.SetRetentionDays(np.EffectiveLogRetentionDays())
+			}
 			st.Debugf("settings", tr("保存设置：主题=%s 字体=%s 语言=%s 默认每页=%d 自动连接=%v 调试模式=%v 应用锁=%v 自动锁定=%d分钟"),
 				np.Theme, np.EffectiveFontFamily(), np.EffectiveLanguage(), np.EffectiveDefaultSize(),
 				np.AutoConnect, np.DebugMode, st.AppLockSet.Peek(), np.AutoLockMinutes)
@@ -430,6 +543,47 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 			}
 			settingsNotice.Set(tr("设置已应用"))
 			c.Toast(tr("设置已应用"))
+		}
+
+		// pickBackgroundImage asks for a local PNG / JPEG and stores it as the
+		// config-dir background image for the window backdrop.
+		pickBackgroundImage := func() {
+			go func() {
+				paths, derr := mygo.Dialog.Open(mygo.OpenDialogOptions{
+					Title: tr("选择背景图"),
+					Filters: []mygo.FileFilter{
+						{Name: tr("图片文件"), Extensions: []string{"png", "jpg", "jpeg"}},
+						{Name: tr("所有文件"), Extensions: []string{"*"}},
+					},
+				})
+				if derr != nil || len(paths) == 0 {
+					return
+				}
+				data, rerr := readBackgroundImage(paths[0])
+				if rerr == nil {
+					rerr = saveBackgroundImage(st.Store.Dir, data)
+				}
+				c.Post(func() {
+					if rerr != nil {
+						c.AddToast(ui.Toast{Title: tr("设置背景图失败"), Description: rerr.Error(), Type: "error"})
+						return
+					}
+					backgroundImage.Set(true)
+					backgroundVer.Set(backgroundVer.Peek() + 1)
+					settingsNotice.Set(tr("已选择背景图，点击应用或保存设置生效"))
+					c.Toast(tr("已选择背景图"))
+				})
+			}()
+		}
+		clearBackgroundImage := func() {
+			if err := removeBackgroundImage(st.Store.Dir); err != nil {
+				c.AddToast(ui.Toast{Title: tr("清除背景图失败"), Description: err.Error(), Type: "error"})
+				return
+			}
+			backgroundImage.Set(false)
+			backgroundVer.Set(backgroundVer.Peek() + 1)
+			settingsNotice.Set(tr("已清除背景图，点击应用或保存设置生效"))
+			c.Toast(tr("已清除背景图"))
 		}
 
 		// pickCustomIcon asks for a local PNG / JPEG, crops it to a square
@@ -579,14 +733,14 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 		cats := []settingsCategory{
 			newSettingsCategory("general", tr("通用"),
 				"通用", "外观", "主题", "主题预览", "颜色", "配色", "theme", "appearance", "应用图标", "图标", "icon",
-				"字体", "字型", "font", "界面语言", "语言", "language", "透明度", "不透明度", "opacity",
+				"字体", "字型", "font", "字体大小", "字号", "界面缩放", "缩放", "zoom", "界面语言", "语言", "language", "透明度", "不透明度", "opacity", "背景图", "背景", "background",
 				"启动", "自动连接", "连接", "startup", "auto connect", "配置目录", "config", "目录",
 				"导出", "导入", "export", "import", "应用锁", "密码", "锁定", "自动锁定", "生物识别", "Touch ID",
 				"Windows Hello", "app lock", "lock", "password", "biometric"),
 			newSettingsCategory("browse", tr("浏览与查询"),
 				"浏览", "查询", "每页", "条数", "分页", "默认", "browse", "query", "page", "size"),
 			newSettingsCategory("logs", tr("日志"),
-				"日志", "调试", "调试模式", "反馈", "反馈问题", "压缩", "Issue", "log", "debug", "feedback", "issue", "zip"),
+				"日志", "调试", "调试模式", "日志保留", "归档", "压缩", "反馈", "反馈问题", "Issue", "log", "debug", "retention", "archive", "feedback", "issue", "zip"),
 			newSettingsCategory("about", tr("关于"),
 				"关于", "更新", "升级", "版本", "软件更新", "检查更新", "自动检查更新", "更新通道",
 				"更新日志", "官网", "GitHub", "赞助", "许可", "开源", "开源许可", "AGPL", "AGPL-3.0", "第三方", "协议",
@@ -670,7 +824,7 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 						switch key {
 						case "general":
 							// Appearance: theme previews, app icon and language.
-							settingsCard(tr("外观"), tr("主题决定配色与原生窗口外观，点击预览卡片即可选择；应用图标作用于 Dock / 任务栏；界面语言支持中文与 English。"), func() {
+							settingsCard(tr("外观"), tr("主题决定配色与原生窗口外观，点击预览卡片即可选择；应用图标作用于 Dock / 任务栏；可设置窗口背景图；界面语言支持中文与 English。"), func() {
 								settingItem(tr("主题"), tr("点击卡片预览并选择主题。"), func() {
 									themePreviewGrid(theme)
 								})
@@ -694,21 +848,56 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 										})
 									})
 								})
+								settingItem(tr("背景图"), tr("选择本地 PNG / JPEG 作为窗口背景（最大 32 MB、8192×8192）；面板以半透明显示，保存或应用后生效。"), func() {
+									ui.Dynamic(func() {
+										_ = backgroundVer.Get()
+										hasImage := backgroundImage.Get() && hasBackgroundImage(st.Store.Dir)
+										ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
+											if hasImage {
+												if bmp := backgroundImageBitmap(st.Store.Dir); bmp != nil {
+													ui.Image(bmp).Fit(ui.Cover).Style(s.Width(96), s.Height(54), s.Radius(radiusMd))
+												}
+												ui.Text(tr("已启用自定义背景图")).Style(hintStyle)
+											} else {
+												ui.Text(tr("未设置背景图")).Style(hintStyle)
+											}
+											ui.Button(tr("选择背景图…")).Label(tr("选择背景图")).OnClick(pickBackgroundImage)
+											if hasImage || hasBackgroundImage(st.Store.Dir) {
+												ui.Button(tr("清除背景图")).Label(tr("清除背景图")).Style(ghostBtn).OnClick(clearBackgroundImage)
+											}
+										})
+									})
+								})
 								settingItem(tr("界面语言"), "", func() {
 									ui.SelectNamed(language, languageOptions, languageLabel).Label(tr("界面语言")).Style(s.Width(220))
 								})
 							})
 
-							// Display and layout: font family and window opacity.
-							settingsCard(tr("显示与布局"), tr("字体设置界面文字字体；透明度调整窗口不透明度。"), func() {
+							// Display and layout: fonts, sizes, zoom and opacity.
+							settingsCard(tr("显示与布局"), tr("字体设置界面文字字体；字体大小缩放界面文字；界面缩放等比放大整个界面（含间距与控件）；透明度调整窗口不透明度。"), func() {
 								settingItem(tr("字体"), tr("可选系统默认、无衬线、衬线与等宽字体。"), func() {
 									ui.SelectNamed(fontFamily, fontFamilyOptions, fontFamilyLabel).Label(tr("字体")).Style(s.Width(220))
 								})
-								settingItem(tr("字体大小"), tr("调整界面文字大小（80%–140%），不改变窗口缩放。"), func() {
-									ui.SelectNamed(fontScale, fontScaleOptions, percentLabel).Label(tr("字体大小")).Style(s.Width(220))
+								settingItem(tr("字体大小"), tr("80–140，默认 100"), func() {
+									ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
+										ui.TextInput(fontScale).Placeholder("80–140").Label(tr("字体大小")).Style(s.Width(140))
+										ui.Text("%").Style(hintStyle)
+										ui.Button(tr("重置")).Label(tr("重置字体大小为默认")).Style(ghostBtn).OnClick(func() { fontScale.Set("100") })
+									})
 								})
-								settingItem(tr("窗口透明度"), "", func() {
-									ui.SelectNamed(opacity, opacityOptions, percentLabel).Label(tr("窗口透明度")).Style(s.Width(220))
+								settingItem(tr("界面缩放"), tr("70–160，默认 100"), func() {
+									ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
+										ui.TextInput(zoom).Placeholder("70–160").Label(tr("界面缩放")).Style(s.Width(140))
+										ui.Text("%").Style(hintStyle)
+										ui.Button(tr("重置")).Label(tr("重置界面缩放为默认")).Style(ghostBtn).OnClick(func() { zoom.Set("100") })
+									})
+								})
+								settingItem(tr("窗口透明度"), tr("50–100，默认 100"), func() {
+									ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
+										ui.TextInput(opacity).Placeholder("50–100").Label(tr("窗口透明度")).Style(s.Width(140))
+										ui.Text("%").Style(hintStyle)
+										ui.Button(tr("重置")).Label(tr("重置窗口透明度为默认")).Style(ghostBtn).OnClick(func() { opacity.Set("100") })
+									})
 								})
 							})
 
@@ -814,8 +1003,31 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 										pill(tr("采集中"), "warning")
 									})
 								})
+								settingItem(tr("日志保留周期"), tr("压缩归档日志保留 1–90 天（默认 7 天）；当前 debug.log 超过 4 MiB 或跨天自动压缩归档，过期归档自动删除。"), func() {
+									ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
+										ui.TextInput(logRetention).Placeholder("1–90").Label(tr("日志保留周期")).Style(s.Width(120))
+										ui.Text(tr("天")).Style(hintStyle)
+										ui.Button(tr("立即压缩并清理")).Label(tr("立即压缩并清理日志")).Style(smallBtn).OnClick(func() {
+											if st.Debug == nil {
+												return
+											}
+											archived, removed, _, _, err := st.Debug.Maintain(time.Now())
+											if err != nil {
+												c.AddToast(ui.Toast{Title: tr("清理日志失败"), Description: err.Error(), Type: "error"})
+												return
+											}
+											c.Toast(fmt.Sprintf(tr("日志压缩归档 %d 个，清理过期归档 %d 个"), archived, removed))
+										})
+									})
+								})
 								if st.Debug != nil {
 									kvRow(tr("日志文件"), st.Debug.Path())
+									ui.Dynamic(func() {
+										count, bytes, _ := st.Debug.ArchiveStats()
+										if count > 0 {
+											ui.Text(fmt.Sprintf(tr("压缩归档：%d 个，共 %s"), count, formatBytes(bytes))).Style(hintStyle)
+										}
+									})
 								}
 								ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 									ui.Button(tr("复制日志")).Style(smallBtn).OnClick(func() {

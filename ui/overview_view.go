@@ -200,8 +200,16 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 			})
 			ui.Spacer()
 			ui.Show(rt.OverviewLoading, func() { ui.Spinner().Style(s.Width(14), s.Height(14)) })
-			ui.Button(tr("刷新")).Style(smallBtn).Disabled(rt.OverviewLoading).OnClick(func() {
-				st.RefreshOverview(ui.Current(), p.ID)
+			ui.Dynamic(func() {
+				ov := rt.Overview.Get()
+				if ov == nil || ov.FetchedAt.IsZero() {
+					return
+				}
+				ui.Text(tr("最近采集 ") + ov.FetchedAt.Format("15:04:05")).Style(hintStyle)
+			})
+			ui.Button(tr("刷新")).Style(smallBtn).Disabled(rt.OverviewLoading).PopoverMenuButton(func(m *ui.Menu) {
+				m.Item(tr("刷新集群概览")).OnClick(func() { st.RefreshOverview(ui.Current(), p.ID) })
+				m.Item(tr("仅刷新集群健康")).OnClick(func() { st.RefreshHealth(ui.Current(), p.ID) })
 			})
 			ui.Button(tr("索引管理")).Style(smallBtn).OnClick(func() {
 				st.SetActiveProfile(ui.Current(), p.ID)
@@ -317,6 +325,29 @@ func statTile(label, value, tone string) {
 	})
 }
 
+// statTileAction renders a stat tile that is clickable: it shows a trailing
+// arrow, keyboard focus and pointer feedback, and runs onClick to filter or
+// navigate.
+func statTileAction(label, value, tone, accessible string, onClick func()) {
+	ui.Column().Style(
+		s.Gap(space0), s.Padding(space2, space3), s.Radius(radiusMd),
+		s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		s.MinWidth(116), s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.BorderColor(s.Palette.Accent.Alpha(0.45))),
+		s.Focused(s.BorderColor(s.Palette.Accent), s.Shadow(s.BoxShadow{Blur: 6, Color: s.Palette.Accent.Alpha(0.35)})),
+	).Label(accessible).OnClick(onClick).Children(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {
+			ui.Text(label).Style(tiny, muted)
+			ui.Text("›").Style(tiny, muted)
+		})
+		if tone != "" {
+			ui.Text(value).Style(pageTitle, s.TextColor(toneColor(tone)))
+		} else {
+			ui.Text(value).Style(pageTitle)
+		}
+	})
+}
+
 // cardExpanded reports whether a collapsible overview card is open.
 func cardExpanded(collapsed *ui.Signal[map[string]bool], key string) bool {
 	return !collapsed.Get()[key]
@@ -361,8 +392,8 @@ func anomalyChip(label, accessibleLabel, tone string, onClick func()) {
 
 func healthCard(st *state.AppState, ov *es.Overview, filter *ui.Signal[string], onlyUnready *ui.Signal[bool], collapsed *ui.Signal[map[string]bool]) {
 	h := ov.Health
-	applyFilter := func(f string) {
-		if filter.Peek() == f && onlyUnready.Peek() {
+	applyFilterState := func(f string, unready bool) {
+		if filter.Peek() == f && onlyUnready.Peek() == unready {
 			filter.Set("")
 			onlyUnready.Set(false)
 			return
@@ -375,9 +406,10 @@ func healthCard(st *state.AppState, ov *es.Overview, filter *ui.Signal[string], 
 			cp["shards"] = false
 			return cp
 		})
-		onlyUnready.Set(true)
+		onlyUnready.Set(unready)
 		filter.Set(f)
 	}
+	applyFilter := func(f string) { applyFilterState(f, true) }
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			ui.Text(tr("集群健康")).Style(cardTitle)
@@ -394,11 +426,23 @@ func healthCard(st *state.AppState, ov *es.Overview, filter *ui.Signal[string], 
 			}
 			statTile(tr("健康状态"), healthLabel(h.Status), tone)
 			statTile(tr("节点"), trf("%d / %d 数据节点", h.NumberOfNodes, h.NumberOfDataNodes), "")
-			statTile(tr("活跃分片"), trf("%d", h.ActiveShards), "success")
+			statTileAction(tr("活跃分片"), trf("%d", h.ActiveShards), "success", tr("筛选活跃分片"), func() {
+				applyFilterState("STARTED", false)
+			})
 			statTile(tr("活跃主分片"), trf("%d", h.ActivePrimaryShards), "")
-			statTile(tr("未分配分片"), trf("%d", h.UnassignedShards), toneIf(h.UnassignedShards > 0, "warning"))
-			statTile(tr("初始化 / 迁移中"), trf("%d / %d", h.InitializingShards, h.RelocatingShards), toneIf(h.InitializingShards+h.RelocatingShards > 0, "warning"))
-			statTile(tr("活跃分片百分比"), fmt.Sprintf("%.1f%%", h.ActiveShardsPercentAsNumber), "")
+			statTileAction(tr("未分配分片"), trf("%d", h.UnassignedShards), toneIf(h.UnassignedShards > 0, "warning"), tr("筛选未分配分片"), func() {
+				applyFilter("UNASSIGNED")
+			})
+			initFilter := "INITIALIZING"
+			if h.InitializingShards == 0 && h.RelocatingShards > 0 {
+				initFilter = "RELOCATING"
+			}
+			statTileAction(tr("初始化 / 迁移中"), trf("%d / %d", h.InitializingShards, h.RelocatingShards), toneIf(h.InitializingShards+h.RelocatingShards > 0, "warning"), tr("筛选初始化或迁移中分片"), func() {
+				applyFilter(initFilter)
+			})
+			statTileAction(tr("活跃分片百分比"), fmt.Sprintf("%.1f%%", h.ActiveShardsPercentAsNumber), "", tr("筛选活跃分片"), func() {
+				applyFilterState("STARTED", false)
+			})
 		})
 		if h.UnassignedShards+h.InitializingShards+h.RelocatingShards+h.DelayedUnassignedShards == 0 {
 			ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {

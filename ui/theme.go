@@ -39,7 +39,7 @@ const (
 
 	// Control metrics shared across the chrome, sidebar, toolbars and cards.
 	rowHeight     float32 = 28 // buttons, card header rows, top-level list rows
-	treeRowHeight float32 = 22 // nested sidebar tree rows (dense lists)
+	treeRowHeight float32 = 24 // nested sidebar tree rows (dense lists)
 	iconSm        float32 = 12
 	iconMd        float32 = 14
 	iconLg        float32 = 16
@@ -49,8 +49,8 @@ const (
 // through fs with one of these tokens; a regression test rejects raw numeric
 // sizes outside this file so views cannot drift into ad-hoc sizes again.
 const (
-	fontCaption float32 = 11 // hints, labels, badges, table headers
-	fontBody    float32 = 12 // body copy, table cells, controls
+	fontCaption float32 = 12 // hints, labels, badges, table headers
+	fontBody    float32 = 13 // body copy, table cells, controls
 	fontSection float32 = 13 // card and section titles
 	fontTitle   float32 = 16 // page / dialog titles, KPI values
 	fontHero    float32 = 22 // empty-state brand, lock screen
@@ -105,7 +105,7 @@ func rebuildStyles() {
 	sidebarBox = s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Vertical),
 		s.Background(s.Palette.Surface),
-		s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border),
+		s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border.Alpha(0.55)),
 	)
 	mainBox = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Vertical), s.Background(s.Palette.Background))
 
@@ -120,18 +120,18 @@ func rebuildStyles() {
 	topBar = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space2),
 		s.Padding(space1, space4), s.MinHeight(40),
-		s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
+		s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border.Alpha(0.45)),
 		s.Background(s.Palette.Background),
 	)
 	tabBar = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1),
-		s.Padding(space1, space3), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
+		s.Padding(space1, space3), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border.Alpha(0.45)),
 		s.Background(s.Palette.Surface),
 	)
 	statusBar = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space2),
 		s.Padding(0, space2, 0, space3), s.Height(statusBarHeight),
-		s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border),
+		s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border.Alpha(0.55)),
 		s.Background(s.Palette.Surface),
 	)
 
@@ -139,16 +139,15 @@ func rebuildStyles() {
 		s.Width(s.Fill), s.Direction(s.Vertical), s.Gap(space2),
 		s.Padding(space3), s.Radius(radiusLg),
 		s.Background(s.Palette.Surface),
-		s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		s.BorderWidth(1), s.BorderColor(s.Palette.Border.Alpha(0.55)),
 	)
 	tableBox = s.Of(
-		s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(radiusMd),
+		s.BorderWidth(1), s.BorderColor(s.Palette.Border.Alpha(0.45)), s.Radius(radiusMd),
 		s.Background(s.Palette.Surface), s.Overflow(s.Clip),
 	)
 	insetBox = s.Of(
 		s.Width(s.Fill), s.Padding(space2, space3), s.Radius(radiusMd),
 		s.Background(s.Palette.Background),
-		s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 	)
 
 	muted = s.TextColor(s.Palette.TextMuted)
@@ -227,7 +226,7 @@ func rebuildStyles() {
 	// statusAnchorBtn is the compact icon button in the status bar's fixed
 	// right anchor group (all tabs, notifications, settings, lock).
 	statusAnchorBtn = s.Of(
-		s.Width(24), s.Height(24), s.MinWidth(24), s.MinHeight(24), s.Padding(0),
+		s.Width(26), s.Height(26), s.MinWidth(26), s.MinHeight(26), s.Padding(0),
 		s.Radius(radiusSm), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
@@ -387,7 +386,7 @@ func envTone(env string) string {
 
 // envBadge renders the environment tag pill of a connection.
 func envBadge(p es.Profile) {
-	pill(envLabel(p.Env), envTone(p.Env))
+	compactPill(envLabel(p.Env), envTone(p.Env))
 }
 
 // envColorLabel returns the localized label of a top-border warning color.
@@ -425,9 +424,34 @@ func envColorDot(p es.Profile) {
 	)
 }
 
+// compactPill is the tighter sidebar badge variant with smaller horizontal
+// padding, used for environment and access-mode tags.
+func compactPill(text, tone string) {
+	base := s.Of(s.Padding(0, space1), s.Radius(radiusSm), s.FontSize(fs(fontCaption)), s.FontWeight(s.Medium), s.NoWrap(true),
+		s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.TextMuted))
+	switch tone {
+	case "accent":
+		base = s.Of(base, s.Background(s.Palette.Accent.Alpha(0.14)), s.TextColor(s.Palette.Accent))
+	case "success":
+		base = s.Of(base, s.Background(s.Palette.Success.Alpha(0.14)), s.TextColor(s.Palette.Success))
+	case "danger":
+		base = s.Of(base, s.Background(s.Palette.Danger.Alpha(0.14)), s.TextColor(s.Palette.Danger))
+	case "warning":
+		base = s.Of(base, s.Background(s.Palette.Warning.Alpha(0.16)), s.TextColor(s.Palette.Warning))
+	}
+	ui.Text(text).Style(base)
+}
+
 // readOnlyBadge renders the read-only lock pill.
 func readOnlyBadge() {
-	pill(tr("只读"), "warning")
+	compactPill(tr("只读"), "warning")
+}
+
+// writableBadge renders the neutral write-access pill shown for connections
+// without read-only protection. Danger red stays reserved for production and
+// destructive actions instead of competing with this routine state badge.
+func writableBadge() {
+	compactPill(tr("可写"), "")
 }
 
 // healthTone maps an Elasticsearch cluster health color to a pill tone.

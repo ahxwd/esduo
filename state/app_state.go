@@ -193,6 +193,9 @@ func New(store *storage.Store) *AppState {
 		prefs.LastIndex = map[string]string{}
 	}
 	st.Prefs.Set(prefs)
+	if st.Debug != nil {
+		st.Debug.SetRetentionDays(prefs.EffectiveLogRetentionDays())
+	}
 	st.UpdateToken.Set(data.UpdateToken)
 	st.AppLockSet.Set(data.AppLockSet)
 	if prefs.ActiveProfileID != "" {
@@ -241,6 +244,7 @@ func prefsEqual(a, b storage.Preferences) bool {
 		a.UpdateMirror == b.UpdateMirror &&
 		a.AutoLockMinutes == b.AutoLockMinutes && a.FontFamily == b.FontFamily &&
 		a.AppIcon == b.AppIcon && a.WindowOpacity == b.WindowOpacity && a.FontScale == b.FontScale &&
+		a.Zoom == b.Zoom && a.BackgroundImage == b.BackgroundImage && a.LogRetentionDays == b.LogRetentionDays &&
 		a.SidebarCollapsed == b.SidebarCollapsed &&
 		slices.Equal(a.ConnectionFolders, b.ConnectionFolders)
 }

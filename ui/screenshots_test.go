@@ -14,12 +14,87 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"mygo-esduo/es"
 	"mygo-esduo/i18n"
 	"mygo-esduo/state"
 )
+
+// registerScreenshotCJKFont registers a CJK-capable font with MyGo's headless
+// text engine under the first "sans" candidate family for the host platform.
+// The tester renderer does not inherit desktop font fallback, so without this
+// the Chinese documentation screenshots lose every CJK glyph.
+func registerScreenshotCJKFont(t *testing.T) bool {
+	t.Helper()
+	cands := fontFamilyCandidates("sans")
+	if len(cands) == 0 {
+		return false
+	}
+	family := cands[0]
+	paths := []string{
+		os.Getenv("ESDUO_CJK_FONT"),
+		"/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+		"/Library/Fonts/Arial Unicode.ttf",
+		"/System/Library/Fonts/Hiragino Sans GB.ttc",
+		"/System/Library/Fonts/PingFang.ttc",
+		"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+		"/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+		"/usr/share/fonts/truetype/noto/NotoSansSC-Regular.ttf",
+		"/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+		"/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+		"C:\\Windows\\Fonts\\msyh.ttc",
+		"C:\\Windows\\Fonts\\msyh.ttf",
+		"C:\\Windows\\Fonts\\simhei.ttf",
+		"C:\\Windows\\Fonts\\arialuni.ttf",
+	}
+	for _, path := range paths {
+		if path == "" {
+			continue
+		}
+		data, err := os.ReadFile(path)
+		if err != nil || len(data) == 0 {
+			continue
+		}
+		if err := ui.RegisterFont(data, family); err == nil {
+			return true
+		}
+	}
+	t.Log("no CJK font found for headless screenshots; Chinese glyphs may be missing")
+	return false
+}
+
+// TestScreenshotFontRendersCJK guards the documentation screenshot pipeline:
+// when a CJK font is available it must be drawn, not silently dropped.
+func TestScreenshotFontRendersCJK(t *testing.T) {
+	if !registerScreenshotCJKFont(t) {
+		t.Skip("no CJK font available on this host")
+	}
+	tt := ui.NewTester(func() {
+		ui.Text("中文渲染验证").Style(s.Font(fontFamilyCandidates("sans")[0]), s.FontSize(20))
+	}, 220, 60)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	r, ok := tt.Find("中文渲染验证")
+	if !ok || r.W < 40 || r.H < 10 {
+		t.Fatalf("CJK text box = %+v ok=%v, want visible glyphs", r, ok)
+	}
+	img := tt.Image()
+	dark := 0
+	for y := int(r.Y); y < int(r.Y+r.H); y++ {
+		for x := int(r.X); x < int(r.X+r.W); x++ {
+			if x >= 0 && y >= 0 && x < img.Rect.Dx() && y < img.Rect.Dy() {
+				if img.RGBAAt(x, y).R < 128 && img.RGBAAt(x, y).G < 128 && img.RGBAAt(x, y).B < 128 {
+					dark++
+				}
+			}
+		}
+	}
+	if dark < 20 {
+		t.Fatalf("CJK test text painted only %d dark pixels; font fallback is not working", dark)
+	}
+}
 
 // TestGenerateScreenshots renders the current UI headlessly into
 // docs/screenshots/zh-CN and docs/screenshots/en for the project website.
@@ -29,6 +104,7 @@ func TestGenerateScreenshots(t *testing.T) {
 	if os.Getenv("ESDUO_SCREENSHOTS") == "" {
 		t.Skip("set ESDUO_SCREENSHOTS=1 to regenerate docs/screenshots")
 	}
+	registerScreenshotCJKFont(t)
 	for _, lang := range []string{i18n.LanguageChinese, i18n.LanguageEnglish} {
 		generateScreenshotsForLanguage(t, lang)
 	}

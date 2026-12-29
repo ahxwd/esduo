@@ -8,6 +8,7 @@ package uiapp
 
 import (
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -23,6 +24,8 @@ import (
 // and window: theme palette (with the chosen font family), app icon and
 // window opacity.
 func applyDisplayPrefs(c *ui.Context, prefs storage.Preferences, dirs ...string) {
+	setFontScale(prefs.EffectiveFontScale())
+	c.SetZoom(float32(prefs.EffectiveZoom()))
 	if w := mygo.CurrentWindow(); w != nil {
 		w.SetOpacity(prefs.EffectiveWindowOpacity())
 	}
@@ -30,8 +33,8 @@ func applyDisplayPrefs(c *ui.Context, prefs storage.Preferences, dirs ...string)
 		mygo.Theme.SetSource(ThemeSourceFor(prefs.Theme))
 	}
 	applyWindowTheme(c, prefs.Theme, prefs.EffectiveFontFamily())
+	applyBackgroundBackdropTheme(c, prefs, dirs...)
 	applyAppIcon(prefs.EffectiveAppIcon(), dirs...)
-	setFontScale(prefs.EffectiveFontScale())
 }
 
 // Root builds the whole window: a resizable split between the sidebar and the
@@ -40,6 +43,10 @@ func applyDisplayPrefs(c *ui.Context, prefs storage.Preferences, dirs ...string)
 // auto-connect, update check and idle auto-lock timers.
 func Root(st *state.AppState) {
 	c := ui.Current()
+	// Draw every context and overflow menu in the window with the active
+	// theme so the sidebar right-click menu and the row ⋯ menu share one
+	// style across all themes.
+	c.SetMenuPresentation(ui.PopoverMenus)
 
 	// Install the saved palette before building the view: built-in modes
 	// follow the system appearance, the editor-inspired ones pin their own
@@ -52,8 +59,8 @@ func Root(st *state.AppState) {
 	applyDisplayPrefs(c, prefs, dirs...)
 
 	width := prefs.SidebarWidth
-	if width < 220 {
-		width = 290
+	if width < 240 {
+		width = 312
 	}
 	sidebarWidth := ui.NewSignal[float32](width)
 	ui.Watch(sidebarWidth.Get, func(v, prev float32) {
@@ -150,7 +157,7 @@ func Root(st *state.AppState) {
 		// new text scale.
 		ui.DynamicOn(func() string {
 			p := st.Prefs.Get()
-			return p.EffectiveLanguage() + "|" + formatScaleKey(p.EffectiveFontScale())
+			return p.EffectiveLanguage() + "|" + formatScaleKey(p.EffectiveFontScale()) + "|" + strconv.FormatBool(p.BackgroundImage)
 		}, func(key string) {
 			p := st.Prefs.Peek()
 			lang := p.EffectiveLanguage()
@@ -158,35 +165,63 @@ func Root(st *state.AppState) {
 			setFontScale(p.EffectiveFontScale())
 			shell := shellFor(st)
 			shell.init(st)
-			ui.Column().Style(fillCol, ui.Animate(lockScreenMotion), s.Enter(s.Opacity(0))).
-				OnPointerMove(func(float32, float32) { touchActivity() }).
-				OnKey(func(ui.KeyEvent) bool { touchActivity(); return false }).Children(func() {
-				// Merged top chrome row: window controls, sidebar actions and
-				// workspace tabs share one 38px row so the content area keeps
-				// the vertical space.
-				topChromeRow(st, sidebarCollapsed)
-				ui.Show(func() bool { return st.LoadErr.Get() != "" }, func() {
-					ui.Box().Style(s.Width(s.Fill), s.Padding(space2, space4), s.Background(s.Palette.Danger.Alpha(0.12))).Children(func() {
-						ui.Text(func() string { return tr("读取本地配置失败：") + st.LoadErr.Get() }).Style(s.FontSize(fs(fontBody)), s.TextColor(s.Palette.Danger))
-					})
-				})
-				ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-					ui.Split(sidebarWidth, func() {
-						Sidebar(st)
-					}, func() {
-						Workspace(st)
-					}).Reset(290).
-						Limits(ui.SplitLimits{FirstMin: 240, FirstMax: 480, SecondMin: 760}).
-						Collapsed(sidebarCollapsed).
-						Style(s.Width(s.Fill), s.Height(s.Fill))
-				})
-				// Fixed bottom status bar: spans the whole window (sidebar
-				// included) and stays put across every page and tab.
-				statusBarRow(st)
-				// Overlays rendered above the workspace and dialogs.
-				allTabsOverlay(st)
-				notificationCenterOverlay(st)
+			ui.Shortcut(ui.Cmd, ui.KeyK, func() {
+				shell.paletteQuery.Set("")
+				shell.paletteIndex.Set(0)
+				shell.paletteOpen.Set(true)
 			})
+			buildShell := func() {
+				ui.Column().Style(fillCol, ui.Animate(lockScreenMotion), s.Enter(s.Opacity(0))).
+					OnPointerMove(func(float32, float32) { touchActivity() }).
+					OnKey(func(ui.KeyEvent) bool { touchActivity(); return false }).Children(func() {
+					// Merged top chrome row: window controls, sidebar actions and
+					// workspace tabs share one 38px row so the content area keeps
+					// the vertical space.
+					topChromeRow(st, sidebarCollapsed)
+					ui.Show(func() bool { return st.LoadErr.Get() != "" }, func() {
+						ui.Box().Style(s.Width(s.Fill), s.Padding(space2, space4), s.Background(s.Palette.Danger.Alpha(0.12))).Children(func() {
+							ui.Text(func() string { return tr("读取本地配置失败：") + st.LoadErr.Get() }).Style(s.FontSize(fs(fontBody)), s.TextColor(s.Palette.Danger))
+						})
+					})
+					ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+						ui.Split(sidebarWidth, func() {
+							Sidebar(st)
+						}, func() {
+							Workspace(st)
+						}).Reset(312).
+							Limits(ui.SplitLimits{FirstMin: 240, FirstMax: 480, SecondMin: 760}).
+							Collapsed(sidebarCollapsed).
+							Style(s.Width(s.Fill), s.Height(s.Fill))
+					})
+					// Fixed bottom status bar: spans the whole window (sidebar
+					// included) and stays put across every page and tab.
+					statusBarRow(st)
+					// Overlays rendered above the workspace and dialogs.
+					allTabsOverlay(st)
+					notificationCenterOverlay(st)
+					commandPaletteOverlay(st, sidebarCollapsed)
+				})
+			}
+			configDir := ""
+			if st.Store != nil {
+				configDir = st.Store.Dir
+			}
+			if p.BackgroundImage && hasBackgroundImage(configDir) {
+				if bmp := backgroundImageBitmap(configDir); bmp != nil {
+					ui.ZStack().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+						ui.Image(bmp).Fit(ui.Cover).Style(
+							s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
+						)
+						ui.Box().Style(
+							s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
+							s.Background(s.RGBA(0, 0, 0, 0.16)),
+						)
+						buildShell()
+					})
+					return
+				}
+			}
+			buildShell()
 		})
 	})
 }

@@ -320,9 +320,6 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 					ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
 						ui.Text(tr("测试连接")).Style(cardTitle)
 						ui.Text(tr("分步校验配置、节点握手（GET /）与集群健康（_cluster/health）")).Style(hintStyle)
-						ui.Spacer()
-						ui.Button(tr("测试连接")).Style(smallBtn).Disabled(testing).OnClick(runTest)
-						ui.Show(testing, func() { ui.Spinner().Style(s.Width(14), s.Height(14)) })
 					})
 					ui.Show(func() bool { return testRan.Get() && testSummary.Get() != "" }, func() {
 						ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
@@ -363,17 +360,40 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 				errorBanner(func() string { return formErr.Get() })
 			})
 
-			// Footer.
+			// Footer: one action bar carries validation / test status on the
+			// left and the create, test and save actions on the right.
 			ui.Row().Style(
 				s.Padding(space3, space4), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border),
-				s.Justify(s.End), s.Gap(space2), s.Align(s.Center),
+				s.Gap(space2), s.Align(s.Center),
 			).Children(func() {
+				ui.Dynamic(func() {
+					if msg := formErr.Get(); msg != "" {
+						ui.Text(msg).Style(s.FontSize(fs(fontBody)), s.TextColor(s.Palette.Danger), s.SingleLine(true)).Tooltip(msg)
+						return
+					}
+					if testing.Get() {
+						ui.Spinner().Style(s.Width(12), s.Height(12))
+						ui.Text(tr("正在测试连接…")).Style(hintStyle, s.SingleLine(true))
+						return
+					}
+					if testRan.Get() && testSummary.Get() != "" {
+						tone := s.Palette.Success
+						if !testOK.Get() {
+							tone = s.Palette.Danger
+						}
+						ui.Text(testSummary.Get()).Style(hintStyle, s.TextColor(tone), s.SingleLine(true), s.MaxWidth(420)).Tooltip(testSummary.Get())
+						return
+					}
+					ui.Text(tr("保存后配置写入本地；密码单独存入凭据文件")).Style(hintStyle, s.SingleLine(true))
+				})
+				ui.Spacer()
+				ui.Button(tr("测试连接")).Style(smallBtn).Disabled(testing).OnClick(runTest)
 				ui.Button(tr("取消")).Style(smallBtn).OnClick(func() {
 					allowClose = true
 					editing.Set(nil)
 				})
-				ui.Button(tr("保存")).Style(smallBtn).OnClick(func() { save(false) })
-				ui.PrimaryButton(tr("保存并连接")).Style(smallBtn).OnClick(func() { save(true) })
+				ui.Button(tr("保存")).Style(smallBtn).Disabled(testing).OnClick(func() { save(false) })
+				ui.PrimaryButton(tr("保存并连接")).Style(smallBtn).Disabled(testing).OnClick(func() { save(true) })
 			})
 		})
 	})

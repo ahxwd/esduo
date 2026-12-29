@@ -44,6 +44,7 @@ func TestThemeModesAndLabels(t *testing.T) {
 	// The new palettes are offered alongside the built-in modes.
 	for _, want := range []string{
 		themeOneDarkProFlat, themeOneDarkProNightFlat, themeOneLightFlat, themeGitHubLight, themeGitHubLightFlat,
+		themeNord, themeDracula, themeTokyoNight, themeCatppuccinMocha, themeCatppuccinLatte, themeSolarizedLight, themeGruvboxDark,
 	} {
 		if !seen[want] {
 			t.Errorf("themeModes is missing %q", want)
@@ -62,7 +63,7 @@ func TestCustomThemePalettes(t *testing.T) {
 	}{
 		{themeOneDarkProFlat, true, "#282c34", "#2c313a", "#abb2bf", "#61afef"},
 		{themeOneDarkProNightFlat, true, "#16191d", "#1e2227", "#abb2bf", "#61afef"},
-		{themeOneLightFlat, false, "#fafafa", "#f2f2f3", "#383a42", "#4078f2"},
+		{themeOneLightFlat, false, "#fafafa", "#f2f2f3", "#383a42", "#2f63d9"},
 		{themeGitHubLight, false, "#ffffff", "#f6f8fa", "#24292e", "#0969da"},
 		{themeGitHubLightFlat, false, "#ffffff", "#ffffff", "#1f2328", "#0969da"},
 	}
@@ -114,12 +115,12 @@ func TestCustomThemePalettes(t *testing.T) {
 	}
 	// Light palettes use dark text on light backgrounds, dark palettes the
 	// other way round.
-	for _, key := range []string{themeOneDarkProFlat, themeOneDarkProNightFlat} {
+	for _, key := range []string{themeOneDarkProFlat, themeOneDarkProNightFlat, themeNord, themeDracula, themeTokyoNight, themeCatppuccinMocha, themeGruvboxDark} {
 		if customTheme(key).Text != s.Hex("#abb2bf") {
 			t.Errorf("%s should use One Dark's #abb2bf text", key)
 		}
 	}
-	for _, key := range []string{themeOneLightFlat, themeGitHubLight, themeGitHubLightFlat} {
+	for _, key := range []string{themeOneLightFlat, themeGitHubLight, themeGitHubLightFlat, themeCatppuccinLatte, themeSolarizedLight} {
 		th := customTheme(key)
 		if th.Background == th.Text {
 			t.Errorf("%s has identical background and text", key)
@@ -137,6 +138,13 @@ func TestThemeSourceFor(t *testing.T) {
 		themeOneLightFlat:        "light",
 		themeGitHubLight:         "light",
 		themeGitHubLightFlat:     "light",
+		themeNord:                "dark",
+		themeDracula:             "dark",
+		themeTokyoNight:          "dark",
+		themeCatppuccinMocha:     "dark",
+		themeCatppuccinLatte:     "light",
+		themeSolarizedLight:      "light",
+		themeGruvboxDark:         "dark",
 	}
 	for key, src := range want {
 		if got := string(ThemeSourceFor(key)); got != src {
@@ -196,7 +204,7 @@ func TestSettingsSelectCustomTheme(t *testing.T) {
 		t.Fatalf("open settings: %v (texts=%q)", err, tt.Texts())
 	}
 	tt.Frame()
-	for _, label := range []string{"One Dark Pro Flat", "One Dark Pro Night Flat", "One Light Flat", "GitHub Light", "GitHub Light Flat"} {
+	for _, label := range []string{"One Dark Pro Flat", "One Dark Pro Night Flat", "One Light Flat", "GitHub Light", "GitHub Light Flat", "Nord", "Dracula", "Tokyo Night", "Catppuccin Mocha", "Catppuccin Latte", "Solarized Light", "Gruvbox Dark"} {
 		if !tt.HasText(label) {
 			t.Fatalf("theme option %q missing; texts=%q", label, tt.Texts())
 		}

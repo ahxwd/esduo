@@ -9,6 +9,7 @@ package uiapp
 import (
 	"fmt"
 	"maps"
+	"math"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -55,6 +56,7 @@ func Sidebar(st *state.AppState) {
 	dragOverFolder := ui.NewSignal("")
 	blankMenu := ui.NewSignal(false)
 	blankMenuPos := ui.NewSignal(ui.Point{})
+	var treeScrollEl ui.Element
 	initialExpanded := map[string]bool{}
 	for _, p := range st.Profiles.Peek() {
 		initialExpanded[p.ID] = p.ID == st.ActiveProfileID.Peek()
@@ -218,6 +220,30 @@ func Sidebar(st *state.AppState) {
 		folderCreating.Set(false)
 	}
 
+	sidebarShortcutMenu := func(m *ui.Menu) {
+		m.Item(tr("回到顶部")).OnClick(func() { treeScrollEl.ScrollTo(0, 0) })
+		m.Item(tr("回到底部")).OnClick(func() { treeScrollEl.ScrollTo(0, math.MaxFloat32) })
+		m.Separator()
+		m.Item(tr("全部展开")).OnClick(func() {
+			next := map[string]bool{}
+			for _, p := range st.Profiles.Peek() {
+				next[p.ID] = true
+			}
+			expanded.Set(next)
+		})
+		m.Item(tr("全部收起")).OnClick(func() { expanded.Set(map[string]bool{}) })
+		m.Separator()
+		m.Item(tr("新建连接")).OnClick(func() {
+			p := es.NewProfile()
+			editing.Set(&p)
+		})
+		m.Item(tr("新建文件夹")).OnClick(func() {
+			folderName.Set("")
+			folderErr.Set("")
+			folderCreating.Set(true)
+		})
+	}
+
 	ui.Column().Style(sidebarBox).Children(func() {
 		// ---- Header: connection search + sidebar actions ----
 		ui.Column().Style(s.Padding(space2, space2, space1, space2), s.Gap(space1)).Children(func() {
@@ -268,7 +294,7 @@ func Sidebar(st *state.AppState) {
 				dragOverFolder.Set("")
 				st.MoveProfileToFolder(ui.Current(), id, "")
 			})
-			ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, space2, space2, space2), s.Gap(space1)).
+			treeScrollEl = ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, space2, space2, space2), s.Gap(space1)).
 				OnDrop[string](func(id string, at ui.Point) {
 				dragOverFolder.Set("")
 				st.MoveProfileToFolder(ui.Current(), id, "")
@@ -371,13 +397,17 @@ func Sidebar(st *state.AppState) {
 			s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border),
 		).Children(func() {
 			ui.Show(func() bool { return !folderCreating.Get() }, func() {
-				ui.Row().Style(clickRow, s.Width(s.Fill), s.Padding(space0, space2)).Label(tr("新建文件夹")).OnClick(func() {
-					folderName.Set("")
-					folderErr.Set("")
-					folderCreating.Set(true)
-				}).Children(func() {
-					ui.Icon(iconPlus).Style(s.Width(iconSm), s.Height(iconSm), s.TextColor(s.Palette.TextMuted))
-					ui.Text(tr("新建文件夹")).Style(small, muted)
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(space1)).Children(func() {
+					ui.Row().Style(clickRow, s.Grow(1), s.Padding(space0, space2)).Label(tr("新建文件夹")).OnClick(func() {
+						folderName.Set("")
+						folderErr.Set("")
+						folderCreating.Set(true)
+					}).Children(func() {
+						ui.Icon(iconPlus).Style(s.Width(iconSm), s.Height(iconSm), s.TextColor(s.Palette.TextMuted))
+						ui.Text(tr("新建文件夹")).Style(small, muted)
+					})
+					ui.Button("⋯").Label(tr("打开侧边栏快捷菜单")).Tooltip(tr("侧边栏快捷操作：回到顶部 / 底部、全部展开 / 收起、新建连接 / 文件夹")).
+						Style(sidebarIconBtn).PopoverMenuButton(sidebarShortcutMenu)
 				})
 			})
 			ui.Show(folderCreating, func() {
@@ -500,20 +530,28 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 	}, nil)
 	folderItems := func(m *ui.Menu) {
 		folders := st.FolderList()
-		if len(folders) == 0 && p.Folder == "" {
+		targets := make([]string, 0, len(folders))
+		for _, f := range folders {
+			if f != p.Folder {
+				targets = append(targets, f)
+			}
+		}
+		if len(targets) == 0 && p.Folder == "" {
 			return
 		}
 		m.Separator()
-		for _, f := range folders {
-			folder := f
-			if folder == p.Folder {
-				continue
+		m.Submenu(tr("移动到文件夹"), func(sm *ui.Menu) {
+			if p.Folder != "" {
+				sm.Item(tr("移出文件夹")).OnClick(func() { st.MoveProfileToFolder(ui.Current(), p.ID, "") })
+				if len(targets) > 0 {
+					sm.Separator()
+				}
 			}
-			m.Item(tr("移动到文件夹：") + folder).OnClick(func() { st.MoveProfileToFolder(ui.Current(), p.ID, folder) })
-		}
-		if p.Folder != "" {
-			m.Item(tr("移出文件夹")).OnClick(func() { st.MoveProfileToFolder(ui.Current(), p.ID, "") })
-		}
+			for _, f := range targets {
+				folder := f
+				sm.Item(folder).OnClick(func() { st.MoveProfileToFolder(ui.Current(), p.ID, folder) })
+			}
+		})
 	}
 	moreMenu := func(m *ui.Menu) {
 		// Connection lifecycle lives here (and in the right-click menu) so the
@@ -651,7 +689,11 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 				})
 				ui.Text(p.Name).Style(s.FontSize(fs(fontSection)), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true))
 				envBadge(p)
-				ui.Show(func() bool { return p.ReadOnly }, func() { readOnlyBadge() })
+				if p.ReadOnly {
+					readOnlyBadge()
+				} else {
+					writableBadge()
+				}
 			})
 			ui.Show(func() bool { return st.ConnStateOf(p.ID).Status == state.StatusConnecting }, func() {
 				ui.Spinner().Style(s.Width(12), s.Height(12))

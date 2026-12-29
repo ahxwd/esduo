@@ -62,6 +62,14 @@ type Preferences struct {
 	WindowOpacity float64 `json:"window_opacity,omitempty"`
 	// FontScale multiplies interface text sizes (1 = design size).
 	FontScale float64 `json:"font_scale,omitempty"`
+	// Zoom scales the whole interface (1 = 100%).
+	Zoom float64 `json:"zoom,omitempty"`
+	// BackgroundImage enables the custom window background image saved in
+	// the config directory (background_image).
+	BackgroundImage bool `json:"background_image,omitempty"`
+	// LogRetentionDays is how many days compressed debug log archives are
+	// kept (default 7, range 1–90).
+	LogRetentionDays int `json:"log_retention_days,omitempty"`
 }
 
 // Default browser page size.
@@ -70,11 +78,21 @@ const (
 	MaxPageSize     = 10000
 )
 
-// Interface font scale bounds (1 = design size).
+// Interface font scale and zoom bounds (1 = 100%).
 const (
 	DefaultFontScale = 1.0
 	MinFontScale     = 0.8
 	MaxFontScale     = 1.4
+	DefaultZoom      = 1.0
+	MinZoom          = 0.7
+	MaxZoom          = 1.6
+)
+
+// Log archive retention defaults and bounds.
+const (
+	DefaultLogRetentionDays = 7
+	MinLogRetentionDays     = 1
+	MaxLogRetentionDays     = 90
 )
 
 // Supported UI languages.
@@ -166,6 +184,34 @@ func (p Preferences) EffectiveAppIcon() string {
 		return strings.ToLower(strings.TrimSpace(p.AppIcon))
 	default:
 		return "default"
+	}
+}
+
+// EffectiveZoom clamps the interface zoom factor.
+func (p Preferences) EffectiveZoom() float64 {
+	switch {
+	case p.Zoom <= 0:
+		return DefaultZoom
+	case p.Zoom < MinZoom:
+		return MinZoom
+	case p.Zoom > MaxZoom:
+		return MaxZoom
+	default:
+		return p.Zoom
+	}
+}
+
+// EffectiveLogRetentionDays clamps the debug log archive retention period.
+func (p Preferences) EffectiveLogRetentionDays() int {
+	switch {
+	case p.LogRetentionDays <= 0:
+		return DefaultLogRetentionDays
+	case p.LogRetentionDays < MinLogRetentionDays:
+		return MinLogRetentionDays
+	case p.LogRetentionDays > MaxLogRetentionDays:
+		return MaxLogRetentionDays
+	default:
+		return p.LogRetentionDays
 	}
 }
 
