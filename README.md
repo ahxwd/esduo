@@ -5,7 +5,7 @@
 ![platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 ![UI](https://img.shields.io/badge/UI-MyGo%20Native-6E56CF)
 ![languages](https://img.shields.io/badge/languages-English%20%7C%20%E4%B8%AD%E6%96%87-green)
-![license](https://img.shields.io/badge/license-Apache--2.0-blue)
+![license](https://img.shields.io/badge/license-AGPL--3.0-blue)
 
 **EsDuo is a cross-platform Elasticsearch desktop client built with Go and MyGo Native UI** — native GPU rendering, zero WebView, pure Go with no cgo, running on macOS, Windows and Linux.
 
@@ -260,4 +260,8 @@ go tool mygo vet .   # MyGo native UI static checks (untracked reads, writes ins
 
 ## License
 
-[Apache-2.0](LICENSE)
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-or-later).
+
+Third-party dependency licenses and attributions are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and can be verified with
+`./scripts/check-licenses.sh`.

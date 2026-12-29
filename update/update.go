@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 // Package update implements EsDuo's online update discovery: it reads
 // release metadata from GitHub Releases or a custom JSON feed, compares
 // semantic versions, and picks the right installer asset for the running

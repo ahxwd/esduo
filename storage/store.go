@@ -1,3 +1,9 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 // Package storage persists EsDuo's connection profiles, preferences and
 // request history locally with atomic writes, keeping passwords and API keys
 // in a separate 0600 credentials file.

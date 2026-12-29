@@ -1,8 +1,15 @@
+// Copyright (C) 2026 EsDuo Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of EsDuo, licensed under the GNU Affero General
+// Public License v3.0 (or any later version). See LICENSE for details.
+
 package i18n
 
 // Catalog maps Chinese source strings to English translations. It is keyed by
 // the exact source text so views can call T inline without inventing IDs.
 var Catalog = map[string]string{
+	"EsDuo 以 GNU AGPL-3.0 协议开源；第三方依赖许可声明见 THIRD_PARTY_NOTICES.md。": "EsDuo is licensed under GNU AGPL-3.0; third-party dependency notices are in THIRD_PARTY_NOTICES.md.",
 	" · 未连接":      " · Disconnected",
 	" 创建别名：":      " created alias: ",
 	" 副本":         " copy",
