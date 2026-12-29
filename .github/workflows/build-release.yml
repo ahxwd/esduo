@@ -22,9 +22,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Build both macOS architectures on one runner so a second macOS
-          # matrix job never sits queued behind the first.
-          - os: macos-latest
+          # Build both macOS architectures on one Intel runner. The
+          # macos-latest arm64 pool can sit queued for hours; the Intel pool
+          # is separate and still cross-compiles and packages both targets.
+          - os: macos-15-intel
             name: macOS
             targets: darwin/arm64 darwin/amd64
             optional: true
