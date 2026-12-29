@@ -20,6 +20,7 @@ import (
 	"mygo-esduo/es"
 	"mygo-esduo/i18n"
 	"mygo-esduo/state"
+	"mygo-esduo/storage"
 )
 
 // registerScreenshotCJKFont registers a CJK-capable font with MyGo's headless
@@ -163,6 +164,17 @@ func generateScreenshotsForLanguage(t *testing.T, lang string) {
 	tt.Advance(30 * time.Millisecond)
 	save("01-overview.png")
 
+	// 08: node detail dialog (parameters, attributes and per-disk stats).
+	nodeDetailLabel, closeLabel, cancelLabel := "查看节点详情 node-1", "关闭", "取消"
+	if en {
+		nodeDetailLabel, closeLabel, cancelLabel = "View node details node-1", "Close", "Cancel"
+	}
+	clickText(t, tt, nodeDetailLabel)
+	tt.Advance(120 * time.Millisecond)
+	save("08-node-detail.png")
+	clickText(t, tt, closeLabel)
+	tt.Advance(60 * time.Millisecond)
+
 	// 02: index management.
 	st.OpenIndicesTab(nil)
 	tt.Advance(30 * time.Millisecond)
@@ -197,12 +209,60 @@ func generateScreenshotsForLanguage(t *testing.T, lang string) {
 	tt.Advance(30 * time.Millisecond)
 	save("04-query.png")
 
+	// 07: Any Request console with a seeded response and history.
+	st.OpenConsoleTab(nil)
+	tt.Advance(60 * time.Millisecond)
+	d := st.Runtime(p.ID).Console
+	consoleRaw := `{"took":12,"timed_out":false,"_shards":{"total":3,"successful":3,"skipped":0,"failed":0},"hits":{"total":{"value":12480320,"relation":"eq"},"max_score":1.0,"hits":[{"_index":"logs-2026-web","_id":"doc-a","_score":1.0,"_source":{"@timestamp":"2026-12-21T10:32:41Z","level":"INFO","service":"edge-gateway","status":200,"path":"/api/v1/orders","message":"order list fetched"}},{"_index":"logs-2026-web","_id":"doc-b","_score":0.9,"_source":{"@timestamp":"2026-12-21T10:32:44Z","level":"WARN","service":"orders-api","status":429,"path":"/api/v1/orders/4821","message":"rate limit exceeded"}}]}}`
+	consolePretty, _ := es.PrettyJSON([]byte(consoleRaw))
+	d.Method.Set("POST")
+	d.Path.Set(p.PrimaryAddress() + "/logs-2026-web/_search")
+	d.Body.Set("{\n  \"query\": {\n    \"match_all\": {}\n  },\n  \"size\": 20\n}")
+	d.Result.Set(&es.RawResult{
+		Method: "POST", Path: "/logs-2026-web/_search", Address: p.PrimaryAddress(),
+		Status: 200, StatusText: "200 OK", DurationMs: 18,
+		Body: consoleRaw, Pretty: consolePretty, IsJSON: true, Bytes: len(consoleRaw),
+	})
+	d.History.Set([]storage.RequestHistoryEntry{
+		{ProfileID: p.ID, Method: "POST", Path: "/logs-2026-web/_search", Status: 200, At: "10:32:41"},
+		{ProfileID: p.ID, Method: "GET", Path: "/_cluster/health", Status: 200, At: "10:31:06"},
+		{ProfileID: p.ID, Method: "GET", Path: "/_cat/indices?v", Status: 200, At: "10:29:54"},
+		{ProfileID: p.ID, Method: "POST", Path: "/_count", Body: `{"query":{"match_all":{}}}`, Status: 200, At: "10:28:20"},
+	})
+	tt.Advance(60 * time.Millisecond)
+	save("07-console.png")
+
 	// 05: settings center on the General page (theme previews visible).
 	st.SettingsOpen.Set(true)
 	tt.Advance(120 * time.Millisecond)
 	save("05-settings.png")
 	st.SettingsOpen.Set(false)
 	tt.Frame()
+
+	// 09: new connection dialog with sample values.
+	newProfile := es.NewProfile()
+	newProfile.Name = "Local dev cluster"
+	newProfile.URLs = "http://localhost:9200"
+	newProfile.AuthMode = es.AuthBasic
+	newProfile.Username = "elastic"
+	if !en {
+		newProfile.Name = "本地开发集群"
+	}
+	shellFor(st).editing.Set(&newProfile)
+	tt.Advance(120 * time.Millisecond)
+	save("09-new-connection.png")
+	clickText(t, tt, cancelLabel)
+	tt.Advance(60 * time.Millisecond)
+
+	// 10: Cmd/Ctrl+K command palette.
+	shell := shellFor(st)
+	shell.paletteQuery.Set("")
+	shell.paletteIndex.Set(0)
+	shell.paletteOpen.Set(true)
+	tt.Advance(120 * time.Millisecond)
+	save("10-command-palette.png")
+	shell.paletteOpen.Set(false)
+	tt.Advance(60 * time.Millisecond)
 
 	// 06: lock screen after setting a password and locking.
 	if err := st.SetAppLockPassword(nil, "", "esduo-demo"); err != nil {
@@ -234,6 +294,11 @@ func seedScreenshotCluster(st *state.AppState, profileID string, en bool) {
 				CPUPercent: 34, HasCPU: true, CPUCores: 8, HasLoad: true, Load1m: 3.2, Load5m: 3.0, Load15m: 2.8,
 				DiskTotalBytes: 2_000_000_000_000, DiskUsedBytes: 1_100_000_000_000, DiskAvailBytes: 900_000_000_000,
 				MemUsedBytes: 21_000_000_000, MemTotalBytes: 32_000_000_000, UptimeMs: 29 * 24 * 3600 * 1000,
+				Attributes: map[string]string{"rack": "rack-a", "zone": "cn-east-1a", "node.attr.data": "hot"},
+				Disks: []es.DiskInfo{
+					{Path: "/var/lib/elasticsearch/data", Mount: "/data", Type: "ext4", TotalBytes: 1_200_000_000_000, UsedBytes: 720_000_000_000, AvailBytes: 480_000_000_000},
+					{Path: "/var/lib/elasticsearch/logs", Mount: "/logs", Type: "xfs", TotalBytes: 800_000_000_000, UsedBytes: 380_000_000_000, AvailBytes: 420_000_000_000},
+				},
 			},
 			{
 				ID: "n2", Name: "node-2", Host: "10.20.1.12", IP: "10.20.1.12",

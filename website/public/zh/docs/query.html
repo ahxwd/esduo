@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>结构化查询 — EsDuo 使用手册</title>
+  <meta name="description" content="结构化查询 · 分章节、图文并茂的 EsDuo 使用手册，提供快速开始与小节上下篇跳转。">
+  <meta name="author" content="EsDuo">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://esduo.pages.dev/zh/docs/query.html">
+  <link rel="alternate" hreflang="en" href="https://esduo.pages.dev/zh/docs/query.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/query.html">
+  <link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/query.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="EsDuo">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="结构化查询 — EsDuo 使用手册">
+  <meta property="og:description" content="结构化查询 · 分章节、图文并茂的 EsDuo 使用手册，提供快速开始与小节上下篇跳转。">
+  <meta property="og:url" content="https://esduo.pages.dev/zh/docs/query.html">
+  <meta property="og:image" content="https://esduo.pages.dev/assets/img/screenshots/zh-CN/01-overview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.3">
+  <script src="/assets/js/theme.js?v=0.2.3"></script>
+  <script src="/assets/js/main.js?v=0.2.3" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.2-3.1-.12-.3-.52-1.48.11-3.08 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.6.23 2.78.11 3.08.75.81 1.2 1.84 1.2 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></symbol>
+  </svg>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="/zh/" aria-label="EsDuo">
+        <img class="brand-mark" src="/assets/img/mark-64.png" width="28" height="28" alt="">
+        <span class="brand-name">Es<span>Duo</span></span>
+      </a>
+      <nav class="nav" id="primary-nav" aria-label="Primary">
+                <a href="/zh/#features">特性</a>
+        <a href="/zh/#gallery">界面</a>
+        <a href="/zh/#download">下载</a>
+        <a href="/zh/#changelog">更新</a>
+        <a href="/zh/docs/" class="active" aria-current="page">手册</a>
+      </nav>
+      <div class="header-actions">
+        <a class="lang-switch" href="/docs/query.html" hreflang="en" lang="en" aria-label="EN">EN</a>
+        <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Toggle light / dark theme" title="Toggle light / dark theme">
+          <svg class="icon icon-sun" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="icon icon-moon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+        <a class="icon-btn gh-link" href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer" aria-label="View source on GitHub" title="GitHub repository">
+          <svg class="icon" fill="currentColor" aria-hidden="true"><use href="#i-github"/></svg>
+        </a>
+        <a class="btn btn-primary btn-sm" href="/zh/#download">下载</a>
+        <button class="icon-btn nav-toggle" id="nav-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="primary-nav">
+          <svg class="icon icon-menu" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-menu"/></svg>
+          <svg class="icon icon-close" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="doc-hero doc-hero-compact">
+      <div class="container">
+        <span class="eyebrow">使用文档 · v0.2.3 · 07 / 13</span>
+        <h1>结构化查询</h1>
+        
+      </div>
+    </section>
+
+    <div class="container doc-layout">
+      <aside class="doc-toc" aria-label="手册目录">
+        <h2>手册目录</h2>
+        <a href="/zh/docs/"><span class="doc-nav-num">01</span>快速开始</a>
+          <a href="/zh/docs/interface.html"><span class="doc-nav-num">02</span>界面总览</a>
+          <a href="/zh/docs/connect.html"><span class="doc-nav-num">03</span>连接 Elasticsearch 集群</a>
+          <a href="/zh/docs/overview.html"><span class="doc-nav-num">04</span>集群概览与健康诊断</a>
+          <a href="/zh/docs/indices.html"><span class="doc-nav-num">05</span>索引管理</a>
+          <a href="/zh/docs/browse.html"><span class="doc-nav-num">06</span>文档浏览、检索与导出</a>
+          <a href="/zh/docs/query.html" class="active" aria-current="page"><span class="doc-nav-num">07</span>结构化查询</a>
+          <a href="/zh/docs/console.html"><span class="doc-nav-num">08</span>任意请求控制台</a>
+          <a href="/zh/docs/settings.html"><span class="doc-nav-num">09</span>外观、设置独立页面与应用锁</a>
+          <a href="/zh/docs/tools.html"><span class="doc-nav-num">10</span>命令面板、侧边栏与复制工具</a>
+          <a href="/zh/docs/install.html"><span class="doc-nav-num">11</span>安装与便携包</a>
+          <a href="/zh/docs/troubleshooting.html"><span class="doc-nav-num">12</span>调试日志、通知与故障排查</a>
+          <a href="/zh/docs/security.html"><span class="doc-nav-num">13</span>凭据安全与写保护</a>
+        <div class="doc-toc-links">
+          <a href="https://github.com/ahxwd/esduo/blob/main/docs/guide.md" target="_blank" rel="noopener noreferrer">Markdown 原文</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">README</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">更新日志</a>
+        </div>
+      </aside>
+      <article class="doc-content">
+        
+        <figure class="doc-figure"><a href="/assets/img/screenshots/zh-CN/04-query.png" target="_blank" rel="noopener noreferrer"><img src="/assets/img/screenshots/zh-CN/04-query.png" alt="结构化查询构建器" width="1440" height="900" loading="lazy"></a><figcaption>结构化查询构建器</figcaption></figure>
+<p>点击侧边栏「结构化查询」打开页面。进入页面只加载字段映射，点击「搜索」后才执行查询。</p>
+<ul>
+<li><strong>查询构建</strong>：选择索引（含 <code>_all</code>）、每页条数、输出视图、加载字段或显示查询 DSL。条件行包含 <code>must</code> / <code>must_not</code> / <code>should</code>、字段、操作符与值；操作符随字段类型变化：<code>term</code>、<code>match</code>、<code>match_phrase</code>、<code>wildcard</code>、<code>prefix</code>、<code>fuzzy</code>、<code>query_string</code>、<code>range</code>、<code>exists</code>、<code>missing</code>。</li>
+<li><strong>范围与条件</strong>：<code>range</code> 支持 <code>gt</code> / <code>gte</code> / <code>lt</code> / <code>lte</code> 且至少填写一端；<code>exists</code> / <code>missing</code> 无需填值；可增删条件行，空条件或 <code>match_all</code> 生成 <code>{&quot;match_all&quot;:{}}</code>。</li>
+<li><strong>实时 DSL</strong>：开启「显示查询 DSL」可预览并复制请求体。</li>
+<li><strong>结果查看</strong>：表格、JSON 与 <code>_source</code> JSON 视图；<code>Ctrl+F</code> 聚焦结果搜索。表格视图按关键词过滤并显示 <code>n / 总数 条命中</code> 与字形级高亮；JSON 视图统计出现次数并支持上一个 / 下一个跳转；结果可复制或导出 JSON / CSV。</li>
+</ul>
+        
+        <nav class="doc-pager" aria-label="章节导航">
+          <a class="doc-pager-link prev" href="/zh/docs/browse.html"><span>← 上一篇</span><strong>文档浏览、检索与导出</strong></a>
+          <a class="doc-pager-link next" href="/zh/docs/console.html"><span>下一篇 →</span><strong>任意请求控制台</strong></a>
+        </nav>
+        <div class="doc-end">
+          <a href="https://github.com/ahxwd/esduo/blob/main/docs/guide.md" target="_blank" rel="noopener noreferrer">Markdown 原文</a>
+          <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+          <a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/zh/" aria-label="EsDuo home">
+            <img class="brand-mark" src="/assets/img/mark-64.png" width="28" height="28" alt="">
+            <span class="brand-name">Es<span>Duo</span></span>
+          </a>
+          <p>基于 Go 与 MyGo Native UI 构建的跨平台 Elasticsearch 桌面客户端。原生 GPU 渲染、零 WebView、纯 Go 无 cgo。</p>
+          <div class="footer-badges">
+            <span>v0.2.3</span>
+            <span>Go 1.27.3</span>
+            <span>AGPL-3.0</span>
+            <span>macOS · Windows · Linux</span>
+          </div>
+        </div>
+        <div class="footer-col"><h4>产品</h4><a href="/zh/#features">核心特性</a><a href="/zh/#gallery">界面预览</a><a href="/zh/#download">下载安装</a></div>
+        <div class="footer-col"><h4>资源</h4><a href="/zh/docs/">使用手册</a><a href="/docs/">English docs</a><a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">更新日志</a><a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a></div>
+        <div class="footer-col"><h4>项目</h4><a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">源码仓库</a><a href="https://github.com/ahxwd/esduo/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">README</a><a href="https://github.com/ahxwd/esduo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0 许可证</a></div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 EsDuo · 基于 Go 与 MyGo Native UI 构建</span>
+        <span>纯静态站点 · 无追踪脚本 · 托管于 Cloudflare Pages</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

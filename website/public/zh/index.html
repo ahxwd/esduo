@@ -66,7 +66,11 @@
           "https://esduo.pages.dev/assets/img/screenshots/zh-CN/03-browse.png",
           "https://esduo.pages.dev/assets/img/screenshots/zh-CN/04-query.png",
           "https://esduo.pages.dev/assets/img/screenshots/zh-CN/05-settings.png",
-          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/06-lock.png"
+          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/06-lock.png",
+          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/07-console.png",
+          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/08-node-detail.png",
+          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/09-new-connection.png",
+          "https://esduo.pages.dev/assets/img/screenshots/zh-CN/10-command-palette.png"
         ],
         "author": {"@type": "Organization", "name": "EsDuo", "url": "https://github.com/ahxwd/esduo"}
       },
@@ -153,13 +157,13 @@
             <span class="pill-dot" aria-hidden="true"></span>
             <span class="pill-strong">v0.2.3 已发布</span>
             <span class="pill-sep" aria-hidden="true">·</span>
-            <span class="pill-extra">表格筛选 · 详情复制 · 标签集群分组 · KafkaDuo 风格状态栏</span>
+            <span class="pill-extra">全新 Es 图标 · 主题与背景图 · 命令面板 · 分章节手册</span>
             <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
 
           <h1 id="hero-title">把 Elasticsearch 运维，<br>收进一个<span class="grad-text">原生窗口</span></h1>
 
-          <p class="hero-lead">EsDuo 是基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端——原生 GPU 渲染、零 WebView、纯 Go 无 cgo。连接与鉴权、集群概览、索引管理、文档浏览、结构化查询与任意请求控制台，都在同一个窗口里完成。</p>
+          <p class="hero-lead">基于 Go 与 MyGo Native UI 的原生 Elasticsearch 桌面客户端——轻量、快速、本地优先。连接、诊断、索引管理与查询都在一个窗口完成。</p>
 
           <div class="hero-cta">
             <a class="btn btn-primary btn-lg" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
@@ -192,85 +196,56 @@
       <div class="container">
         <div class="section-head">
           <span class="eyebrow">核心特性</span>
-          <h2>为真实集群排查而生</h2>
-          <p>不只是把命令行包一层界面。从原生渲染、协议兼容到凭据隔离与应用锁，每一处都围绕「每天都要用、并且敢在 prod 上用」来打磨。</p>
+          <h2>一个窗口，覆盖日常所需</h2>
+          <p>原生渲染、安全默认值、克制的界面——为每天的真实排查而设计。</p>
         </div>
 
         <div class="feature-grid">
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cpu"/></svg>
-            </div>
-            <h3>原生渲染，轻而快</h3>
-            <p>Go 直接驱动 MyGo Native UI 绘制界面，不打包 Electron，也不内嵌浏览器内核。单个可执行文件，启动即用，内存占用低。</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cpu"/></svg></div>
+            <h3>原生渲染</h3>
+            <p>纯 Go + MyGo Native UI：单个小体积可执行文件，零 WebView，启动即用，内存占用低。</p>
           </article>
-
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg>
-            </div>
-            <h3>多连接、文件夹与安全警戒</h3>
-            <p>KafkaDuo 风格侧边栏：顶部连接搜索与统计、底部内联新建文件夹、可开关的索引搜索行、可折叠的集群 / 索引 / 查询分组、右键生命周期菜单、双击连接、22px 紧凑树行，以及连接后合并环境警戒色的单个状态点；多节点地址自动故障转移并记住首选节点。新建连接默认标记为生产环境（红色警戒边框）并开启只读模式，在请求发出前拦截所有写操作；也可以在连接编辑器中按连接调整环境与写权限。</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg></div>
+            <h3>连接与安全</h3>
+            <p>多节点故障转移、文件夹、搜索与安全默认值。新建连接默认生产环境 + 只读保护，凭据隔离保存。</p>
           </article>
-
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg>
-            </div>
-            <h3>集群概览与分片诊断</h3>
-            <p>健康统计卡片带可点击异常诊断计数，索引概览与索引管理共享 RED / YELLOW / 关闭筛选芯片；节点堆内存 / CPU / 负载 / 磁盘、别名列表、未就绪分片与全部分片表一屏看清。全应用表格右上角提供多条件筛选与多列排序，详情对话框与表格单元格可拖选复制，卡片使用 22px 紧凑箭头折叠；分片详情接入 <code>_cluster/allocation/explain</code> 在线诊断，节点详情展示属性与统计。表格统一显示连接配置地址，集群内网主机 / IP 仅保留在详情诊断对话框中。</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg></div>
+            <h3>集群概览</h3>
+            <p>可点击健康指标、折叠卡片、分片诊断与可复制详情；每张表都支持筛选与排序。</p>
           </article>
-
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg>
-            </div>
-            <h3>索引与别名管理</h3>
-            <p>索引名搜索与共享 RED / YELLOW / 关闭健康筛选芯片，表格按行数自适应并表内滚动；新建索引、管理别名、测试分词（<code>_analyze</code>）、Refresh / Flush / Optimize（Force Merge）、打开 / 关闭索引与二次确认删除，全部走真实 REST 接口。</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg></div>
+            <h3>索引管理</h3>
+            <p>搜索、新建、详情、别名、分词、Optimize、打开 / 关闭与删除索引，全部走真实 REST 接口。</p>
           </article>
-
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-message"/></svg>
-            </div>
-            <h3>文档浏览与结构化查询</h3>
-            <p>基于 <code>query_string</code> 的文档浏览、排序与分页、虚拟化命中表格、<code>_source</code> 详情高亮搜索、JSON / CSV 导出；结构化查询提供 bool 条件构建器、类型感知操作符与实时 DSL 预览。结构化查询与任意请求均提供结果内搜索框，在表格、<code>_source</code> 视图、JSON 与响应体中高亮命中。</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-message"/></svg></div>
+            <h3>浏览与查询</h3>
+            <p>文档浏览、结构化 bool 查询、JSON / 表格结果、高亮搜索与 JSON / CSV 导出。</p>
           </article>
-
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>
-            </div>
-            <h3>安全、应用锁、设置中心与在线更新</h3>
-            <p>凭据隔离保存在 0600 文件；应用锁仅保存加盐 PBKDF2 哈希，支持一键锁定、无操作自动锁定与 Touch ID / Windows Hello 解锁。设置中心升级为独立工作区页面（侧栏与状态栏仍可交互），支持分类搜索、主题预览卡片、80%–140% 字体大小、应用图标、导出导入与应用内更新日志，长说明自动折叠到标签 Tooltip 保持页面精简；连接编辑器加宽为分组卡片，支持分组选择与字段就地校验，新建连接默认生产环境 + 只读模式。顶部标签按集群分组，点击标签自动切换所属连接；参考 KafkaDuo 的底部状态栏显示连接徽标、RSS / CPU 采样与一键释放内存。在线更新支持应用内下载并覆盖安装：可选 HTTPS 下载镜像、强制官方 SHA-256 校验、下载 / 安装进度与立即重启。</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg></div>
+            <h3>设置、应用锁与更新</h3>
+            <p>12 套主题、自定义图标与背景图、命令面板、生物识别应用锁与带校验的应用内更新。</p>
           </article>
         </div>
 
         <ul class="more-strip" aria-label="更多能力">
-          <li>任意请求控制台（地址自动带入集群）</li>
-          <li>多条件表格筛选与多列排序</li>
-          <li>详情对话框与表格单元格开放复制</li>
-          <li>顶部标签按集群分组</li>
-          <li>状态栏 RSS / CPU 监控与一键释放内存</li>
-          <li>应用内校验在线更新</li>
-          <li>侧边栏连接搜索</li>
-          <li>连接文件夹与拖拽分组</li>
-          <li>全部展开 / 收起</li>
-          <li>请求历史去重持久化</li>
-          <li>环境标识与只读保护</li>
-          <li>结果内搜索与高亮</li>
-          <li>配置地址统一展示</li>
-          <li>精简提示与 Tooltip 折叠</li>
-          <li>合并顶栏与状态栏锚点</li>
-          <li>全部标签切换浮层</li>
-          <li>通知中心</li>
-          <li>健康诊断与筛选芯片</li>
-          <li>动态高度与紧凑折叠卡片</li>
-          <li>主题预览卡片</li>
-          <li>字体大小 80%–140%</li>
-          <li>设置独立页面</li>
-          <li>新建连接默认生产 + 只读</li>
+          <li>任意请求控制台</li>
+          <li>全表格筛选排序</li>
+          <li>页面与对话框可复制</li>
+          <li>标签按集群分组</li>
+          <li>12 套主题与背景图</li>
+          <li>Cmd/Ctrl+K 命令面板</li>
+          <li>侧栏锚点与快捷菜单</li>
+          <li>应用内校验更新</li>
+          <li>应用锁与生物识别</li>
+          <li>调试日志归档</li>
           <li>中文 / English</li>
+          <li>分章节截图手册</li>
         </ul>
       </div>
     </section>
@@ -280,8 +255,8 @@
       <div class="container">
         <div class="section-head">
           <span class="eyebrow">界面预览</span>
-          <h2>克制、紧凑，信息密度刚刚好</h2>
-          <p>截图取自 v0.2.3 连接示例 Elasticsearch 集群的界面（简体中文，macOS 浅色主题）。点击任意截图可放大查看。</p>
+          <h2>简洁、紧凑、专注</h2>
+          <p>克制的原生界面，信息密度刚刚好（v0.2.3，中文界面，macOS 浅色主题）。点击任意截图放大查看。</p>
         </div>
 
         <div class="gallery">
@@ -378,8 +353,8 @@
         <div class="split">
           <div class="split-copy">
             <span class="eyebrow">隐私与安全</span>
-            <h2>集群凭据，只留在你的机器上</h2>
-            <p>EsDuo 没有账号体系、没有遥测，也不会上传任何连接配置、查询或文档内容。所有配置、凭据与请求历史都写入本机配置目录，并按最小权限隔离保存。</p>
+            <h2>本地优先</h2>
+            <p>无账号、无遥测、无云同步。凭据、偏好与历史只保存在本地配置目录。</p>
 
             <div class="sec-list">
               <div class="sec-item">
@@ -559,11 +534,11 @@
             <span class="release-tag">最新</span>
           </div>
                     <ul>
-            <li><strong>多条件表格筛选与多列排序</strong>：全应用所有表格右上角新增「筛选」与「排序」控件——支持多个条件按 AND / OR 组合、选择字段与运算符（包含、等于、比较、正则、为空 / 不为空）、实时过滤与计数，并可按优先级管理多个排序字段；可排序表头同步状态，Shift / Cmd 点击可追加多列。</li>
-            <li><strong>详情与对话框开放复制</strong>：详情对话框、键值行、只读 JSON / 日志视图与表格单元格均支持拖选、Cmd/Ctrl+C 复制及右键「复制 / 全选」，覆盖节点、分片、索引、设置与结果视图。</li>
-            <li><strong>顶部标签按集群分组</strong>：标签栏按连接集群分组展示状态点、环境徽标、连接名与标签数；点击任意标签自动切换到所属连接及侧边栏分组，顶栏侧边栏按钮旁新增设置入口。</li>
-            <li><strong>参考 KafkaDuo 的底部状态栏</strong>：显示去重连接标题、环境 / 只读徽标、连接状态、宽屏当前标签与索引上下文、自动锁定状态、跨平台进程 RSS / CPU 采样与节流刷新、一键释放内存及结果通知，右侧保留全部标签 / 通知中心 / 设置 / 锁定锚点。</li>
-            <li><strong>字段感知比较与中英文同步</strong>：数值筛选与排序使用格式化单元格背后的原始值（字节、计数、百分比、运行时长），新增标签、标签组、状态栏文案与状态均提供中英文文案。</li>
+            <li><strong>全新 Es 图标与更简洁的外观</strong>：Es 字母图标、包含 Catppuccin / Nord / Dracula / Tokyo Night / Gruvbox 在内的 12 套主题、自定义背景图与校验后的显示参数输入。</li>
+            <li><strong>命令面板与侧边栏工具</strong>：Cmd/Ctrl+K 快速切换、字母锚点、可拖动宽滚动条、右键快捷菜单与文件夹移动子菜单。</li>
+            <li><strong>分章节图文手册</strong>：使用手册拆分为快速开始与多个短章节，配 10 张截图与上下篇导航。</li>
+            <li><strong>布局与复制修复</strong>：详情对话框加宽、索引管理全宽布局、全页面文字可复制、任意请求单一发送按钮并补充 count / 水位线预置。</li>
+            <li><strong>表格与日志优化</strong>：概览表格列宽适配、使用率配色更清晰、调试日志自动压缩归档。</li>
           </ul>
           <div class="release-links">
             <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
@@ -589,55 +564,24 @@
 
         <div class="faq">
           <details open>
-            <summary>EsDuo 会把我的数据上传到云端吗？</summary>
-            <div class="faq-a">
-              <p>不会。EsDuo 没有账号体系、遥测或云同步，所有连接配置、凭据、偏好与请求历史只保存在本机配置目录。应用只访问你填写的 Elasticsearch 节点；只有当你检查 / 下载更新、打开官网或提交反馈时才会访问 GitHub。</p>
-            </div>
+            <summary>EsDuo 会上传我的数据吗？</summary>
+            <div class="faq-a"><p>不会。没有账号、遥测或云同步，数据只保存在本地配置目录；应用只访问你配置的 Elasticsearch 节点，以及更新 / 反馈时的 GitHub。</p></div>
           </details>
-
           <details>
             <summary>支持哪些 Elasticsearch 版本与认证方式？</summary>
-            <div class="faq-a">
-              <p>兼容 Elasticsearch 5 / 6 / 7 / 8 与 OpenSearch；支持多节点地址并自动故障转移，认证方式包括无认证、Basic（用户名 / 密码）与 API Key（encoded 或 id:api_key），可跳过 TLS 证书校验并配置请求超时。</p>
-              <p>连接测试分三步展示：配置校验、节点握手（GET /）与集群健康（_cluster/health），逐项给出耗时与结果。</p>
-            </div>
+            <div class="faq-a"><p>兼容 Elasticsearch 5 / 6 / 7 / 8 与 OpenSearch，支持多节点故障转移、Basic、API Key 与可选的 TLS 校验跳过。</p></div>
           </details>
-
           <details>
-            <summary>应用锁如何保护我的集群访问？</summary>
-            <div class="faq-a">
-              <p>应用锁密码仅以加盐 PBKDF2-HMAC-SHA256（100,000 次迭代）哈希保存在 0600 权限的 credentials.json。锁定后立即断开全部连接并清空标签页，只显示锁屏，解锁需要输入密码或通过生物识别。</p>
-              <p>可设置在无鼠标 / 键盘操作一段时间后自动锁定；macOS 使用 Touch ID，Windows 使用 Windows Hello，仅在您主动点击解锁按钮时才会唤起系统验证。</p>
-            </div>
+            <summary>应用锁如何保护我的集群？</summary>
+            <div class="faq-a"><p>密码仅保存为加盐 PBKDF2 哈希；锁定会断开全部连接并清空标签；支持密码或 Touch ID / Windows Hello 解锁以及无操作自动锁定。</p></div>
           </details>
-
           <details>
             <summary>主题、字体和设置可以备份迁移吗？</summary>
-            <div class="faq-a">
-              <p>可以。设置独立页面中的「导出设置」会把偏好保存为 esduo-settings JSON 文件（不包含密码、API Key、应用锁哈希与更新 Token）；在新设备上「导入设置」后会立即应用。主题提供系统 / 浅色 / 深色分组预览卡片，包含跟系统、内置浅色 / 深色与多套扁平配色；字体族、字体大小（80%–140%）、窗口透明度与中英文切换都包含在内。</p>
-            </div>
+            <div class="faq-a"><p>可以。导出 / 导入不含敏感信息的 esduo-settings JSON，主题、图标、背景图、字体大小、缩放与透明度都会包含。</p></div>
           </details>
-
           <details>
-            <summary>目前有哪些已知限制？</summary>
-            <div class="faq-a">
-              <p>EsDuo 聚焦单机桌面排查体验：不支持 mTLS、SSH 隧道或 OAuth；写操作（删除索引、关闭索引、修改别名、Force Merge 等）会真实作用到集群，请谨慎执行。新建连接默认标记为生产环境并开启只读模式，需要写操作时请在连接编辑器中主动关闭只读。</p>
-              <p>结构化查询支持 must / must_not / should、range / exists / missing / match_all 等常用操作符，复杂聚合查询可使用「任意请求」控制台。</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>各平台的验证程度如何？</summary>
-            <div class="faq-a">
-              <p>macOS 已完成 .app 启动与界面截图验证；Windows 与 Linux 安装包由各自的 GitHub Actions runner 原生构建并打包，尚未在真实桌面实机运行验证。欢迎在 Issue 中反馈运行情况。</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>项目是否开源？如何参与贡献？</summary>
-            <div class="faq-a">
-              <p>EsDuo 以 GNU Affero General Public License v3.0（AGPL-3.0-or-later）开源，源码托管在 <a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">github.com/ahxwd/esduo</a>。欢迎提交问题复现、文档修正、翻译补充与代码改进；提交前请运行 <code>gofmt</code>、<code>go vet ./...</code>、<code>go tool mygo vet .</code> 与 <code>go test ./...</code>。</p>
-            </div>
+            <summary>项目是否开源？</summary>
+            <div class="faq-a"><p>是，采用 GNU AGPL-3.0-or-later 开源，源码在 <a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">github.com/ahxwd/esduo</a>，欢迎提交 Issue 与贡献。</p></div>
           </details>
         </div>
       </div>

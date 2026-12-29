@@ -6,7 +6,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/"/>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -15,26 +15,242 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/"/>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://esduo.pages.dev/docs</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs"/>
-    <lastmod>2026-12-25</lastmod>
+    <loc>https://esduo.pages.dev/docs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/"/>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://esduo.pages.dev/zh/docs</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs"/>
-    <lastmod>2026-12-25</lastmod>
+    <loc>https://esduo.pages.dev/zh/docs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/"/>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/interface.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/interface.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/interface.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/interface.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/interface.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/interface.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/interface.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/interface.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/connect.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/connect.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/connect.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/connect.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/connect.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/connect.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/connect.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/connect.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/overview.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/overview.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/overview.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/overview.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/overview.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/overview.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/overview.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/overview.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/indices.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/indices.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/indices.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/indices.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/indices.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/indices.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/indices.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/indices.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/browse.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/browse.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/browse.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/browse.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/browse.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/browse.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/browse.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/browse.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/query.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/query.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/query.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/query.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/query.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/query.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/query.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/query.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/console.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/console.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/console.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/console.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/console.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/console.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/console.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/console.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/settings.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/settings.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/settings.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/settings.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/settings.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/settings.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/settings.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/settings.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/tools.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/tools.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/tools.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/tools.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/tools.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/tools.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/tools.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/tools.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/install.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/install.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/install.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/install.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/install.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/install.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/install.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/install.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/troubleshooting.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/troubleshooting.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/troubleshooting.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/troubleshooting.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/troubleshooting.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/troubleshooting.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/troubleshooting.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/troubleshooting.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/docs/security.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/security.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/security.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/security.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://esduo.pages.dev/zh/docs/security.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://esduo.pages.dev/docs/security.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://esduo.pages.dev/zh/docs/security.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://esduo.pages.dev/docs/security.html"/>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
   </url>
 </urlset>

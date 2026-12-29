@@ -4,7 +4,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-wytf9Xk62BH4i+cyKsDwvIl6Mp7SKagUa94CPQgo1SQ=' 'sha256-HWAwhPNzU7OpnIZrRTY1rwRmVQviHfl+I1nsiMscQ5Q='; font-src 'self';
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-O4nulsVfw+YG3peC40MGiLAbuvYtPmunoSIAWMlPi+w=' 'sha256-QTFqdf1VZJFHAHR0TZDgOONUmxXs2a01cexXzjD48J8='; font-src 'self';
 
 /
   Cache-Control: public, max-age=0, must-revalidate
@@ -37,6 +37,12 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /zh/docs/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/docs/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/zh/docs/*
   Cache-Control: public, max-age=0, must-revalidate
 
 /404.html

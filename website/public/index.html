@@ -66,7 +66,11 @@
           "https://esduo.pages.dev/assets/img/screenshots/en/03-browse.png",
           "https://esduo.pages.dev/assets/img/screenshots/en/04-query.png",
           "https://esduo.pages.dev/assets/img/screenshots/en/05-settings.png",
-          "https://esduo.pages.dev/assets/img/screenshots/en/06-lock.png"
+          "https://esduo.pages.dev/assets/img/screenshots/en/06-lock.png",
+          "https://esduo.pages.dev/assets/img/screenshots/en/07-console.png",
+          "https://esduo.pages.dev/assets/img/screenshots/en/08-node-detail.png",
+          "https://esduo.pages.dev/assets/img/screenshots/en/09-new-connection.png",
+          "https://esduo.pages.dev/assets/img/screenshots/en/10-command-palette.png"
         ],
         "author": {"@type": "Organization", "name": "EsDuo", "url": "https://github.com/ahxwd/esduo"}
       },
@@ -153,13 +157,13 @@
             <span class="pill-dot" aria-hidden="true"></span>
             <span class="pill-strong">v0.2.3 released</span>
             <span class="pill-sep" aria-hidden="true">·</span>
-            <span class="pill-extra">Table filters · Copyable details · Cluster tab groups · KafkaDuo-style status bar</span>
+            <span class="pill-extra">New Es icon · Themes & background · Command palette · Split user guide</span>
             <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
 
           <h1 id="hero-title">Elasticsearch operations,<br>inside one <span class="grad-text">native window</span></h1>
 
-          <p class="hero-lead">EsDuo is a cross-platform Elasticsearch desktop client built with Go and MyGo Native UI — GPU-rendered, zero WebView, pure Go without cgo. Connections and authentication, cluster overview, index management, document browsing, structured queries and an any-request console all live in a single window.</p>
+          <p class="hero-lead">A native Elasticsearch desktop client written in Go with MyGo Native UI — fast, lightweight and local-first. Connect, diagnose, manage indices and run queries in one window.</p>
 
           <div class="hero-cta">
             <a class="btn btn-primary btn-lg" href="https://github.com/ahxwd/esduo/releases/latest" target="_blank" rel="noopener noreferrer">
@@ -192,85 +196,56 @@
       <div class="container">
         <div class="section-head">
           <span class="eyebrow">Core features</span>
-          <h2>Built for real cluster troubleshooting</h2>
-          <p>Not just a command line wrapped in a window. From native rendering and protocol compatibility to credential isolation and app lock, every detail is tuned to be used every day — including on production.</p>
+          <h2>Everything you need, in one window</h2>
+          <p>Fast native rendering, safe defaults and a calm interface — built for everyday troubleshooting.</p>
         </div>
 
         <div class="feature-grid">
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cpu"/></svg>
-            </div>
-            <h3>Native rendering, light and fast</h3>
-            <p>Go drives MyGo Native UI directly — no Electron bundle and no embedded browser engine. A single executable, ready at launch, with a low memory footprint.</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cpu"/></svg></div>
+            <h3>Native by design</h3>
+            <p>Pure Go with MyGo Native UI: one small executable, no WebView, instant startup and low memory use.</p>
           </article>
-
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg>
-            </div>
-            <h3>Multi-connection sidebar, folders and safety guardrails</h3>
-            <p>KafkaDuo-style sidebar: connection search and live stats at the top, inline folder creation at the bottom, a toggleable index search row, collapsible Cluster / Indices / Query groups, right-click lifecycle menu, double-click to connect, compact 22px rows and a single status dot that folds in the environment colour. Multiple node addresses fail over automatically and remember the preferred node. New connections default to the production environment (red guard strip) and read-only mode, blocking every write before a request is sent; change the environment tag or write access per connection in the editor.</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg></div>
+            <h3>Connections and safety</h3>
+            <p>Multiple nodes with failover, folders, search and safe defaults. New connections start in production mode with read-only protection and isolated credentials.</p>
           </article>
-
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg>
-            </div>
-            <h3>Cluster overview and shard diagnostics</h3>
-            <p>Health statistic cards with clickable diagnostic counters, shared RED / YELLOW / closed index filter chips, node heap / CPU / load / disk, alias list, unready shards and a full shard table at a glance. Every table carries multi-condition filters and multi-column sorting at its top right, detail dialogs and table cells are selectable for copying, and cards collapse with a compact 22px chevron; shard details integrate <code>_cluster/allocation/explain</code> for live diagnostics, and node details show attributes and stats. Tables show the connection's configured address, keeping cluster-internal host / IP values inside diagnostics dialogs.</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg></div>
+            <h3>Cluster overview</h3>
+            <p>Clickable health tiles, collapsible cards, shard diagnostics and copyable details. Filter and sort every table.</p>
           </article>
-
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg>
-            </div>
-            <h3>Index and alias management</h3>
-            <p>Index-name search plus shared RED / YELLOW / closed health filter chips, a row-hugging table that scrolls inside when long, create index, manage aliases, test analyzers (<code>_analyze</code>), Refresh / Flush / Optimize (Force Merge), open / close index and confirm-guarded delete — all through real REST APIs.</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg></div>
+            <h3>Index management</h3>
+            <p>Search, create, inspect, alias, analyze, optimize, open / close and delete indices through real REST APIs.</p>
           </article>
-
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-message"/></svg>
-            </div>
-            <h3>Document browser and structured queries</h3>
-            <p>Document browsing over <code>query_string</code>, sorting and paging, virtualized hit table, highlighted search in <code>_source</code> details and JSON / CSV export; structured queries provide a bool condition builder, type-aware operators and a live DSL preview. Both structured query and Any Request include an in-result search box that highlights matches in tables, <code>_source</code> views, JSON and response bodies.</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-message"/></svg></div>
+            <h3>Browser and query</h3>
+            <p>Browse documents, build structured bool queries and inspect JSON / table results with highlighted search and export.</p>
           </article>
-
           <article class="feature-card">
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>
-            </div>
-            <h3>Security, app lock, settings center and in-app updates</h3>
-            <p>Credentials isolated in 0600 files; app lock stores only a salted PBKDF2 hash, with one-click lock, idle auto-lock and Touch ID / Windows Hello unlock. Settings open as an independent workspace page with categorized search, theme preview cards, a font-size setting (80%–140%), app icon, export / import and an in-app changelog; long hints fold into label tooltips so pages stay concise. The connection editor is widened into grouped cards with a folder selector and inline field validation; the new-connection form defaults to production + read-only. Top tabs group by cluster so clicking a tab switches the active connection; the KafkaDuo-style status bar shows connection badges, RSS / CPU sampling and one-click memory release. Online updates download and install in place with an optional HTTPS mirror, mandatory official SHA-256 verification, visible progress and an immediate restart.</p>
+            <div class="card-icon" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg></div>
+            <h3>Settings, lock and updates</h3>
+            <p>Twelve themes, custom icon and background, command palette, app lock with biometrics, and verified in-app updates.</p>
           </article>
         </div>
 
         <ul class="more-strip" aria-label="More capabilities">
-          <li>Any Request console with prefilled API address</li>
-          <li>Multi-condition table filters &amp; multi-column sorting</li>
-          <li>Copyable detail dialogs &amp; table cells</li>
-          <li>Cluster-grouped top tabs</li>
-          <li>Status bar RSS / CPU + memory release</li>
-          <li>In-app verified online updates</li>
-          <li>Sidebar connection search</li>
-          <li>Connection folders and drag grouping</li>
-          <li>Expand / collapse all</li>
-          <li>Deduplicated request history</li>
-          <li>Environment tags &amp; read-only guard</li>
-          <li>In-result search &amp; highlight</li>
-          <li>Configured-address display</li>
-          <li>Concise tooltip hints</li>
-          <li>Merged chrome and status anchors</li>
-          <li>All-tabs switcher</li>
-          <li>Notification center</li>
-          <li>Health diagnostics and filter chips</li>
-          <li>Collapsible dynamic cards</li>
-          <li>Theme preview cards</li>
-          <li>Font size 80%–140%</li>
-          <li>Settings workspace page</li>
-          <li>Prod + read-only defaults</li>
+          <li>Any Request console</li>
+          <li>Filter &amp; sort every table</li>
+          <li>Copyable pages &amp; dialogs</li>
+          <li>Cluster-grouped tabs</li>
+          <li>12 themes &amp; custom background</li>
+          <li>Cmd/Ctrl+K command palette</li>
+          <li>Sidebar anchors &amp; quick menu</li>
+          <li>Verified in-app updates</li>
+          <li>App lock &amp; biometrics</li>
+          <li>Debug log archives</li>
           <li>English / 中文</li>
+          <li>Split screenshot guide</li>
         </ul>
       </div>
     </section>
@@ -280,8 +255,8 @@
       <div class="container">
         <div class="section-head">
           <span class="eyebrow">Interface</span>
-          <h2>Restrained, compact, just the right density</h2>
-          <p>Screenshots from v0.2.3 connected to a sample Elasticsearch cluster (English UI, macOS light theme). Click any screenshot to enlarge.</p>
+          <h2>Clean, compact, focused</h2>
+          <p>A calm native interface with just enough density (v0.2.3, English UI, macOS light theme). Click any screenshot to enlarge.</p>
         </div>
 
         <div class="gallery">
@@ -378,8 +353,8 @@
         <div class="split">
           <div class="split-copy">
             <span class="eyebrow">Privacy &amp; security</span>
-            <h2>Cluster credentials stay on your machine</h2>
-            <p>EsDuo has no accounts, no telemetry and never uploads connection settings, queries or document contents. Every preference, credential and request history entry is written to the local config directory with least-privilege storage.</p>
+            <h2>Local-first by default</h2>
+            <p>No accounts, no telemetry, no cloud upload. Credentials, preferences and history stay in the local config directory.</p>
 
             <div class="sec-list">
               <div class="sec-item">
@@ -388,7 +363,7 @@
                 </div>
                 <div>
                   <h3>Credentials separated from configuration</h3>
-                  <p>Addresses and auth modes live in connections.json without passwords or API keys; Basic passwords, API keys, the app-lock hash and update tokens are only written to credentials.json with 0600 permissions.</p>
+                  <p>Addresses live in connections.json; passwords, API keys, the app-lock hash and update tokens live only in credentials.json (0600).</p>
                 </div>
               </div>
 
@@ -398,7 +373,7 @@
                 </div>
                 <div>
                   <h3>App lock and biometrics</h3>
-                  <p>Passwords are stored only as a salted PBKDF2-HMAC-SHA256 hash (100,000 iterations); locking disconnects all connections and clears tabs immediately, with optional idle auto-lock; Touch ID on macOS and Windows Hello on Windows are invoked only when you click unlock.</p>
+                  <p>Passwords are stored as a salted PBKDF2 hash. Locking disconnects everything and clears tabs; Touch ID / Windows Hello unlock only when you click unlock.</p>
                 </div>
               </div>
 
@@ -408,7 +383,7 @@
                 </div>
                 <div>
                   <h3>Exported settings exclude secrets</h3>
-                  <p>Export settings only saves preferences such as theme, language, font family and size, app icon, window opacity and page size (esduo-settings JSON) — never passwords, API keys, the app-lock hash or update tokens.</p>
+                  <p>Exported esduo-settings JSON contains preferences only — never passwords, API keys, the app-lock hash or update tokens.</p>
                 </div>
               </div>
 
@@ -418,7 +393,7 @@
                 </div>
                 <div>
                   <h3>Offline by default, logs without secrets</h3>
-                  <p>The app only talks to the Elasticsearch nodes you enter; GitHub is contacted only for update checks / downloads, opening the website or submitting feedback. Debug logs go to debug.log and never record passwords, API keys or access tokens.</p>
+                  <p>The app contacts only your Elasticsearch nodes and GitHub for updates or feedback. Debug logs never record secrets.</p>
                 </div>
               </div>
             </div>
@@ -471,8 +446,8 @@
       <div class="container">
         <div class="download-panel">
           <span class="eyebrow">Download</span>
-          <h2>Pick your platform and start troubleshooting</h2>
-          <p class="download-lead">v0.2.3 is out: installers and portable (no-install) packages are built on GitHub Actions for all three platforms and published together on GitHub Releases.</p>
+          <h2>Download EsDuo</h2>
+          <p class="download-lead">v0.2.3 includes installers, portable packages and standalone binaries for macOS, Windows and Linux.</p>
 
           <div class="platform-grid">
             <article class="platform">
@@ -558,11 +533,11 @@
             <span class="release-tag">Latest</span>
           </div>
                     <ul>
-            <li><strong>Multi-condition table filtering and multi-column sorting</strong>: every table has Filter and Sort controls at its top right — add multiple conditions combined with AND / OR, choose fields and operators (contains, equals, comparisons, regex, empty / not empty), filter live with counts, and manage ordered sort keys; sortable headers stay in sync and Shift / Cmd-click adds columns.</li>
-            <li><strong>Copyable details and dialogs</strong>: detail dialogs, key-value rows, read-only JSON / log views and table cells support drag-selection, Cmd/Ctrl+C copying and right-click Copy / Select All across node, shard, index, settings and result views.</li>
-            <li><strong>Cluster-grouped top tabs</strong>: tabs are grouped per cluster with connection status dot, environment badge, name and tab count; clicking any tab automatically switches the active profile and sidebar group, and a settings action sits beside the top sidebar controls.</li>
-            <li><strong>KafkaDuo-style status bar</strong>: disambiguated connection title with environment / read-only badges, connection state, wide-window active-tab and index context, auto-lock state, cross-platform process RSS / CPU sampling with throttled refresh, one-click memory release with toast / notification, and the fixed all-tabs / notifications / settings / lock anchors.</li>
-            <li><strong>Field-aware comparisons and localization</strong>: numeric filters and sorting use raw values behind formatted cells (bytes, counts, percentages, uptime), and every new label, tab group, status bar text and state is translated in Chinese and English.</li>
+            <li><strong>New Es icon and calmer appearance</strong>: a clean Es monogram icon, twelve themes including Catppuccin, Nord, Dracula, Tokyo Night and Gruvbox, custom background images and validated display inputs.</li>
+            <li><strong>Command palette and sidebar tools</strong>: Cmd/Ctrl+K quick switcher, alphabet anchors, wide draggable scrollbar, right-click quick menu and folder move submenu.</li>
+            <li><strong>Split, screenshot-rich guide</strong>: the user guide is now short chapters with a quick start, ten screenshots and previous / next navigation.</li>
+            <li><strong>Layout and copy fixes</strong>: wider detail dialogs, full-width index management, selectable text on every page and single Send Request action with count / watermark presets.</li>
+            <li><strong>Cleaner tables and logs</strong>: fitted overview tables, clearer usage colors and rotating compressed debug log archives.</li>
           </ul>
           <div class="release-links">
             <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
@@ -588,55 +563,24 @@
 
         <div class="faq">
           <details open>
-            <summary>Does EsDuo upload my data to the cloud?</summary>
-            <div class="faq-a">
-              <p>No. EsDuo has no accounts, telemetry or cloud sync; every connection profile, credential, preference and request history entry stays in the local config directory. The app only talks to the Elasticsearch nodes you enter, and contacts GitHub only when you check for or download updates, open the website or submit feedback.</p>
-            </div>
+            <summary>Does EsDuo upload my data?</summary>
+            <div class="faq-a"><p>No. There are no accounts, telemetry or cloud sync. Data stays in the local config directory and the app only contacts the Elasticsearch nodes you configure and GitHub for updates or feedback.</p></div>
           </details>
-
           <details>
-            <summary>Which Elasticsearch versions and authentication methods are supported?</summary>
-            <div class="faq-a">
-              <p>Compatible with Elasticsearch 5 / 6 / 7 / 8 and OpenSearch. Multiple node addresses fail over automatically; authentication includes none, Basic (username / password) and API Key (encoded or id:api_key), with optional TLS certificate verification skip and configurable request timeouts.</p>
-              <p>Connection tests show three steps: configuration validation, node handshake (GET /) and cluster health (_cluster/health), each with elapsed time and result.</p>
-            </div>
+            <summary>Which Elasticsearch versions and auth modes are supported?</summary>
+            <div class="faq-a"><p>Elasticsearch 5 / 6 / 7 / 8 and OpenSearch, with multiple-node failover, Basic auth, API Key and optional TLS verification skip.</p></div>
           </details>
-
           <details>
-            <summary>How does app lock protect access to my clusters?</summary>
-            <div class="faq-a">
-              <p>The app-lock password is stored only as a salted PBKDF2-HMAC-SHA256 hash (100,000 iterations) in credentials.json with 0600 permissions. Locking immediately disconnects all connections and clears tabs, leaving only the lock screen; unlocking requires the password or biometric verification.</p>
-              <p>You can set an idle auto-lock interval with no mouse or keyboard activity. macOS uses Touch ID and Windows uses Windows Hello, invoked only when you click the unlock button.</p>
-            </div>
+            <summary>How does app lock protect my clusters?</summary>
+            <div class="faq-a"><p>Passwords are stored only as a salted PBKDF2 hash. Locking disconnects all connections and clears tabs; unlock with the password or Touch ID / Windows Hello, with optional idle auto-lock.</p></div>
           </details>
-
           <details>
-            <summary>Can I back up and migrate themes, fonts and settings?</summary>
-            <div class="faq-a">
-              <p>Yes. Export settings on the settings workspace page saves preferences to an esduo-settings JSON file (without passwords, API keys, the app-lock hash or update tokens); Import settings applies them immediately on a new device. Themes are grouped into System / Light / Dark preview cards, covering follow-system, built-in light / dark and several flat palettes; font family, font size (80%–140%), window opacity and Chinese / English switching are all included.</p>
-            </div>
+            <summary>Can I migrate themes, fonts and settings?</summary>
+            <div class="faq-a"><p>Yes. Export / import settings as esduo-settings JSON without secrets. Themes, icon, background image, font size, zoom and opacity are all included.</p></div>
           </details>
-
           <details>
-            <summary>What are the known limitations?</summary>
-            <div class="faq-a">
-              <p>EsDuo focuses on single-machine desktop troubleshooting: mTLS, SSH tunnels and OAuth are not supported. Write operations (delete index, close index, alias changes, Force Merge, etc.) act on the real cluster, so use them with care. New connections default to the production environment with read-only mode enabled — turn read-only off explicitly in the connection editor when you need writes.</p>
-              <p>Structured queries support common operators such as must / must_not / should, range / exists / missing and match_all; for complex aggregation queries use the Any Request console.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>How thoroughly is each platform verified?</summary>
-            <div class="faq-a">
-              <p>macOS has been verified locally through app launch and interface screenshots. Windows and Linux installers are built and packaged natively on their GitHub Actions runners and have not yet been run on a physical desktop here. Feedback through Issues is welcome.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>Is the project open source? How can I contribute?</summary>
-            <div class="faq-a">
-              <p>EsDuo is open source under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later), hosted at <a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">github.com/ahxwd/esduo</a>. Issue reports, documentation fixes, translation improvements and code contributions are welcome; before submitting, run <code>gofmt</code>, <code>go vet ./...</code>, <code>go tool mygo vet .</code> and <code>go test ./...</code>.</p>
-            </div>
+            <summary>Is the project open source?</summary>
+            <div class="faq-a"><p>Yes — GNU AGPL-3.0-or-later at <a href="https://github.com/ahxwd/esduo" target="_blank" rel="noopener noreferrer">github.com/ahxwd/esduo</a>. Issues and contributions are welcome.</p></div>
           </details>
         </div>
       </div>
