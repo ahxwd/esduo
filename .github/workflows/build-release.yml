@@ -58,23 +58,34 @@ jobs:
 
       - name: Build ${{ matrix.target }}
         shell: bash
+        # scripts/build-all.sh builds and packages all three deliverables per
+        # target under build/<goos>-<arch>/: a standalone binary, a portable
+        # (no-install) package and an installer package.
         # Optional: when the repository defines the MYGO_UPDATER_PRIVATE_KEY
         # secret and mygo.json configures updates, mygo build also signs
         # update archives/manifests for in-app self-updates.
         env:
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: go tool mygo build -platform "${{ matrix.target }}"
+        run: ./scripts/build-all.sh "${{ matrix.target }}"
 
-      - name: Stage installers
+      - name: Stage release assets
         shell: bash
         run: |
-          # Keep only the installer packages for this platform.
+          # Publish the standalone binary plus both the portable and
+          # installable packages produced for this platform.
           mkdir -p dist
-          case "${{ matrix.target }}" in
-            darwin/*) find build -maxdepth 2 -type f -name '*.dmg' -exec cp {} dist/ \; ;;
-            windows/*) find build -maxdepth 2 -type f -name '*-setup-*.exe' -exec cp {} dist/ \; ;;
-            linux/*) find build -maxdepth 2 -type f \( -name '*.deb' -o -name '*.rpm' \) -exec cp {} dist/ \; ;;
-          esac
+          dir="build/$(printf '%s' "${{ matrix.target }}" | tr '/' '-')"
+          if [ ! -d "$dir" ]; then
+            echo "::error::$dir was not produced by scripts/build-all.sh"
+            exit 1
+          fi
+          cp "$dir"/* dist/
+          count=$(find dist -type f | wc -l | tr -d ' ')
+          if [ "$count" -lt 3 ]; then
+            echo "::error::$dir must contain a standalone binary, a portable package and an installer package, found $count"
+            find "$dir" -maxdepth 1 -type f -print
+            exit 1
+          fi
           find dist -type f | sort
 
       - name: Upload artifacts
@@ -103,7 +114,7 @@ jobs:
           path: artifacts
           if-no-files-found: warn
 
-      - name: Verify at least one installer was produced
+      - name: Verify at least one release asset was produced
         id: check
         shell: bash
         run: |
@@ -119,9 +130,10 @@ jobs:
       - name: Stage unique release assets
         shell: bash
         run: |
-          # Installer-only jobs should not collide, but keep the first
-          # occurrence of each case-insensitive basename so the release
-          # upload never races on duplicate asset names.
+          # Each platform's build job publishes its standalone binary plus
+          # portable and installable packages, so basenames are already
+          # unique; keep the first occurrence of each case-insensitive
+          # basename so the release upload never races on duplicate names.
           mkdir -p release-assets
           declare -A seen=()
           while IFS= read -r file; do
@@ -134,6 +146,19 @@ jobs:
           echo "Staged $(find release-assets -type f | wc -l) unique asset(s):"
           ls -la release-assets
 
+      - name: Generate SHA-256 checksums
+        shell: bash
+        run: |
+          # Publish checksums with the release so downloads can be verified.
+          cd release-assets
+          : > SHA256SUMS.txt
+          for f in *; do
+            [ "$f" = "SHA256SUMS.txt" ] && continue
+            [ -f "$f" ] || continue
+            sha256sum "$f" >> SHA256SUMS.txt
+          done
+          cat SHA256SUMS.txt
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -143,5 +168,32 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
+          overwrite_files: true
           files: |
             release-assets/*
+
+      - name: Remove obsolete release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Updating an existing release tag must not leave stale assets from
+          # older packaging layouts (for example old installer-only names).
+          curl -fsSL \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" |
+            jq -r '.assets[] | "\(.name)\t\(.id)"' |
+            while IFS=$'\t' read -r name id; do
+              [ -z "${name}" ] && continue
+              if [ ! -f "release-assets/${name}" ]; then
+                echo "Removing obsolete release asset: ${name}"
+                curl -fsS -X DELETE \
+                  -H "Authorization: Bearer ${GH_TOKEN}" \
+                  -H "Accept: application/vnd.github+json" \
+                  -H "X-GitHub-Api-Version: 2022-11-28" \
+                  "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/assets/${id}" >/dev/null
+              fi
+            done

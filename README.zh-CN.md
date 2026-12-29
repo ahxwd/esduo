@@ -5,7 +5,7 @@
 ![platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 ![UI](https://img.shields.io/badge/UI-MyGo%20Native-6E56CF)
 ![languages](https://img.shields.io/badge/languages-%E4%B8%AD%E6%96%87%20%7C%20English-green)
-![license](https://img.shields.io/badge/license-Apache--2.0-blue)
+![license](https://img.shields.io/badge/license-AGPL--3.0-blue)
 
 **EsDuo 是一个基于 Go + MyGo Native UI 的跨平台 Elasticsearch 桌面客户端** —— 原生 GPU 渲染、零 WebView、纯 Go 无 cgo，覆盖 macOS / Windows / Linux。
 
@@ -251,4 +251,7 @@ go tool mygo vet .   # MyGo 原生 UI 静态检查（未跟踪读取、绑定内
 
 ## 许可证
 
-[Apache-2.0](LICENSE)
+[GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-or-later）。
+
+第三方依赖的许可归属与声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，可通过
+`./scripts/check-licenses.sh` 核查 `go.mod` 直接 / 间接依赖的许可证。
