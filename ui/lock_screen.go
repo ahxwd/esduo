@@ -45,7 +45,7 @@ func biometricName() string {
 
 // lockScreen replaces the whole workspace while the app is locked. It only
 // offers password and biometric entry; no connection data or controls are
-// rendered. A draggable strip at the top keeps the borderless window movable.
+// rendered. A draggable strip at the top keeps the hidden-title-bar window movable.
 //
 // The lock screen enters and leaves through its transition (fade + scale),
 // the badge pops in with a spring and a soft ring pulses while locked.
@@ -100,14 +100,12 @@ func lockScreen(st *state.AppState) {
 		s.Enter(s.Opacity(0)),
 		s.Exit(s.Opacity(0), s.Scale(0.97)),
 	).Children(func() {
+		// Draggable top strip: the native window controls sit above it, so
+		// the strip only needs to keep the window movable.
 		ui.Row().DragWindow().Style(
 			s.Width(s.Fill), s.Height(windowTitleBarHeight), s.NoShrink(true),
 			s.Align(s.Center), s.Padding(0, 0, 0, 10),
-		).Children(func() {
-			if runtime.GOOS == "darwin" {
-				macWindowControls()
-			}
-		})
+		)
 		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Align(s.Center), s.Justify(s.Center), s.Padding(space4)).Children(func() {
 			ui.Column().Style(
 				s.Width(480), s.MaxWidth(560), s.Gap(space4), s.Padding(40, 36),

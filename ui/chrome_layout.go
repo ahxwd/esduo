@@ -98,22 +98,13 @@ func topChromeRow(st *state.AppState, sidebarCollapsed *ui.Signal[bool]) {
 			slots := chromeLayoutSlotsFor(chromeGOOS(), bar.Get())
 			return s.Of(
 				s.Height(slots.Height), s.MinHeight(slots.Height),
-				s.Padding(0, slots.Trailing, 0, 0),
+				// Leave the native window controls' slots clear: the macOS
+				// traffic lights on the left, the Windows/Linux caption
+				// buttons on the right.
+				s.Padding(0, slots.Trailing, 0, slots.Leading),
 			)
 		}),
 	).Children(func() {
-		if chromeGOOS() == "darwin" {
-			ui.Box().Style(
-				s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Start),
-				s.Padding(0, 0, 0, space2), s.NoShrink(true),
-				s.Dynamic(func() s.Attr {
-					slots := chromeLayoutSlotsFor(chromeGOOS(), bar.Get())
-					return s.Of(s.Width(slots.Leading), s.MinWidth(slots.Leading), s.Height(slots.Height))
-				}),
-			).Children(func() {
-				macWindowControls()
-			})
-		}
 		chromeSidebarActions(st, sidebarCollapsed, shell)
 		ui.Box().Style(
 			s.Width(1), s.Height(18), s.Background(s.Palette.Border), s.NoShrink(true),

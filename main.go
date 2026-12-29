@@ -47,12 +47,12 @@ func main() {
 	}
 }
 
-// windowOptions adapts the window chrome to the host OS: macOS uses the app's
-// own traffic-light buttons at the top left, while Windows and Linux keep the
-// native caption buttons at the top right and the title bar reserves room for
-// them through ui.Context.TitleBar.
+// windowOptions configures the window with a hidden title bar that keeps every
+// platform's native window controls: the traffic lights at the top left on
+// macOS and the caption buttons at the top right on Windows and Linux. The
+// in-app top row reserves room for them through ui.Context.TitleBar.
 func windowOptions(prefs storage.Preferences, st *state.AppState) mygo.WindowOptions {
-	opts := mygo.WindowOptions{
+	return mygo.WindowOptions{
 		Title:          "EsDuo",
 		Width:          1380,
 		Height:         880,
@@ -65,11 +65,6 @@ func windowOptions(prefs storage.Preferences, st *state.AppState) mygo.WindowOpt
 		StateKey: "main",
 		Content:  ui.View(func() { uiapp.Root(st) }),
 	}
-	if runtime.GOOS == "darwin" {
-		// The title bar draws the close / minimize / maximize dots itself.
-		opts.HideWindowButtons = true
-	}
-	return opts
 }
 
 // appMenu builds the macOS menu bar: the standard app, edit, view and window
