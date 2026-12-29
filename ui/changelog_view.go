@@ -53,7 +53,7 @@ func changelogDialog(st *state.AppState, open *ui.Signal[bool]) {
 				s.Grow(1), s.Height(s.Fill), s.MinHeight(0), s.Width(s.Fill),
 				s.Direction(s.Vertical), s.Align(s.Start), s.Justify(s.Start),
 				s.Padding(14, 22), s.Gap(space1),
-			).Children(func() {
+			).Selectable().Children(func() {
 				ui.Column().Style(s.Width(s.Fill), s.Gap(space1)).Children(func() {
 					for _, raw := range strings.Split(strings.TrimRight(changelogMarkdown(), "\n"), "\n") {
 						line := strings.TrimRight(raw, " \t\r")

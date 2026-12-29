@@ -75,7 +75,7 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			ui.Text(tr("索引详情")).Style(pageTitle)
-			ui.Text(index).Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Accent))
+			ui.Text(index).Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Accent)).Selectable()
 			ui.Dynamic(func() {
 				if idx, ok := indexSummaryFor(rt, index); ok {
 					pill(healthLabel(idx.Health), indexHealthTone(idx.Health))
@@ -88,7 +88,7 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 			})
 		})
 
-		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Selectable().Children(func() {
 			ui.Column().Style(s.Gap(space3)).Children(func() {
 				ui.Column().Style(cardCol).Children(func() {
 					ui.Text(tr("索引基本信息")).Style(cardTitle)
@@ -184,8 +184,8 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 							}
 							ui.Show(rawOpen, func() {
 								ui.Box().Style(insetBox, s.Height(200), s.Padding(0)).Children(func() {
-									ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(space2, space3)).Children(func() {
-										ui.Text(detail.RawSettings).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true))
+									ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(space2, space3)).Selectable().Children(func() {
+										ui.Text(detail.RawSettings).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true)).Selectable()
 									})
 								})
 							})
@@ -230,7 +230,7 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 								{ID: "store", Title: tr("存储"), Width: 90, Align: s.End, Sortable: true},
 								{ID: "location", Title: tr("磁盘位置"), Width: 0, MinWidth: 200, Sortable: true},
 							}
-							ui.Table(shown, func(sh es.ShardInfo) string { return sh.Key() }, cols, func(sh es.ShardInfo, col int) {
+							tbl := ui.Table(shown, func(sh es.ShardInfo) string { return sh.Key() }, cols, func(sh es.ShardInfo, col int) {
 								switch col {
 								case 0:
 									ui.Textf("%d", sh.Shard).Style(small, s.NoWrap(true))
@@ -257,6 +257,7 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 									ui.Text(loc).Style(small, s.SingleLine(true)).Tooltip(loc)
 								}
 							}).RowHeight(30).SortBy(shardQuery.orders).Label(tr("索引分片磁盘位置")).Style(s.Grow(1), s.MinHeight(0))
+							tbl.Rows.Selectable()
 						})
 					})
 				})

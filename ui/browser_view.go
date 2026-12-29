@@ -409,8 +409,8 @@ func hitDetail(res *es.SearchResult, sel int) {
 			})
 		})
 		ui.Show(func() bool { return viewMode.Get() == "json" }, func() {
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(space3, space4)).Children(func() {
-				ui.Text(h.SourceText()).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true))
+			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(space3, space4)).Selectable().Children(func() {
+				ui.Text(h.SourceText()).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true)).Selectable()
 			})
 		})
 	})

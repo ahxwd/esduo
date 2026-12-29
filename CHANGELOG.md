@@ -3,6 +3,36 @@
 Release notes for the current version come first in English, followed by the Chinese version. This file only contains the latest release; older release notes live on previous GitHub Releases: https://github.com/ahxwd/esduo/releases
 本文件仅保留本次发布的更新日志，英文在前、中文在后；历史版本说明请查看之前的 GitHub Releases：https://github.com/ahxwd/esduo/releases
 
+## Unreleased
+
+### English
+
+#### New Features
+- **Copyable details and dialogs**: detail dialogs, key-value detail rows, read-only JSON/log views and table cells can now be selected, copied with Cmd/Ctrl+C and right-click Copy / Select All, covering node, shard and index details, settings, changelog and result tables.
+- **Cluster-grouped top tabs**: the top tab strip groups open tabs by cluster connection; each group shows the connection status dot, environment badge, name and tab count, and clicking any tab automatically switches the active profile and sidebar group.
+- **Top settings action**: a settings button now sits beside the new-connection and sidebar-collapse actions in the merged top chrome row, while the status-bar settings anchor remains available.
+
+#### Improvements
+- **KafkaDuo-style status bar**: adopted KafkaDuo's bottom status bar layout — disambiguated connection title with environment and read-only badges, connection state, wide-window active-tab and index context, auto-lock status, process RSS / CPU sampling with throttled refresh, one-click memory release with result toast / notification, and the fixed all-tabs / notifications / settings / lock anchors.
+- **Process monitor**: added cross-platform process CPU and resident-memory sampling (Linux, macOS, Windows and fallback) with a 2-second interval and throttled signal updates so the status bar stays current without extra redraws.
+
+#### Fixes
+- No bug fixes in this release.
+
+### 中文
+
+#### 新功能
+- **详情与对话框开放复制**：详情对话框、键值详情行、只读 JSON / 日志视图与表格单元格均支持拖选、Cmd/Ctrl+C 复制以及右键「复制 / 全选」，覆盖节点、分片与索引详情、设置、更新日志及结果表格。
+- **顶部标签按集群分组**：顶部标签栏按连接集群分组展示已打开标签，每个分组显示连接状态点、环境徽标、连接名与标签数；点击任意标签自动切换到所属连接及对应侧边栏分组。
+- **顶部设置入口**：在合并顶栏的新建连接与收起 / 展开侧边栏按钮旁新增设置按钮，同时保留底部状态栏的设置入口。
+
+#### 提升
+- **参考 KafkaDuo 的底部状态栏**：对齐 KafkaDuo 底部状态栏设计——左侧显示去重连接标题、环境与只读徽标及连接状态，宽屏显示当前标签与索引上下文、自动锁定状态，新增进程 RSS / CPU 采样与节流刷新、一键释放内存及结果通知，右侧保留全部标签 / 通知中心 / 设置 / 锁定锚点。
+- **进程监控**：新增跨平台进程 CPU 与常驻内存采样（Linux / macOS / Windows 及回退实现），2 秒采样并按阈值节流刷新，避免空闲时频繁重绘。
+
+#### 修复
+- 本次发布无缺陷修复。
+
 ## v0.2.3 (2026-12-29)
 
 ### English

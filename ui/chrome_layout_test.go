@@ -12,6 +12,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"mygo-esduo/es"
 	"mygo-esduo/state"
 	"mygo-esduo/update"
 )
@@ -170,6 +171,78 @@ func TestNotificationCenterRecordsEvents(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("暂无通知") {
 		t.Errorf("notifications should be cleared; texts=%q", tt.Texts())
+	}
+	checkTesterClean(t, tt)
+}
+
+// TestTopTabsGroupedByClusterAndSwitchProfile verifies the top tab strip
+// groups open tabs per cluster, clicking a tab switches the active profile
+// group automatically, and the settings button stays next to the sidebar
+// action in the top chrome row.
+func TestTopTabsGroupedByClusterAndSwitchProfile(t *testing.T) {
+	st := newTestState(t)
+	pA := sampleProfile()
+	pA.ID, pA.Name = "conn-a", "集群 A"
+	pB := sampleProfile()
+	pB.ID, pB.Name = "conn-b", "集群 B"
+	st.Profiles.Set([]es.Profile{pA, pB})
+	st.ActiveProfileID.Set(pA.ID)
+	markConnected(st, pA.ID)
+	markConnected(st, pB.ID)
+	st.ConnStates.Set(map[string]state.ConnState{
+		pA.ID: {Status: state.StatusConnected, Message: "已连接", ClusterName: "cluster-A", Nodes: 1, Indices: 1},
+		pB.ID: {Status: state.StatusConnected, Message: "已连接", ClusterName: "cluster-B", Nodes: 1, Indices: 1},
+	})
+	st.SetActiveProfile(nil, pA.ID)
+	st.OpenOverviewTab(nil)
+	st.OpenConsoleTab(nil)
+	st.SetActiveProfile(nil, pB.ID)
+	st.OpenQueryTab(nil)
+	st.OpenIndicesTab(nil)
+
+	tt := ui.NewTester(func() { Root(st) }, 1440, 900)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+
+	for _, want := range []string{"切换到标签组 集群 A", "切换到标签组 集群 B", "标签 结构化查询", "标签 索引管理", "标签 任意请求"} {
+		if _, ok := tt.Find(want); !ok {
+			t.Fatalf("top tab group / tab %q missing; texts=%q", want, tt.Texts())
+		}
+	}
+	// The top chrome hosts a settings button beside the sidebar action.
+	if r, ok := tt.Find("打开设置"); !ok || r.Y > 50 {
+		t.Errorf("top settings button missing or misplaced: rect=%+v ok=%v", r, ok)
+	}
+	// Clicking a tab of another cluster switches the active profile group.
+	if err := tt.Click("标签 任意请求"); err != nil {
+		t.Fatalf("click cluster A console tab: %v (texts=%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	if st.ActiveProfileID.Peek() != pA.ID {
+		t.Fatalf("active profile = %q, want cluster A after clicking its tab", st.ActiveProfileID.Peek())
+	}
+	tab, ok := st.TabByIDPeek(st.ActiveTabID.Peek())
+	if !ok || tab.ProfileID != pA.ID || tab.Kind != state.TabConsole {
+		t.Fatalf("active tab = %+v, want cluster A console", tab)
+	}
+	if err := tt.Click("标签 结构化查询"); err != nil {
+		t.Fatalf("click cluster B query tab: %v (texts=%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	if st.ActiveProfileID.Peek() != pB.ID {
+		t.Fatalf("active profile = %q, want cluster B after clicking its tab", st.ActiveProfileID.Peek())
+	}
+	tab, ok = st.TabByIDPeek(st.ActiveTabID.Peek())
+	if !ok || tab.ProfileID != pB.ID || tab.Kind != state.TabQuery {
+		t.Fatalf("active tab = %+v, want cluster B query", tab)
+	}
+	// Clicking a group header switches to that cluster's first tab.
+	if err := tt.Click("切换到标签组 集群 A"); err != nil {
+		t.Fatalf("click cluster A group header: %v (texts=%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	if st.ActiveProfileID.Peek() != pA.ID {
+		t.Fatalf("active profile = %q, want cluster A after group click", st.ActiveProfileID.Peek())
 	}
 	checkTesterClean(t, tt)
 }

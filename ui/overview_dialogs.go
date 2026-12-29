@@ -344,13 +344,13 @@ func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 		panel.Style(s.Width(640), s.Height(660), s.MaxHeight(760), s.Padding(18), s.Gap(space2))
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			ui.Text(tr("节点详情")).Style(pageTitle)
-			ui.Text(n.Name).Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Accent))
+			ui.Text(n.Name).Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Accent)).Selectable()
 			if n.Master {
 				pill("★ Master", "accent")
 			}
 			pill(n.RoleSummary(), "")
 		})
-		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Selectable().Children(func() {
 			ui.Column().Style(s.Gap(space3)).Children(func() {
 				ui.Column().Style(cardCol).Children(func() {
 					ui.Text(tr("节点参数")).Style(cardTitle)
@@ -420,7 +420,7 @@ func shardDetailDialog(st *state.AppState, target *ui.Signal[*shardTarget],
 
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			ui.Text(tr("分片详情")).Style(pageTitle)
-			ui.Text(trf("%s · 分片 %d", sh.Index, sh.Shard)).Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Accent))
+			ui.Text(trf("%s · 分片 %d", sh.Index, sh.Shard)).Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Accent)).Selectable()
 			if sh.Primary {
 				pill(tr("主分片"), "accent")
 			} else {
@@ -432,7 +432,7 @@ func shardDetailDialog(st *state.AppState, target *ui.Signal[*shardTarget],
 			}
 		})
 
-		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(space3)).Children(func() {
+		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(space3)).Selectable().Children(func() {
 			// Basic shard parameters.
 			ui.Column().Style(cardCol).Children(func() {
 				ui.Text(tr("分片参数")).Style(cardTitle)
@@ -623,8 +623,8 @@ func explanationView(exp *es.AllocationExplanation, rawOpen *ui.Signal[bool]) {
 		})
 		ui.Show(rawOpen, func() {
 			ui.Box().Style(insetBox, s.Height(220), s.Padding(0)).Children(func() {
-				ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(space2, space3)).Children(func() {
-					ui.Text(exp.RawJSON).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true))
+				ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(space2, space3)).Selectable().Children(func() {
+					ui.Text(exp.RawJSON).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true)).Selectable()
 				})
 			})
 		})

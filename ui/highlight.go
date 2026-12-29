@@ -163,12 +163,12 @@ func renderHighlightedText(text string, filter *ui.Signal[string]) {
 			kw = strings.TrimSpace(filter.Get())
 		}
 		if kw == "" || len(text) > highlightMaxTextLen {
-			ui.Text(text).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true))
+			ui.Text(text).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true)).Selectable()
 			return
 		}
 		ui.RichText(func() {
 			ui.Spans(highlightSpans(text, kw))
-		}).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true))
+		}).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true)).Selectable()
 	})
 }
 
@@ -259,5 +259,5 @@ func findableText(text string, f *findState, attrs ...s.Attr) ui.Element {
 	if f != nil && len(text) <= highlightMaxTextLen {
 		el = el.HighlightText(f.Highlight)
 	}
-	return el
+	return el.Selectable()
 }

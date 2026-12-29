@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -569,6 +570,47 @@ func TestSidebarSearchFoldersAndExpandAll(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("没有匹配的连接，试试其它关键词或清空搜索框。") {
 		t.Errorf("missing no-match hint; texts=%q", tt.Texts())
+	}
+	checkTesterClean(t, tt)
+}
+
+// TestStatusBarKafkaDuoStyleResourceAndMemoryRelease verifies the status bar
+// follows KafkaDuo's design: disambiguated connection title with env /
+// read-only badges, wide context info, process RSS / CPU text and a one-click
+// memory release action.
+func TestStatusBarKafkaDuoStyleResourceAndMemoryRelease(t *testing.T) {
+	st := newTestState(t)
+	p := sampleProfile()
+	installProfile(t, st, p)
+	markConnected(st, p.ID)
+	st.ProcessCPU.Set(18.0)
+	st.ProcessMem.Set(88 << 20)
+	tt := ui.NewTester(func() { Root(st) }, 1440, 900)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+
+	for _, want := range []string{"本地测试", "生产", "只读", "已连接", "RSS 88MB · CPU 18%"} {
+		if !tt.HasText(want) {
+			t.Errorf("status bar missing %q; texts=%q", want, tt.Texts())
+		}
+	}
+	if _, ok := tt.Find("status:resource"); !ok {
+		t.Errorf("status:resource label missing; texts=%q", tt.Texts())
+	}
+	if err := tt.Click("一键释放内存"); err != nil {
+		t.Fatalf("click release memory: %v (texts=%q)", err, tt.Texts())
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for st.MemoryReleaseBusy.Peek() || st.MemoryReleaseNote.Peek() == "" || st.MemoryReleaseNote.Peek() == tr("正在释放内存…") {
+		if time.Now().After(deadline) {
+			t.Fatalf("memory release did not finish: busy=%v note=%q", st.MemoryReleaseBusy.Peek(), st.MemoryReleaseNote.Peek())
+		}
+		tt.Advance(20 * time.Millisecond)
+		tt.Frame()
+		time.Sleep(5 * time.Millisecond)
+	}
+	if !strings.Contains(st.MemoryReleaseNote.Peek(), "已释放") {
+		t.Errorf("memory release note = %q", st.MemoryReleaseNote.Peek())
 	}
 	checkTesterClean(t, tt)
 }

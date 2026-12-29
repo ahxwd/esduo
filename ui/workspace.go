@@ -8,7 +8,6 @@ package uiapp
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -80,6 +79,8 @@ func Root(st *state.AppState) {
 	if st.AutoCheckEnabled() {
 		c.After(1500*time.Millisecond, func() { st.AutoCheckUpdates(c) })
 	}
+	// Low-frequency process CPU / memory monitor for the status bar.
+	st.StartProcessMonitor(c)
 
 	if st.Prefs.Peek().AutoConnect {
 		if id := st.Prefs.Peek().ActiveProfileID; id != "" {
@@ -305,53 +306,48 @@ func Workspace(st *state.AppState) {
 	})
 }
 
-// statusBarRow renders the app's bottom status bar: connection state on the
-// left, compact contextual information and the app-lock interval on the
-// right, followed by the fixed anchor group [全部标签] [通知中心] [设置] [锁定].
-// It is mounted once at the root (full window width) and once inside every
-// modal dialog layer, so the anchors stay fixed and clickable on every page.
+// statusBarRow renders the app's bottom status bar following KafkaDuo's
+// implementation: connection status with environment / read-only badges on
+// the left, compact contextual info, process RSS / CPU with one-click memory
+// release, auto-lock state, and the fixed anchor group [全部标签] [通知中心]
+// [设置] [锁定] pinned to the bottom-right corner. It is mounted once at the
+// root (full window width) and once inside every modal dialog layer, so the
+// anchors stay fixed and clickable on every page and while dialogs are open.
 func statusBarRow(st *state.AppState, extra ...s.Attr) {
 	attrs := append([]s.Attr{statusBar, s.NoShrink(true)}, extra...)
 	shell := shellFor(st)
 	ui.Row().Style(attrs...).Children(func() {
-		// ---- Left: connection status ----
+		// ---- Left: connection status dot + disambiguated name + badges ----
 		ui.Dynamic(func() {
 			p, ok := st.ActiveProfile()
 			if !ok {
 				ui.Text(tr("未选择连接")).Style(hintStyle, s.SingleLine(true), s.MaxWidth(260))
 				return
 			}
-			cs := st.ConnStateOf(p.ID)
-			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1), s.MinWidth(0), s.NoShrink(false)).Children(func() {
-				statusDotEnv(func() string { return cs.Status }, func() string {
-					if cs.Status == state.StatusConnected {
+			ui.Row().Style(
+				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1), s.MinWidth(0), s.NoShrink(false),
+			).Children(func() {
+				statusDotEnv(func() string { return st.ConnStateOf(p.ID).Status }, func() string {
+					if st.ConnStateOf(p.ID).Status == state.StatusConnected {
 						return p.EffectiveEnvColorHex()
 					}
 					return ""
 				})
-				ui.Text(func() string {
-					if cs.Status == state.StatusConnected {
-						parts := []string{p.Name}
-						if cs.ClusterName != "" {
-							parts = append(parts, cs.ClusterName)
-						}
-						if cs.Message != "" {
-							parts = append(parts, cs.Message)
-						}
-						return strings.Join(parts, " · ")
-					}
-					if cs.Message != "" {
-						return p.Name + " · " + cs.Message
-					}
-					return p.Name + tr(" · 未连接")
-				}).Style(hintStyle, s.SingleLine(true), s.MaxWidth(320))
+				ui.Text(profileTopTitle(st, p)).Style(hintStyle, s.SingleLine(true), s.MaxWidth(180)).
+					Tooltip(profileTooltipText(p))
+				envBadge(p)
+				if p.ReadOnly {
+					readOnlyBadge()
+				}
+				ui.Text(connStatusLabel(st.ConnStateOf(p.ID).Status)).
+					Style(hintStyle, s.SingleLine(true), s.MaxWidth(120))
 			})
 		})
 		ui.Show(func() bool {
 			p, ok := st.ActiveProfile()
 			return ok && st.Runtime(p.ID).OverviewLoading.Get()
 		}, func() {
-			ui.Row().Style(s.Gap(space1), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 				ui.Spinner().Style(s.Width(12), s.Height(12))
 				ui.Text(tr("正在刷新集群信息…")).Style(hintStyle)
 			})
@@ -360,27 +356,33 @@ func statusBarRow(st *state.AppState, extra ...s.Attr) {
 
 		// ---- Wide-only secondary context ----
 		ui.Dynamic(func() {
-			if ui.Current().Size().Get().Width < 1180 {
+			width := ui.Current().Size().Get().Width
+			if width < 1180 {
 				return
 			}
-			tabInfo := ""
 			if tab, ok := st.TabByID(st.ActiveTabID.Get()); ok {
-				tabInfo = tr("当前标签：") + tabDisplayTitle(tab)
+				ui.Text(tr("当前标签：")+tabDisplayTitle(tab)).
+					Style(hintStyle, s.SingleLine(true), s.MaxWidth(220))
 			}
-			if tabInfo != "" {
-				ui.Text(tabInfo).Style(hintStyle, s.SingleLine(true), s.MaxWidth(220))
+			if p, ok := st.ActiveProfile(); ok {
+				ui.Text(trf("索引 %d", st.ConnStateOf(p.ID).Indices)).Style(hintStyle, s.NoWrap(true))
 			}
 		})
 		ui.Show(func() bool { return st.Debug != nil && st.Debug.Enabled.Get() }, func() {
 			pill(tr("调试日志"), "warning")
 		})
-		ui.Text(func() string {
-			p, ok := st.ActiveProfile()
-			if !ok || st.ConnStateOf(p.ID).Status != state.StatusConnected {
-				return ""
-			}
-			return trf("%d 索引", st.ConnStateOf(p.ID).Indices)
-		}).Style(hintStyle, s.NoWrap(true))
+		ui.Show(func() bool {
+			return st.MemoryReleaseNote != nil && st.MemoryReleaseNote.Get() != ""
+		}, func() {
+			ui.Dynamic(func() {
+				width := ui.Current().Size().Get().Width
+				if width < 1260 {
+					return
+				}
+				note := st.MemoryReleaseNote.Get()
+				ui.Text(note).Style(tiny, muted, s.SingleLine(true), s.MaxWidth(180)).Tooltip(note)
+			})
+		})
 
 		// ---- Auto-lock interval (visible only while app lock is set) ----
 		ui.Show(st.AppLockSet, func() {
@@ -394,7 +396,35 @@ func statusBarRow(st *state.AppState, extra ...s.Attr) {
 			})
 		})
 
-		// ---- Fixed right anchor group ----
+		// ---- Resource area: RSS / CPU text + compact release button ----
+		ui.Dynamic(func() {
+			if st.ProcessCPU == nil || st.ProcessMem == nil {
+				return
+			}
+			cpu, mem := st.ProcessCPU.Get(), st.ProcessMem.Get()
+			if mem <= 0 {
+				return
+			}
+			width := ui.Current().Size().Get().Width
+			label := fmt.Sprintf("RSS %s · CPU %.0f%%", compactRSS(mem), cpu)
+			if width < 1180 {
+				label = fmt.Sprintf("%s · %.0f%%", compactRSS(mem), cpu)
+			}
+			ui.Text(label).Label("status:resource").
+				Style(tiny, muted, s.SingleLine(true), s.NoWrap(true), s.NoShrink(true)).
+				Tooltip(fmt.Sprintf(tr("进程常驻内存 (RSS) %s · CPU %.1f%%（每 2 秒采样并节流刷新）"), formatBytes(mem), cpu))
+		})
+		ui.Button(func() string {
+			if st.MemoryReleaseBusy != nil && st.MemoryReleaseBusy.Get() {
+				return tr("释放中…")
+			}
+			return tr("释放")
+		}).Label(tr("一键释放内存")).Tooltip(tr("调用 debug.FreeOSMemory 归还空闲内存")).
+			Style(s.Of(ghostBtn, s.Padding(space0, space2), s.MinHeight(22), s.NoShrink(true))).
+			Disabled(func() bool { return st.MemoryReleaseBusy != nil && st.MemoryReleaseBusy.Get() }).
+			OnClick(func() { st.ReleaseMemory(ui.Current()) })
+
+		// ---- Fixed rightmost anchor group: [🔍] [🔔 N] [⚙] [🔒] ----
 		ui.Box().Style(s.Width(1), s.Height(16), s.Background(s.Palette.Border), s.NoShrink(true))
 		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space0), s.NoShrink(true)).Children(func() {
 			ui.Button("").Label(tr("全部标签")).Tooltip(tr("按连接 / 环境 / 类型 / 名称搜索并切换到已打开的标签")).
@@ -441,6 +471,21 @@ func statusBarRow(st *state.AppState, extra ...s.Attr) {
 			})
 		})
 	})
+}
+
+// compactRSS formats a resident-memory byte count for the narrow status bar
+// (for example "88MB" or "1.2GB").
+func compactRSS(n int64) string {
+	switch {
+	case n >= 1<<30:
+		return fmt.Sprintf("%.1fGB", float64(n)/(1<<30))
+	case n >= 1<<20:
+		return fmt.Sprintf("%.0fMB", float64(n)/(1<<20))
+	case n >= 1<<10:
+		return fmt.Sprintf("%.0fKB", float64(n)/(1<<10))
+	default:
+		return fmt.Sprintf("%dB", n)
+	}
 }
 
 func emptyWorkspace(st *state.AppState) {

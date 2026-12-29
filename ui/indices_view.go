@@ -229,7 +229,7 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 								{ID: "aliases", Title: tr("别名"), Width: 180, Sortable: true},
 								{Title: tr("详情"), Width: 104},
 							}
-							ui.Table(shown, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
+							tbl := ui.Table(shown, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
 								switch col {
 								case 0:
 									ui.Text(idx.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(idx.Name)
@@ -271,6 +271,7 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 									indexRowMenu(m, st, p.ID, idx, c, aliasTarget, analyzeTarget, forceTarget, deleteTarget, openDetail)
 								}).
 								Style(s.Grow(1), s.MinHeight(0))
+							tbl.Rows.Selectable()
 						})
 					})
 				})
@@ -376,7 +377,7 @@ func deleteIndexDialog(st *state.AppState, profileID string, target *ui.Signal[s
 		c := ui.Current()
 		ui.Text(tr("删除索引")).Style(pageTitle)
 		ui.Text(fmt.Sprintf(tr("确定删除索引 “%s” 吗？该操作不可恢复，索引中的全部文档与配置都会被删除。"), name)).
-			Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Danger), s.LineHeight(1.5))
+			Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Danger), s.LineHeight(1.5)).Selectable()
 		ui.Row().Style(s.Justify(s.End), s.Gap(space2)).Children(func() {
 			ui.Button(tr("取消")).Style(smallBtn).OnClick(func() { target.Set("") })
 			ui.Button(tr("确认删除")).Style(primaryDanger).OnClick(func() {
@@ -414,7 +415,7 @@ func forceMergeDialog(st *state.AppState, profileID string, target *ui.Signal[st
 
 		ui.Text(tr("Optimize（Force Merge）")).Style(pageTitle)
 		ui.Text(fmt.Sprintf(tr("对索引 “%s” 执行 _forcemerge，合并段并回收已删除文档的空间。该操作可能耗时较长并占用磁盘 IO，请避免在业务高峰执行。"), name)).
-			Style(small, muted, s.LineHeight(1.5))
+			Style(small, muted, s.LineHeight(1.5)).Selectable()
 		field(tr("最大段数（max_num_segments）"), tr("合并后每个分片的目标段数；留空则不指定，使用集群默认行为。"), func() {
 			ui.TextInput(maxSegments).Placeholder("1").Label(tr("最大段数")).Style(s.Width(140))
 		})
@@ -452,7 +453,7 @@ func aliasDialog(st *state.AppState, profileID string, target *ui.Signal[string]
 		}
 
 		ui.Text(tr("管理别名")).Style(pageTitle)
-		ui.Text(trf("索引：%s", index)).Style(small, s.TextColor(s.Palette.Accent))
+		ui.Text(trf("索引：%s", index)).Style(small, s.TextColor(s.Palette.Accent)).Selectable()
 		ui.Text(tr("为索引添加或移除别名，变更通过 POST _aliases 立即作用到集群。")).Style(hintStyle)
 		ui.Column().Style(s.Gap(space1)).Children(func() {
 			ui.Text(tr("已有别名")).Style(fieldLabelStyle)
@@ -475,7 +476,7 @@ func aliasDialog(st *state.AppState, profileID string, target *ui.Signal[string]
 					for _, a := range aliases {
 						a := a
 						ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Padding(3, space2), s.Radius(radiusSm), s.Background(s.Palette.Background)).Children(func() {
-							ui.Text(a).Style(small, s.Grow(1), s.SingleLine(true))
+							ui.Text(a).Style(small, s.Grow(1), s.SingleLine(true)).Selectable()
 							ui.Button(tr("移除")).Style(dangerBtn).Label(tr("移除别名 ") + a).OnClick(func() {
 								st.RemoveAlias(c, profileID, index, a)
 							})
@@ -530,7 +531,7 @@ func analyzeDialog(st *state.AppState, profileID string, target *ui.Signal[strin
 		}
 
 		ui.Text(tr("测试分词（_analyze）")).Style(pageTitle)
-		ui.Text(trf("索引：%s · POST /%s/_analyze", index, index)).Style(hintStyle)
+		ui.Text(trf("索引：%s · POST /%s/_analyze", index, index)).Style(hintStyle).Selectable()
 		ui.Row().Style(s.Align(s.End), s.Gap(space2), s.Wrap(true)).Children(func() {
 			ui.Column().Style(s.Width(180), s.Gap(space1)).Children(func() {
 				ui.Text(tr("分词器（可选）")).Style(fieldLabelStyle)
@@ -573,7 +574,7 @@ func analyzeDialog(st *state.AppState, profileID string, target *ui.Signal[strin
 						{ID: "start", Title: tr("起始偏移"), Width: 90, Align: s.End, Sortable: true},
 						{ID: "end", Title: tr("结束偏移"), Width: 90, Align: s.End, Sortable: true},
 					}
-					ui.Table(shown, func(t es.AnalyzeToken) string {
+					tbl := ui.Table(shown, func(t es.AnalyzeToken) string {
 						return fmt.Sprintf("%d:%d:%d:%s", t.Position, t.StartOffset, t.EndOffset, t.Token)
 					}, cols, func(t es.AnalyzeToken, col int) {
 						switch col {
@@ -589,6 +590,7 @@ func analyzeDialog(st *state.AppState, profileID string, target *ui.Signal[strin
 							ui.Textf("%d", t.EndOffset).Style(small, s.NoWrap(true))
 						}
 					}).RowHeight(28).SortBy(tableQuery.orders).Label(tr("分词结果")).Style(s.Grow(1), s.MinHeight(0))
+					tbl.Rows.Selectable()
 				})
 			})
 		})

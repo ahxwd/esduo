@@ -268,7 +268,7 @@ func field(label string, hint string, control func()) {
 }
 
 func kvRow(label, value string) {
-	ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Start), s.Gap(space2)).Children(func() {
+	ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Start), s.Gap(space2)).Selectable().Children(func() {
 		ui.Text(label).Style(s.Width(110), s.NoShrink(true), hintStyle)
 		ui.Text(value).Style(s.Grow(1), small)
 	})
@@ -285,7 +285,7 @@ func errorBanner(text func() string) {
 			s.Background(s.Palette.Danger.Alpha(0.10)),
 			s.BorderWidth(1), s.BorderColor(s.Palette.Danger.Alpha(0.35)),
 		).Children(func() {
-			ui.Text(text).Style(s.FontSize(12), s.TextColor(s.Palette.Danger), s.LineHeight(1.5))
+			ui.Text(text).Style(s.FontSize(12), s.TextColor(s.Palette.Danger), s.LineHeight(1.5)).Selectable()
 		})
 	})
 }

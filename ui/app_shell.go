@@ -188,6 +188,14 @@ func (sh *shellState) init(st *state.AppState) {
 			}
 			nc.add(tr("读取本地配置失败"), msg, "error")
 		})
+		if st.MemoryReleaseNote != nil {
+			ui.Watch(st.MemoryReleaseNote.Get, func(note, prev string) {
+				if note == "" || note == prev || note == tr("正在释放内存…") {
+					return
+				}
+				nc.add(tr("已释放内存"), note, "success")
+			})
+		}
 		ui.WatchFunc(st.ConnStates.Get, func(states map[string]state.ConnState, prev map[string]state.ConnState) {
 			for id, cs := range states {
 				if cs.Status != state.StatusError {

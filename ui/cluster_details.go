@@ -110,7 +110,7 @@ func nodeDisksCard(n *es.NodeInfo) {
 					{ID: "avail", Title: tr("可用"), Width: 86, Align: s.End, Sortable: true},
 					{ID: "usage", Title: tr("使用率"), Width: 68, Align: s.End, Sortable: true},
 				}
-				ui.Table(shown, func(d es.DiskInfo) string {
+				tbl := ui.Table(shown, func(d es.DiskInfo) string {
 					return d.Path + "|" + d.Mount + "|" + strconv.FormatInt(d.TotalBytes, 10)
 				}, cols, func(d es.DiskInfo, col int) {
 					switch col {
@@ -132,6 +132,7 @@ func nodeDisksCard(n *es.NodeInfo) {
 						ui.Text(percent(d.UsedBytes, d.TotalBytes)).Style(diskUsageCellStyle(d.UsedBytes, d.TotalBytes))
 					}
 				}).RowHeight(30).SortBy(query.orders).Label(tr("节点磁盘列表")).Style(s.Grow(1), s.MinHeight(0))
+				tbl.Rows.Selectable()
 			})
 		})
 		ui.Text(tr("每块磁盘来自 GET _nodes/stats/fs 的 fs.data[]；已用 = 总容量 - 空闲，可用为 Elasticsearch 可实际分配的字节数。")).Style(tiny, muted)
@@ -210,7 +211,7 @@ func disksCard(nodes []es.NodeInfo, collapsed *ui.Signal[map[string]bool], query
 						{ID: "avail", Title: tr("可用"), Width: 88, Align: s.End, Sortable: true},
 						{ID: "usage", Title: tr("使用率"), Width: 72, Align: s.End, Sortable: true},
 					}
-					ui.Table(shown, func(r clusterDiskRow) string { return r.Key }, cols, func(r clusterDiskRow, col int) {
+					tbl := ui.Table(shown, func(r clusterDiskRow) string { return r.Key }, cols, func(r clusterDiskRow, col int) {
 						switch col {
 						case 0:
 							ui.Text(dash(r.NodeName)).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(r.NodeName)
@@ -230,6 +231,7 @@ func disksCard(nodes []es.NodeInfo, collapsed *ui.Signal[map[string]bool], query
 							ui.Text(percent(r.Used, r.Total)).Style(diskUsageCellStyle(r.Used, r.Total))
 						}
 					}).RowHeight(30).SortBy(query.orders).Label(tr("磁盘列表")).Style(s.Grow(1), s.MinHeight(0))
+					tbl.Rows.Selectable()
 				})
 			})
 		})
@@ -498,7 +500,7 @@ func shardDistributionCard(ov *es.Overview, open func(es.ShardInfo), collapsed *
 						}
 						cols = append(cols, ui.TableColumn{ID: "idx:" + idx, Title: idx, Width: width, Sortable: true})
 					}
-					ui.Table(shown, func(r shardDistRow) string { return r.ID }, cols, func(r shardDistRow, col int) {
+					tbl := ui.Table(shown, func(r shardDistRow) string { return r.ID }, cols, func(r shardDistRow, col int) {
 						switch col {
 						case 0:
 							ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {
@@ -531,6 +533,7 @@ func shardDistributionCard(ov *es.Overview, open func(es.ShardInfo), collapsed *
 							})
 						}
 					}).RowHeight(30).SortBy(query.orders).Label(tr("分片分布")).Style(s.Grow(1), s.MinHeight(0))
+					tbl.Rows.Selectable()
 				})
 			})
 		})

@@ -18,7 +18,7 @@ import (
 // statusBarHeight is the fixed height of the bottom status bar. It is kept
 // here so the status bar pinned inside modal dialogs and the one in the root
 // layout agree.
-const statusBarHeight float32 = 28
+const statusBarHeight float32 = 26
 
 // appDialogBackdropPadding is the room a dialog keeps from the window edges.
 const appDialogBackdropPadding float32 = 24

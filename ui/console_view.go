@@ -354,7 +354,7 @@ func consoleRawTable(tbl *es.TableData, keywordRows *ui.Memo[[]rawTableRow], key
 			for i, c := range tbl.Columns {
 				cols[i] = ui.TableColumn{ID: c, Title: tr(c), Width: 0, MinWidth: 110, Sortable: true}
 			}
-			ui.Table(shown, func(r rawTableRow) int { return r.Index }, cols, func(r rawTableRow, col int) {
+			tbl := ui.Table(shown, func(r rawTableRow) int { return r.Index }, cols, func(r rawTableRow, col int) {
 				val := ""
 				if col < len(r.Cells) {
 					val = r.Cells[col]
@@ -365,6 +365,7 @@ func consoleRawTable(tbl *es.TableData, keywordRows *ui.Memo[[]rawTableRow], key
 				}
 				cellText(val, keyword, small, s.SingleLine(true))
 			}).RowHeight(28).SortBy(query.orders).Label(tr("响应表格")).Style(s.Width(s.Fill), s.Height(s.Fill))
+			tbl.Rows.Selectable()
 		})
 	})
 }

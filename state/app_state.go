@@ -89,10 +89,22 @@ type AppState struct {
 	// BiometricBusy is true while the OS biometric prompt is showing.
 	BiometricBusy *ui.Signal[bool]
 
+	// Process monitor and one-click memory release shown in the status bar.
+	ProcessCPU        *ui.Signal[float64]
+	ProcessMem        *ui.Signal[int64]
+	MemoryReleaseBusy *ui.Signal[bool]
+	MemoryReleaseNote *ui.Signal[string]
+
 	runtimes    map[string]*ProfileRuntime
 	browserData map[string]*BrowserData
 	queryData   map[string]*QueryData
 	tabSeq      int
+
+	processSampler  *ProcessSampler
+	procLastCPU     float64
+	procLastMem     int64
+	procLastEmitAt  time.Time
+	memoryReleaseAt time.Time
 }
 
 // ProfileRuntime is the per-profile session data: cluster snapshot and the
@@ -144,6 +156,10 @@ func New(store *storage.Store) *AppState {
 		AppLockSet:         ui.NewSignal(false),
 		BiometricAvailable: ui.NewSignal(biometric.Available() != biometric.KindNone),
 		BiometricBusy:      ui.NewSignal(false),
+		ProcessCPU:         ui.NewSignal(0.0),
+		ProcessMem:         ui.NewSignal(int64(0)),
+		MemoryReleaseBusy:  ui.NewSignal(false),
+		MemoryReleaseNote:  ui.NewSignal(""),
 		runtimes:           map[string]*ProfileRuntime{},
 		browserData:        map[string]*BrowserData{},
 		queryData:          map[string]*QueryData{},
@@ -579,11 +595,12 @@ func (s *AppState) dropProfileRuntime(id string) {
 	s.ensureActiveTab()
 }
 
-// SelectTab focuses a tab and switches the active profile when needed.
+// SelectTab focuses a tab and switches the active profile / cluster group when
+// needed.
 func (s *AppState) SelectTab(c *ui.Context, tabID string) {
 	s.SettingsOpen.Set(false)
 	if tab, ok := s.TabByID(tabID); ok && tab.ProfileID != "" && s.ActiveProfileID.Peek() != tab.ProfileID {
-		if _, ok := s.connectedProfile(tab.ProfileID); ok {
+		if _, ok := s.Profile(tab.ProfileID); ok {
 			s.SetActiveProfile(c, tab.ProfileID)
 		}
 	}

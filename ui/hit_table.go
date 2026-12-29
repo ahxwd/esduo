@@ -137,7 +137,7 @@ func searchResultTable(res *ui.Signal[*es.SearchResult], selected *ui.Signal[int
 				for _, c := range cs {
 					tableCols = append(tableCols, ui.TableColumn{ID: c, Title: c, Width: 170, MinWidth: 110, Sortable: true})
 				}
-				ui.Table(shownRows, func(r hitRow) int { return r.Idx }, tableCols, func(r hitRow, col int) {
+				tbl := ui.Table(shownRows, func(r hitRow) int { return r.Idx }, tableCols, func(r hitRow, col int) {
 					switch col {
 					case 0:
 						cellText(r.Hit.Index, filter, small, s.SingleLine(true))
@@ -155,6 +155,7 @@ func searchResultTable(res *ui.Signal[*es.SearchResult], selected *ui.Signal[int
 						}
 					}
 				}).RowHeight(30).Select(selected).SortBy(query.orders).Label(label).Style(s.Grow(1), s.MinHeight(0))
+				tbl.Rows.Selectable()
 			})
 		})
 	})

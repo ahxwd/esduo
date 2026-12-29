@@ -881,7 +881,7 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 								})
 								ui.Show(func() bool { return st.Debug != nil && len(st.Debug.Lines.Get()) > 0 }, func() {
 									ui.ScrollView().Style(s.Width(s.Fill), s.Height(140), s.Padding(space2, space3), s.Radius(radiusSm),
-										s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border)).Children(func() {
+										s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border)).Selectable().Children(func() {
 										ui.Text(func() string {
 											if st.Debug == nil {
 												return ""
@@ -981,8 +981,8 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 												notes = tr("（该版本没有提供更新说明）")
 											}
 											ui.ScrollView().Style(s.Width(s.Fill), s.Height(150), s.Padding(space2, space3), s.Radius(radiusSm),
-												s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border)).Children(func() {
-												ui.Text(notes).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true))
+												s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border)).Selectable().Children(func() {
+												ui.Text(notes).Style(monoStyle, s.Width(s.Fill), s.BreakAll(true)).Selectable()
 											})
 											ui.Show(func() bool { return !(rel.Native && nativeAvailable) }, func() {
 												ui.Column().Style(s.Width(s.Fill), s.Gap(space1)).Children(func() {

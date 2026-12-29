@@ -558,7 +558,7 @@ func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.No
 							{ID: "uptime", Title: tr("运行时长"), Width: 96, Sortable: true},
 							{Title: tr("详情"), Width: 64},
 						}
-						ui.Table(shown, func(n es.NodeInfo) string { return n.ID }, cols, func(n es.NodeInfo, col int) {
+						tbl := ui.Table(shown, func(n es.NodeInfo) string { return n.ID }, cols, func(n es.NodeInfo, col int) {
 							switch col {
 							case 0:
 								if n.Master {
@@ -590,6 +590,7 @@ func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.No
 								ui.Button(tr("详情")).Style(ghostBtn).Label(tr("查看节点详情") + " " + n.Name).OnClick(func() { open(n) })
 							}
 						}).RowHeight(30).Select(selected).SortBy(query.orders).OnActivate(open).Label(tr("节点列表")).Style(s.Grow(1), s.MinHeight(0))
+						tbl.Rows.Selectable()
 					})
 				})
 			})
@@ -682,7 +683,7 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 							{ID: "store", Title: tr("存储"), Width: 100, Align: s.End, Sortable: true},
 							{ID: "aliases", Title: tr("别名"), Width: 150, Sortable: true},
 						}
-						ui.Table(shown, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
+						tbl := ui.Table(shown, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
 							switch col {
 							case 0:
 								ui.Text(idx.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(idx.Name)
@@ -711,6 +712,7 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 								}
 							}
 						}).RowHeight(30).SortBy(query.orders).Label(tr("索引概览")).Style(s.Grow(1), s.MinHeight(0))
+						tbl.Rows.Selectable()
 					})
 					if len(filtered) > limit {
 						ui.Text(trf("仅显示前 %d 个索引，完整列表请前往“索引管理”。", limit)).Style(tiny, muted)
@@ -843,7 +845,7 @@ func shardsTable(shown []es.ShardInfo, selected *ui.Signal[string], open func(es
 	}
 	cols = append(cols, ui.TableColumn{Title: tr("操作"), Width: 86})
 
-	ui.Table(shown, func(sh es.ShardInfo) string { return sh.Key() }, cols, func(sh es.ShardInfo, col int) {
+	tbl := ui.Table(shown, func(sh es.ShardInfo) string { return sh.Key() }, cols, func(sh es.ShardInfo, col int) {
 		// Column indices shift slightly between the two layouts; compute by
 		// matching the column title so both tables share the same cell logic.
 		title := cols[col].Title
@@ -887,4 +889,5 @@ func shardsTable(shown []es.ShardInfo, selected *ui.Signal[string], open func(es
 			ui.Button(text).Style(ghostBtn).Label(text + " " + sh.Key()).OnClick(func() { open(sh) })
 		}
 	}).RowHeight(30).Select(selected).SortBy(orders).OnActivate(open).Label(label).Style(s.Grow(1), s.MinHeight(0))
+	tbl.Rows.Selectable()
 }
