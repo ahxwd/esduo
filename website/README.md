@@ -95,7 +95,7 @@ npx wrangler pages deploy public --project-name esduo
 - **每次发版同步官网**：更新 `index.html` 与 `zh/index.html` 的版本号、下载面板（macOS arm64 / amd64 DMG 与便携 zip、Windows setup exe 与便携 zip、Linux deb / rpm 与便携 tar.gz）、FAQ 与「仅本次」更新日志；中文页保持对应翻译。页面更新日志只展示本次发布，历史版本以 GitHub Releases 为准。
 - **使用手册**：手册 Markdown 位于仓库 `docs/guide.en.md`（英文）与 `docs/guide.md`（中文）；修改后运行 `python3 scripts/build-site-docs.py` 重新生成 `public/docs/index.html` 与 `public/zh/docs/index.html`。手册页不包含内联脚本或 JSON-LD，因此不会影响 CSP 哈希；首页导航、页脚与下载区链接到 `/docs` 与 `/zh/docs`，`/guide`、`/zh/guide` 通过 `_redirects` 跳到手册页。
 - **界面截图**：`public/assets/img/screenshots/en/` 与 `zh-CN/` 各 6 张，取自当前版本；在仓库根目录运行 `ESDUO_SCREENSHOTS=1 go test ./ui/ -run TestGenerateScreenshots` 会重新生成 `docs/screenshots/en/*.png` 与 `docs/screenshots/zh-CN/*.png`，再分别复制到 `public/assets/img/screenshots/en/` 与 `zh-CN/`。页面按 1440×900 比例展示；修改截图后如已部署需 Purge Cache。
-- **图标**：`public/assets/img/` 下各尺寸 PNG 由 `resources/icon.png` 缩放生成。
+- **图标**：`resources/icon.svg` 是 EsDuo 的矢量图标源文件，`resources/icon.png`（1024×1024，同时复制到 `ui/assets/icon.png`）是应用图标主图；`public/assets/img/` 下各尺寸 PNG 及同尺寸的 `mark-*.png` 均由该矢量源生成。
 - **缓存策略**：静态资源未做文件名哈希，`_headers` 采用按天 / 按周的缓存并配合 `stale-while-revalidate`；替换图片后如需立即生效，可在 Cloudflare 控制台 Purge Cache。
 
 ## 页面特性

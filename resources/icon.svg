@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="180" y1="92" x2="850" y2="950" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#f5f8fd"/>
+      <stop offset="1" stop-color="#e8f0fa"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="245" y1="235" x2="790" y2="805" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1d4ed8"/>
+      <stop offset="0.52" stop-color="#0b9fc4"/>
+      <stop offset="1" stop-color="#0d9488"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#0f172a" flood-opacity="0.18"/>
+    </filter>
+    <mask id="e-shape">
+      <rect width="1024" height="1024" fill="black"/>
+      <!-- Rounded E spine and three bars ending in cluster node rings. -->
+      <rect x="263" y="250" width="112" height="524" rx="56" fill="white"/>
+      <rect x="263" y="250" width="372" height="112" rx="56" fill="white"/>
+      <rect x="263" y="456" width="292" height="112" rx="56" fill="white"/>
+      <rect x="263" y="662" width="422" height="112" rx="56" fill="white"/>
+      <circle cx="635" cy="306" r="78" fill="white"/>
+      <circle cx="555" cy="512" r="78" fill="white"/>
+      <circle cx="685" cy="718" r="78" fill="white"/>
+      <circle cx="635" cy="306" r="36" fill="black"/>
+      <circle cx="555" cy="512" r="36" fill="black"/>
+      <circle cx="685" cy="718" r="36" fill="black"/>
+    </mask>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <rect x="72" y="68" width="880" height="880" rx="205" fill="url(#tile)"/>
+    <rect x="72" y="68" width="880" height="880" rx="205" fill="none" stroke="#c9d6e8" stroke-opacity="0.8" stroke-width="3"/>
+  </g>
+
+  <rect x="72" y="68" width="880" height="880" fill="url(#mark)" mask="url(#e-shape)"/>
+</svg>
