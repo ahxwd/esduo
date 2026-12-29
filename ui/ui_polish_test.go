@@ -492,3 +492,40 @@ func TestSettingsDisplayAndLogRetentionValidation(t *testing.T) {
 	}
 	checkTesterClean(t, tt)
 }
+
+func TestOverviewTablesFitWorkspace(t *testing.T) {
+	st := newTestState(t)
+	p := sampleProfile()
+	installProfile(t, st, p)
+	markConnected(st, p.ID)
+	rt := st.Runtime(p.ID)
+	ov := es.Overview{
+		Health: es.Health{ClusterName: "esduo-test", Status: "yellow", NumberOfNodes: 1, NumberOfDataNodes: 1},
+		Nodes: []es.NodeInfo{{
+			ID: "n1", Name: "node-1", Roles: []string{"master", "data"}, Master: true,
+			CPUPercent: 37.5, HasCPU: true, CPUCores: 8,
+			Load1m: 1.2, Load5m: 0.8, Load15m: 0.5, HasLoad: true,
+			HeapUsedBytes: 100 << 20, HeapMaxBytes: 512 << 20,
+			MemUsedBytes: 2 << 30, MemTotalBytes: 16 << 30,
+			DiskTotalBytes: 100 << 30, DiskAvailBytes: 40 << 30, DiskUsedBytes: 60 << 30,
+			UptimeMs: 3600 * 1000,
+		}},
+		Indices: []es.IndexSummary{{Name: "logs-2026", Health: "yellow", Status: "open", Pri: 1, Rep: 0, DocsCount: 10}},
+		Shards:  []es.ShardInfo{{Index: "logs-2026", Shard: 0, Primary: true, State: "UNASSIGNED", UnassignedReason: "ALLOCATION_FAILED", UnassignedFor: "5m"}},
+	}
+	rt.Overview.Set(&ov)
+	tt := ui.NewTester(func() { Root(st) }, 1440, 1200)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	clickText(t, tt, "集群概览")
+	for _, label := range []string{"运行时长", "持续时长"} {
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("table header %q missing; texts=%q", label, tt.Texts())
+		}
+		if r.X < 0 || r.X+r.W > 1432 {
+			t.Errorf("table header %q at x=%.1f..%.1f clipped by 1440 window", label, r.X, r.X+r.W)
+		}
+	}
+	checkTesterClean(t, tt)
+}

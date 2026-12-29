@@ -68,7 +68,7 @@ func diskUsageTone(used, total int64) string {
 	case pct >= 75:
 		return "warning"
 	default:
-		return ""
+		return "success"
 	}
 }
 

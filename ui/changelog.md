@@ -29,6 +29,7 @@ Release notes for the current version come first in English, followed by the Chi
 - **Debug log archives**: `debug.log` rotates into a gzip archive when it reaches 4 MiB or a new day starts; archives older than the configurable 1–90 day retention (default 7), beyond 200 files or 64 MiB are pruned automatically; Settings → Logs shows archive stats and a Compress & Clean Now action.
 - **Command palette**: Cmd/Ctrl+K opens a keyboard-navigable palette covering actions, open tabs, connections and the active profile's indices.
 - **Sidebar tools**: letter-anchor strips appear for long index lists and center the first matching row; a wide custom scrollbar with a right-edge quick-menu strip supports left-button drag and right-click menu without intercepting either interaction; folder moves use a submenu and the footer exposes a visible quick-menu button.
+- **Table readability**: overview node and shard tables use fitted column widths, compact usage values and full-value tooltips so headers and cells stay readable without being clipped by the workspace edge; safe / warning / danger disk-usage colors are clearly distinguished.
 - **Quieter chrome and copyable pages**: borders use low-alpha hairline styling, base fonts and hit areas are larger, and every page, dialog and popover text can be selected and copied with Cmd/Ctrl+C.
 - **Test coverage**: added unit and UI tests for multi-condition AND / OR filtering, numeric comparisons, regex and empty checks, multi-column sorting, header-click synchronization, detail / table copy selection, cluster-grouped tab switching, status bar resource / memory release controls, dialog widths, full-width index management, copyable pages, sidebar anchors and shortcut menu, CJK screenshot fonts, themes contrast, background images, display validation and debug log archives.
 
@@ -62,6 +63,7 @@ Release notes for the current version come first in English, followed by the Chi
 - **调试日志压缩归档**：`debug.log` 达到 4 MiB 或跨天自动压缩为 gzip 归档；超过保留周期（1–90 天，默认 7 天）、200 个文件或 64 MiB 的旧归档自动清理；设置 → 日志新增归档统计与「立即压缩并清理」。
 - **命令面板**：Cmd/Ctrl+K 打开可用键盘导航的命令面板，覆盖操作、已打开标签、连接与当前连接的索引。
 - **侧边栏工具**：长索引列表显示字母锚点条并将首个匹配行居中；自定义宽滚动条配合右缘快捷菜单条，左键可拖动滚动条、右键可靠呼出菜单；文件夹移动合并为子菜单，底部提供可见快捷菜单按钮。
+- **表格可读性**：概览节点与分片表格采用紧凑列宽、精简用量文本与完整值提示，表头与单元格不再被工作区边缘截断；磁盘使用率安全 / 警告 / 危险配色明确区分。
 - **边框降噪与全文可复制**：窗口框架、侧栏、卡片、表格与面板描边改为低透明度细线，提高最小字号与点击命中区域；所有页面、对话框与浮层文字均可拖选并用 Cmd/Ctrl+C 复制。
 - **测试覆盖**：新增单元与界面测试，覆盖多条件 AND / OR 筛选、数值比较、正则与空值判断、多列排序、表头点击同步、详情 / 表格拖选复制、标签按集群分组切换、状态栏资源与内存释放、详情对话框宽度、索引管理全宽布局、页面文字复制、侧边栏锚点与快捷菜单、中文字体截图、主题对比度、背景图、显示参数校验及调试日志归档。
 

@@ -597,48 +597,55 @@ func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.No
 					}
 					height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
 					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
+						// Column widths keep every header readable inside the
+						// common workspace width; long values truncate with tooltips.
+						// Column widths fit the full workspace at common window sizes.
+						// The connection address is shared by every row and already
+						// shown in cluster info, so it lives in the name tooltip; long
+						// values stay readable at a glance and keep full tooltips.
 						cols := []ui.TableColumn{
-							{ID: "master", Title: tr("主节点"), Width: 76, Sortable: true},
-							{ID: "name", Title: tr("名称"), Width: 0, MinWidth: 140, Sortable: true},
-							{ID: "addr", Title: tr("连接地址"), Width: 200, Sortable: true},
-							{ID: "roles", Title: tr("角色"), Width: 130, Sortable: true},
-							{ID: "heap", Title: tr("堆内存"), Width: 138, Sortable: true},
-							{ID: "mem", Title: tr("内存"), Width: 138, Sortable: true},
-							{ID: "cpu", Title: tr("CPU"), Width: 84, Sortable: true},
-							{ID: "load", Title: tr("负载"), Width: 128, Sortable: true},
-							{ID: "disk", Title: tr("磁盘"), Width: 160, Sortable: true},
-							{ID: "uptime", Title: tr("运行时长"), Width: 96, Sortable: true},
-							{Title: tr("详情"), Width: 64},
+							{ID: "master", Title: tr("主节点"), Width: 72, Sortable: true},
+							{ID: "name", Title: tr("名称"), Width: 0, MinWidth: 90, Sortable: true},
+							{ID: "roles", Title: tr("角色"), Width: 104, Sortable: true},
+							{ID: "heap", Title: tr("堆内存"), Width: 122, Sortable: true},
+							{ID: "mem", Title: tr("内存"), Width: 122, Sortable: true},
+							{ID: "cpu", Title: tr("CPU"), Width: 88, Sortable: true},
+							{ID: "load", Title: tr("负载"), Width: 144, Sortable: true},
+							{ID: "disk", Title: tr("磁盘"), Width: 124, Sortable: true},
+							{ID: "uptime", Title: tr("运行时长"), Width: 82, Sortable: true},
+							{ID: "detail", Title: tr("详情"), Width: 54},
+						}
+						compactUsage := func(used, total int64) string {
+							if total <= 0 {
+								return "-"
+							}
+							return formatBytes(used) + "/" + formatBytes(total)
 						}
 						tbl := ui.Table(shown, func(n es.NodeInfo) string { return n.ID }, cols, func(n es.NodeInfo, col int) {
-							switch col {
-							case 0:
+							switch cols[col].ID {
+							case "master":
 								if n.Master {
 									pill("★ Master", "accent")
 								} else {
 									ui.Text("-").Style(small, muted)
 								}
-							case 1:
-								ui.Text(n.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(n.Name)
-							case 2:
-								// Show the configured connection address instead of the
-								// pod-internal host/IP reported by _nodes.
-								ui.Text(dash(connAddr)).Style(small, s.SingleLine(true))
-							case 3:
+							case "name":
+								ui.Text(n.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(n.Name + "\n" + dash(connAddr))
+							case "roles":
 								ui.Text(n.RoleSummary()).Style(small, s.SingleLine(true)).Tooltip(n.RoleSummary())
-							case 4:
-								ui.Text(heapUsageText(&n)).Style(small, s.NoWrap(true)).Tooltip(heapUsageText(&n))
-							case 5:
-								ui.Text(memUsageText(&n)).Style(small, s.NoWrap(true)).Tooltip(memUsageText(&n))
-							case 6:
-								ui.Text(cpuText(&n)).Style(small, s.NoWrap(true))
-							case 7:
-								ui.Text(loadText(&n)).Style(small, s.NoWrap(true))
-							case 8:
-								ui.Text(diskShortText(&n)).Style(small, s.NoWrap(true)).Tooltip(diskText(&n))
-							case 9:
-								ui.Text(formatUptime(n.UptimeMs)).Style(small, s.NoWrap(true))
-							case 10:
+							case "heap":
+								ui.Text(compactUsage(n.HeapUsedBytes, n.HeapMaxBytes)).Style(small, s.NoWrap(true)).Tooltip(heapUsageText(&n))
+							case "mem":
+								ui.Text(compactUsage(n.MemUsedBytes, n.MemTotalBytes)).Style(small, s.NoWrap(true)).Tooltip(memUsageText(&n))
+							case "cpu":
+								ui.Text(cpuText(&n)).Style(small, s.NoWrap(true)).Tooltip(cpuText(&n))
+							case "load":
+								ui.Text(loadText(&n)).Style(small, s.NoWrap(true)).Tooltip(loadText(&n))
+							case "disk":
+								ui.Text(compactUsage(n.DiskUsedBytes, n.DiskTotalBytes)).Style(small, s.NoWrap(true)).Tooltip(diskText(&n))
+							case "uptime":
+								ui.Text(formatUptime(n.UptimeMs)).Style(small, s.NoWrap(true)).Tooltip(formatUptime(n.UptimeMs))
+							case "detail":
 								ui.Button(tr("详情")).Style(ghostBtn).Label(tr("查看节点详情") + " " + n.Name).OnClick(func() { open(n) })
 							}
 						}).RowHeight(30).Select(selected).SortBy(query.orders).OnActivate(open).Label(tr("节点列表")).Style(s.Grow(1), s.MinHeight(0))
@@ -871,31 +878,31 @@ func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter
 func shardsTable(shown []es.ShardInfo, selected *ui.Signal[string], open func(es.ShardInfo), label string,
 	focusUnready bool, connAddr string, orders *ui.Signal[[]ui.SortOrder]) {
 	cols := []ui.TableColumn{
-		{ID: "index", Title: tr("索引"), Width: 0, MinWidth: 170, Sortable: true},
-		{ID: "shard", Title: tr("分片"), Width: 56, Align: s.End, Sortable: true},
-		{ID: "type", Title: tr("类型"), Width: 76, Sortable: true},
-		{ID: "state", Title: tr("状态"), Width: 96, Sortable: true},
+		{ID: "index", Title: tr("索引"), Width: 0, MinWidth: 140, Sortable: true},
+		{ID: "shard", Title: tr("分片"), Width: 52, Align: s.End, Sortable: true},
+		{ID: "type", Title: tr("类型"), Width: 68, Sortable: true},
+		{ID: "state", Title: tr("状态"), Width: 88, Sortable: true},
 	}
 	if !focusUnready {
 		cols = append(cols,
-			ui.TableColumn{ID: "docs", Title: tr("文档数"), Width: 100, Align: s.End, Sortable: true},
-			ui.TableColumn{ID: "store", Title: tr("存储"), Width: 96, Align: s.End, Sortable: true},
+			ui.TableColumn{ID: "docs", Title: tr("文档数"), Width: 96, Align: s.End, Sortable: true},
+			ui.TableColumn{ID: "store", Title: tr("存储"), Width: 90, Align: s.End, Sortable: true},
 		)
 	}
 	if focusUnready {
 		cols = append(cols,
-			ui.TableColumn{ID: "unready", Title: tr("未就绪原因"), Width: 0, MinWidth: 220, Sortable: true},
-			ui.TableColumn{ID: "duration", Title: tr("持续时长"), Width: 96, Sortable: true},
+			ui.TableColumn{ID: "unready", Title: tr("未就绪原因"), Width: 0, MinWidth: 180, Sortable: true},
+			ui.TableColumn{ID: "duration", Title: tr("持续时长"), Width: 82, Sortable: true},
 		)
 	}
 	cols = append(cols,
-		ui.TableColumn{ID: "node", Title: tr("节点"), Width: 150, Sortable: true},
-		ui.TableColumn{ID: "addr", Title: tr("连接地址"), Width: 160, Sortable: true},
+		ui.TableColumn{ID: "node", Title: tr("节点"), Width: 110, Sortable: true},
+		ui.TableColumn{ID: "addr", Title: tr("连接地址"), Width: 120, Sortable: true},
 	)
 	if !focusUnready {
-		cols = append(cols, ui.TableColumn{ID: "unready", Title: tr("未就绪原因"), Width: 0, MinWidth: 220, Sortable: true})
+		cols = append(cols, ui.TableColumn{ID: "unready", Title: tr("未就绪原因"), Width: 0, MinWidth: 180, Sortable: true})
 	}
-	cols = append(cols, ui.TableColumn{Title: tr("操作"), Width: 86})
+	cols = append(cols, ui.TableColumn{Title: tr("操作"), Width: 76})
 
 	tbl := ui.Table(shown, func(sh es.ShardInfo) string { return sh.Key() }, cols, func(sh es.ShardInfo, col int) {
 		// Column indices shift slightly between the two layouts; compute by
@@ -932,7 +939,7 @@ func shardsTable(shown []es.ShardInfo, selected *ui.Signal[string], open func(es
 		case tr("连接地址"):
 			// The configured connection address replaces the pod-internal
 			// shard IP reported by _cat/shards.
-			ui.Text(dash(connAddr)).Style(small, muted, s.NoWrap(true))
+			ui.Text(dash(connAddr)).Style(small, muted, s.NoWrap(true)).Tooltip(dash(connAddr))
 		case tr("操作"):
 			text := tr("详情")
 			if focusUnready {
