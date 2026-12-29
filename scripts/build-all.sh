@@ -1,29 +1,27 @@
 #!/usr/bin/env bash
-# Build EsDuo's installers and portable packages for the current platform only,
-# with the pinned MyGo CLI.
+# Build EsDuo's standalone binary, portable (no-install) package and
+# installer package for the current platform or the GOOS/GOARCH targets given
+# on the command line, with the pinned MyGo CLI.
 #
 # Usage:
 #   ./scripts/build-all.sh                 # build every target of the host platform
-#   ./scripts/build-all.sh darwin/arm64    # build just the given GOOS/GOARCH target(s)
+#   ./scripts/build-all.sh darwin/arm64    # build just the given target(s)
 #
-# Installers:
-#   macOS   -> build/darwin-arm64/esduo-<version>-arm64.dmg
-#              build/darwin-amd64/esduo-<version>-amd64.dmg
-#   Windows -> build/windows-amd64/esduo-setup-<version>-amd64.exe
-#   Linux   -> build/linux-<arch>/esduo_<version>_<arch>.deb
-#              build/linux-<arch>/esduo-<version>-1.<rpm-arch>.rpm
+# Outputs per target under build/<goos>-<arch>/ (every deliverable carries its
+# platform and architecture so assets in one release are unambiguous):
+#   macOS   -> esduo-<version>-macos-<arch>.dmg            (installer)
+#              esduo-<version>-macos-<arch>-portable.zip   (portable .app)
+#              esduo-<version>-macos-<arch>                (standalone binary)
+#   Windows -> esduo-<version>-windows-<arch>-setup.exe    (installer)
+#              esduo-<version>-windows-<arch>-portable.zip (portable folder)
+#              esduo-<version>-windows-<arch>.exe          (standalone binary)
+#   Linux   -> esduo-<version>-linux-<arch>.deb            (installer)
+#              esduo-<version>-linux-<arch>.rpm            (installer)
+#              esduo-<version>-linux-<arch>-portable.tar.gz (portable package)
+#              esduo-<version>-linux-<arch>                (standalone binary)
 #
-# Portable (no installation; unpack and run):
-#   macOS   -> build/darwin-<arch>/esduo-<version>-<arch>-portable.zip
-#              (contains EsDuo.app)
-#   Windows -> build/windows-amd64/esduo-<version>-windows-amd64-portable.zip
-#              (contains EsDuo/EsDuo.exe and its resources)
-#   Linux   -> build/linux-<arch>/esduo-<version>-linux-<arch>.tar.gz
-#              (extract and run ./esduo; also used by MyGo's install.sh)
-#
-# Only installers and portable packages are kept: app bundles, raw binaries,
-# icons, plist files, install scripts, update file lists and PKGBUILD files are
-# discarded after packaging.
+# MyGo's intermediate app bundles, install scripts, update file lists, desktop
+# entries and other staging files are discarded after packaging.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -38,12 +36,6 @@ STAGE="$OUT/.stage"
 rm -rf "$OUT"
 mkdir -p "$STAGE"
 trap 'rm -rf "$STAGE"' EXIT
-
-build_target() {
-  local target="$1"
-  echo "==> Building ${target}"
-  go tool mygo build -platform "$target" -o "$STAGE"
-}
 
 # resolve_targets prints the GOOS/GOARCH targets to build: the targets passed
 # on the command line, otherwise every target of the host platform.
@@ -63,7 +55,7 @@ resolve_targets() {
   fi
   case "$(uname -s)" in
     Darwin)
-      # Apple Silicon and Intel macOS installers are built and published separately.
+      # Apple Silicon and Intel macOS builds are published separately.
       printf '%s\n' darwin/arm64 darwin/amd64
       ;;
     MINGW* | MSYS* | CYGWIN* | Windows_NT)
@@ -89,25 +81,44 @@ resolve_targets() {
   esac
 }
 
-# copy_packages <stage-dir> <dest-dir> <pattern>...
-# Copies every file matching the patterns and fails when nothing was copied.
-copy_packages() {
-  local src="$1" dest="$2"
-  shift 2
-  mkdir -p "$dest"
-  local before after file
-  before="$(find "$dest" -maxdepth 1 -type f | wc -l | tr -d ' ')"
-  local pattern
-  for pattern in "$@"; do
-    while IFS= read -r -d '' file; do
-      cp "$file" "$dest/"
-    done < <(find "$src" -maxdepth 1 -type f -name "$pattern" -print0)
-  done
-  after="$(find "$dest" -maxdepth 1 -type f | wc -l | tr -d ' ')"
-  if [ "$after" -le "$before" ]; then
-    echo "error: no package matching '$*' was produced in $src" >&2
+# single_binary <platform-dir> <goos> prints the compiled executable path
+# produced by MyGo for one target.
+single_binary() {
+  local dir="$1" goos="$2" bin=""
+  case "$goos" in
+    darwin)
+      local app
+      app="$(find "$dir" -mindepth 1 -maxdepth 1 -type d -name '*.app' -print -quit)"
+      if [ -n "$app" ] && [ -d "$app/Contents/MacOS" ]; then
+        bin="$(find "$app/Contents/MacOS" -mindepth 1 -maxdepth 1 -type f -print -quit)"
+      fi
+      ;;
+    windows)
+      bin="$(find "$dir" -mindepth 1 -maxdepth 1 -type f -name '*.exe' ! -name '*-setup-*.exe' -print -quit)"
+      ;;
+    linux)
+      bin="$(find "$dir" -mindepth 1 -maxdepth 1 -type f -name 'esduo' -print -quit)"
+      ;;
+  esac
+  printf '%s\n' "$bin"
+}
+
+# copy_renamed <stage-dir> <dest-dir> <pattern> <new-name>
+# Copies the single staged package matching pattern to dest/new-name. Fails
+# when the pattern matches nothing or more than one file, so a release can
+# never silently miss a package or publish a misnamed asset.
+copy_renamed() {
+  local src="$1" dest="$2" pattern="$3" name="$4"
+  local matches=() file
+  while IFS= read -r -d '' file; do
+    matches+=("$file")
+  done < <(find "$src" -maxdepth 1 -type f -name "$pattern" -print0)
+  if [ "${#matches[@]}" -ne 1 ]; then
+    echo "error: expected exactly one package matching '$pattern' in $src, found ${#matches[@]}" >&2
     exit 1
   fi
+  mkdir -p "$dest"
+  cp "${matches[0]}" "$dest/$name"
 }
 
 # package_macos_portable <stage-dir> <zip-path>
@@ -194,39 +205,71 @@ package_windows_portable() {
   rm -rf "$tmp"
 }
 
-TARGETS="$(resolve_targets "$@")"
-while IFS= read -r target; do
-  [ -n "$target" ] || continue
-  goos="${target%%/*}"
-  goarch="${target##*/}"
+build_target() {
+  local target="$1"
+  local goos="${target%%/*}" goarch="${target##*/}"
+  echo "==> Building ${target} (standalone, portable, installer)"
+  go tool mygo build -platform "$target" -o "$STAGE"
 
-  build_target "$target"
+  local platform_dir="$STAGE/$goos-$goarch"
+  local dest="$OUT/$goos-$goarch"
+  if [ ! -d "$platform_dir" ]; then
+    echo "error: MyGo did not produce $platform_dir for $target" >&2
+    exit 1
+  fi
+  mkdir -p "$dest"
 
-  platform_dir="$STAGE/$goos-$goarch"
-  dest="$OUT/$goos-$goarch"
+  local platform_name
   case "$goos" in
     darwin)
-      copy_packages "$platform_dir" "$dest" "esduo-${VERSION}-${goarch}.dmg"
-      package_macos_portable "$platform_dir" "$dest/esduo-${VERSION}-${goarch}-portable.zip"
+      platform_name="macos"
+      copy_renamed "$platform_dir" "$dest" "esduo-${VERSION}-${goarch}.dmg" \
+        "esduo-${VERSION}-macos-${goarch}.dmg"
+      package_macos_portable "$platform_dir" "$dest/esduo-${VERSION}-macos-${goarch}-portable.zip"
       ;;
     windows)
-      copy_packages "$platform_dir" "$dest" "*-setup-${VERSION}-${goarch}.exe"
+      platform_name="windows"
+      copy_renamed "$platform_dir" "$dest" "*-setup-${VERSION}-${goarch}.exe" \
+        "esduo-${VERSION}-windows-${goarch}-setup.exe"
       package_windows_portable "$platform_dir" "$dest/esduo-${VERSION}-windows-${goarch}-portable.zip"
       ;;
     linux)
-      copy_packages "$platform_dir" "$dest" "*.deb" "*.rpm" "esduo-${VERSION}-linux-${goarch}.tar.gz"
+      platform_name="linux"
+      copy_renamed "$platform_dir" "$dest" "*.deb" "esduo-${VERSION}-linux-${goarch}.deb"
+      copy_renamed "$platform_dir" "$dest" "*.rpm" "esduo-${VERSION}-linux-${goarch}.rpm"
+      copy_renamed "$platform_dir" "$dest" "esduo-${VERSION}-linux-${goarch}.tar.gz" \
+        "esduo-${VERSION}-linux-${goarch}-portable.tar.gz"
       ;;
     *)
       echo "error: unsupported target platform: $target" >&2
       exit 1
       ;;
   esac
+
+  local bin
+  bin="$(single_binary "$platform_dir" "$goos")"
+  if [ -z "$bin" ] || [ ! -f "$bin" ]; then
+    echo "error: no standalone executable was produced for $target in $platform_dir" >&2
+    exit 1
+  fi
+  local asset="esduo-${VERSION}-${platform_name}-${goarch}"
+  if [ "$goos" = "windows" ]; then
+    asset="${asset}.exe"
+  fi
+  cp "$bin" "$dest/$asset"
+  chmod 755 "$dest/$asset"
+}
+
+TARGETS="$(resolve_targets "$@")"
+while IFS= read -r target; do
+  [ -n "$target" ] || continue
+  build_target "$target"
 done <<EOF
 $TARGETS
 EOF
 
 echo
-echo "Installers and portable packages under build/:"
+echo "Standalone binaries, portable packages and installers under build/:"
 find "$OUT" -mindepth 2 -maxdepth 2 -type f | sort | while IFS= read -r file; do
-  echo "  $file"
+  echo "  $file ($(du -h "$file" | cut -f1))"
 done
