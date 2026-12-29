@@ -22,9 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Build both macOS architectures on one runner. Pin macos-15:
-          # macos-latest has repeatedly sat queued until the job was cancelled.
-          - os: macos-15
+          # Build both macOS architectures on one runner so a second macOS
+          # matrix job never sits queued behind the first.
+          - os: macos-latest
             name: macOS
             targets: darwin/arm64 darwin/amd64
             optional: true
