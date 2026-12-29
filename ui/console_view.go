@@ -81,23 +81,6 @@ func ConsoleView(st *state.AppState, tab state.WorkspaceTab) {
 			ui.Text(p.Name).Style(small, muted)
 			ui.Spacer()
 			ui.Show(d.Loading, func() { ui.Spinner().Style(s.Width(14), s.Height(14)) })
-			ui.Button(tr("格式化 JSON")).Style(smallBtn).OnClick(func() {
-				pretty, err := es.CompactJSONBody(d.Body.Peek())
-				if err != nil {
-					d.Err.Set(err.Error())
-					return
-				}
-				if pretty == "" {
-					c.Toast(tr("请求体为空"))
-					return
-				}
-				if formatted, ok := es.PrettyJSON([]byte(pretty)); ok {
-					d.Body.Set(formatted)
-					d.Err.Set("")
-					c.Toast(tr("已格式化请求体 JSON"))
-				}
-			})
-			ui.PrimaryButton(tr("发送请求")).Style(smallBtn).Disabled(d.Loading).OnClick(send)
 		})
 
 		// Body: history on the left, request + response on the right.
@@ -174,7 +157,7 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 						m.Item(preset.Label).OnClick(func() { d.ApplyPreset(preset) })
 					}
 				})
-				ui.PrimaryButton(tr("发送")).Style(smallBtn).Disabled(d.Loading).OnClick(send)
+				ui.PrimaryButton(tr("发送请求")).Style(smallBtn).Disabled(d.Loading).OnClick(send)
 			})
 			// Presets fill the API address field in place; the helper text
 			// lives in the field tooltip to keep the editor compact.
@@ -192,6 +175,22 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 				}))
 				ui.Spacer()
 				ui.Switch(d.Pretty, tr("发送前格式化请求体"))
+				ui.Button(tr("格式化 JSON")).Style(smallBtn).OnClick(func() {
+					pretty, err := es.CompactJSONBody(d.Body.Peek())
+					if err != nil {
+						d.Err.Set(err.Error())
+						return
+					}
+					if pretty == "" {
+						ui.Current().Toast(tr("请求体为空"))
+						return
+					}
+					if formatted, ok := es.PrettyJSON([]byte(pretty)); ok {
+						d.Body.Set(formatted)
+						d.Err.Set("")
+						ui.Current().Toast(tr("已格式化请求体 JSON"))
+					}
+				})
 				ui.Button(tr("清空")).Style(ghostBtn).OnClick(func() { d.Body.Set("") })
 			})
 			ui.TextArea(d.Body).Placeholder("{\n  \"query\": {\n    \"match_all\": {}\n  }\n}").Lines(4, 10).

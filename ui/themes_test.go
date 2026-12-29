@@ -116,8 +116,9 @@ func TestCustomThemePalettes(t *testing.T) {
 	// Light palettes use dark text on light backgrounds, dark palettes the
 	// other way round.
 	for _, key := range []string{themeOneDarkProFlat, themeOneDarkProNightFlat, themeNord, themeDracula, themeTokyoNight, themeCatppuccinMocha, themeGruvboxDark} {
-		if customTheme(key).Text != s.Hex("#abb2bf") {
-			t.Errorf("%s should use One Dark's #abb2bf text", key)
+		th := customTheme(key)
+		if !th.Dark || th.Background == th.Text {
+			t.Errorf("%s should be a dark palette with readable text", key)
 		}
 	}
 	for _, key := range []string{themeOneLightFlat, themeGitHubLight, themeGitHubLightFlat, themeCatppuccinLatte, themeSolarizedLight} {

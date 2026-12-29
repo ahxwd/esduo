@@ -259,9 +259,15 @@ func TestExplainAllocationParsesAndPosts(t *testing.T) {
 func TestPresetsIncludeLowRiskDiagnostics(t *testing.T) {
 	want := []string{
 		"/_cat/allocation?v",
+		"/_cat/count?v",
 		"/_cat/thread_pool?v",
+		"/_count",
+		"/<索引名>/_count",
 		"/_cluster/reroute?retry_failed=true",
 		"/_cluster/allocation/explain",
+		"/_cluster/settings?include_defaults=true&flat_settings=true&filter_path=*.cluster.routing.allocation.disk.watermark.*",
+		"/_cluster/settings?include_defaults=true&flat_settings=true",
+		"/_nodes/stats/fs",
 	}
 	got := map[string]RawPreset{}
 	for _, p := range Presets() {
@@ -282,6 +288,15 @@ func TestPresetsIncludeLowRiskDiagnostics(t *testing.T) {
 	}
 	if p := got["/_cat/allocation?v"]; p.Method != "GET" {
 		t.Errorf("allocation preset = %+v", p)
+	}
+	if p := got["/_count"]; p.Method != "POST" || !strings.Contains(p.Body, "match_all") {
+		t.Errorf("_count preset = %+v", p)
+	}
+	if p := got["/_cat/count?v"]; p.Method != "GET" {
+		t.Errorf("cat count preset = %+v", p)
+	}
+	if p := got["/_cluster/settings?include_defaults=true&flat_settings=true&filter_path=*.cluster.routing.allocation.disk.watermark.*"]; p.Method != "GET" {
+		t.Errorf("watermark preset = %+v", p)
 	}
 	for _, p := range Presets() {
 		if strings.Contains(p.Path, "shutdown") || strings.Contains(p.Path, "_delete") {

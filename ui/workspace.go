@@ -171,7 +171,7 @@ func Root(st *state.AppState) {
 				shell.paletteOpen.Set(true)
 			})
 			buildShell := func() {
-				ui.Column().Style(fillCol, ui.Animate(lockScreenMotion), s.Enter(s.Opacity(0))).
+				ui.Column().Style(fillCol, ui.Animate(lockScreenMotion), s.Enter(s.Opacity(0))).Selectable().
 					OnPointerMove(func(float32, float32) { touchActivity() }).
 					OnKey(func(ui.KeyEvent) bool { touchActivity(); return false }).Children(func() {
 					// Merged top chrome row: window controls, sidebar actions and

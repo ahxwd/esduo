@@ -430,16 +430,24 @@ func healthCard(st *state.AppState, ov *es.Overview, filter *ui.Signal[string], 
 				applyFilterState("STARTED", false)
 			})
 			statTile(tr("活跃主分片"), trf("%d", h.ActivePrimaryShards), "")
-			statTileAction(tr("未分配分片"), trf("%d", h.UnassignedShards), toneIf(h.UnassignedShards > 0, "warning"), tr("筛选未分配分片"), func() {
-				applyFilter("UNASSIGNED")
-			})
-			initFilter := "INITIALIZING"
-			if h.InitializingShards == 0 && h.RelocatingShards > 0 {
-				initFilter = "RELOCATING"
+			if h.UnassignedShards > 0 {
+				statTileAction(tr("未分配分片"), trf("%d", h.UnassignedShards), "warning", tr("筛选未分配分片"), func() {
+					applyFilter("UNASSIGNED")
+				})
+			} else {
+				statTile(tr("未分配分片"), trf("%d", h.UnassignedShards), "")
 			}
-			statTileAction(tr("初始化 / 迁移中"), trf("%d / %d", h.InitializingShards, h.RelocatingShards), toneIf(h.InitializingShards+h.RelocatingShards > 0, "warning"), tr("筛选初始化或迁移中分片"), func() {
-				applyFilter(initFilter)
-			})
+			if h.InitializingShards+h.RelocatingShards > 0 {
+				initFilter := "INITIALIZING"
+				if h.InitializingShards == 0 && h.RelocatingShards > 0 {
+					initFilter = "RELOCATING"
+				}
+				statTileAction(tr("初始化 / 迁移中"), trf("%d / %d", h.InitializingShards, h.RelocatingShards), "warning", tr("筛选初始化或迁移中分片"), func() {
+					applyFilter(initFilter)
+				})
+			} else {
+				statTile(tr("初始化 / 迁移中"), trf("%d / %d", h.InitializingShards, h.RelocatingShards), "")
+			}
 			statTileAction(tr("活跃分片百分比"), fmt.Sprintf("%.1f%%", h.ActiveShardsPercentAsNumber), "", tr("筛选活跃分片"), func() {
 				applyFilterState("STARTED", false)
 			})

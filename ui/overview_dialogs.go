@@ -341,7 +341,7 @@ func connAddrFor(st *state.AppState) string {
 func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 	appDialogFor(target, st, func(n *es.NodeInfo, panel ui.Element) {
 		panel.Label(tr("节点详情"))
-		panel.Style(s.Width(640), s.Height(660), s.MaxHeight(760), s.Padding(18), s.Gap(space2))
+		panel.Style(dialogAboutHalfWindowStyle(640), s.Height(660), s.MaxHeight(760), s.Padding(18), s.Gap(space2))
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			ui.Text(tr("节点详情")).Style(pageTitle)
 			ui.Text(n.Name).Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Accent)).Selectable()
@@ -415,7 +415,7 @@ func shardDetailDialog(st *state.AppState, target *ui.Signal[*shardTarget],
 	appDialogFor(target, st, func(t *shardTarget, panel ui.Element) {
 		sh := t.Shard
 		panel.Label(tr("分片详情") + " " + sh.Key())
-		panel.Style(s.Width(820), s.Height(700), s.MaxHeight(800), s.Padding(18), s.Gap(space2))
+		panel.Style(dialogAboutHalfWindowStyle(820), s.Height(700), s.MaxHeight(800), s.Padding(18), s.Gap(space2))
 		c := ui.Current()
 
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {

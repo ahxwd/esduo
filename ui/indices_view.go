@@ -182,7 +182,7 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 		})
 
 		// Table area: the table hugs its rows (capped) and scrolls inside.
-		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(space2, space4, space3, space4)).Children(func() {
+		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(space2, space4, space3, space4)).Children(func() {
 			ui.Show(func() bool {
 				return rt.Overview.Get() == nil && !rt.OverviewLoading.Get() && rt.OverviewError.Get() == ""
 			}, func() {
@@ -432,7 +432,7 @@ func forceMergeDialog(st *state.AppState, profileID string, target *ui.Signal[st
 func aliasDialog(st *state.AppState, profileID string, target *ui.Signal[string], rt *state.ProfileRuntime) {
 	appDialogFor(target, st, func(index string, panel ui.Element) {
 		panel.Label(tr("管理别名"))
-		panel.Style(s.Width(620), s.Height(560), s.MaxHeight(640), s.Padding(18), s.Gap(space3))
+		panel.Style(s.Width(620), s.MaxWidth(620), s.Height(560), s.MaxHeight(640), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
 		aliasInput := ui.NewSignal("")
 		formErr := ui.NewSignal("")
@@ -502,7 +502,7 @@ func aliasDialog(st *state.AppState, profileID string, target *ui.Signal[string]
 func analyzeDialog(st *state.AppState, profileID string, target *ui.Signal[string]) {
 	appDialogFor(target, st, func(index string, panel ui.Element) {
 		panel.Label(tr("测试分词"))
-		panel.Style(s.Width(720), s.Height(620), s.MaxHeight(700), s.Padding(18), s.Gap(space3))
+		panel.Style(s.Width(720), s.MaxWidth(720), s.Height(620), s.MaxHeight(700), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
 		analyzer := ui.NewSignal("")
 		text := ui.NewSignal("")

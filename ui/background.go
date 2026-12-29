@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"mygo-esduo/storage"
@@ -183,22 +184,49 @@ func backgroundImageBitmap(dirs ...string) *ui.Bitmap {
 	return b
 }
 
-// applyBackgroundBackdropTheme copies the active palette with translucent
-// surfaces when a custom background image is enabled, so the image shows
-// through the sidebar, cards and chrome while text remains readable.
-func applyBackgroundBackdropTheme(c *ui.Context, prefs storage.Preferences, dirs ...string) {
-	if c == nil || !prefs.BackgroundImage || !hasBackgroundImage(firstIconDir(dirs)) {
-		return
-	}
-	base := c.Theme()
+// backgroundVariant returns a translucent copy of base so the custom
+// background image shows through the sidebar, cards and chrome while text
+// remains readable.
+func backgroundVariant(base *ui.Theme, fontFamily string) *ui.Theme {
 	if base == nil {
-		return
+		return nil
 	}
 	t := *base
+	if family := resolveFontFamily(fontFamily); family != "" {
+		t.Font = family
+	}
 	t.Background = t.Background.Alpha(0.76)
 	t.Surface = t.Surface.Alpha(0.84)
 	t.SurfaceHover = t.SurfaceHover.Alpha(0.92)
 	t.SurfacePressed = t.SurfacePressed.Alpha(0.94)
 	t.Border = t.Border.Alpha(0.60)
-	c.SetTheme(&t)
+	return &t
+}
+
+// applyBackgroundBackdropTheme installs a translucent copy of the selected
+// palette when a custom background image is enabled. It derives the palette
+// from the preference rather than reading c.Theme(), so the call during Root
+// construction does not read a reactive signal outside a binding.
+func applyBackgroundBackdropTheme(c *ui.Context, prefs storage.Preferences, dirs ...string) {
+	if c == nil || !prefs.BackgroundImage || !hasBackgroundImage(firstIconDir(dirs)) {
+		return
+	}
+	family := prefs.EffectiveFontFamily()
+	key := prefs.Theme
+	if key == "" || key == themeSystem {
+		c.SetThemes(backgroundVariant(ui.LightTheme(), family), backgroundVariant(ui.DarkTheme(), family))
+		return
+	}
+	if base := customTheme(key); base != nil {
+		c.SetTheme(backgroundVariant(base, family))
+		return
+	}
+	switch ThemeSourceFor(key) {
+	case mygo.ThemeLight:
+		c.SetTheme(backgroundVariant(ui.LightTheme(), family))
+	case mygo.ThemeDark:
+		c.SetTheme(backgroundVariant(ui.DarkTheme(), family))
+	default:
+		c.SetThemes(backgroundVariant(ui.LightTheme(), family), backgroundVariant(ui.DarkTheme(), family))
+	}
 }

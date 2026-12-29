@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"sort"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -57,6 +58,7 @@ func Sidebar(st *state.AppState) {
 	blankMenu := ui.NewSignal(false)
 	blankMenuPos := ui.NewSignal(ui.Point{})
 	var treeScrollEl ui.Element
+	profileAnchors := newAnchorRegistry()
 	initialExpanded := map[string]bool{}
 	for _, p := range st.Profiles.Peek() {
 		initialExpanded[p.ID] = p.ID == st.ActiveProfileID.Peek()
@@ -221,21 +223,62 @@ func Sidebar(st *state.AppState) {
 	}
 
 	sidebarShortcutMenu := func(m *ui.Menu) {
+		activeTab, hasTab := st.TabByID(st.ActiveTabID.Peek())
+		hasTargetTab := hasTab && activeTab.ProfileID != ""
+		p, hasProfile := st.ActiveProfile()
+		connected := hasProfile && st.ConnStateOf(p.ID).Status == state.StatusConnected
+		hasProfiles := len(st.Profiles.Peek()) > 0
 		m.Item(tr("回到顶部")).OnClick(func() { treeScrollEl.ScrollTo(0, 0) })
 		m.Item(tr("回到底部")).OnClick(func() { treeScrollEl.ScrollTo(0, math.MaxFloat32) })
+		m.Item(tr("定位当前标签")).Disabled(!hasTargetTab).OnClick(func() {
+			expanded.Update(func(cur map[string]bool) map[string]bool {
+				cp := maps.Clone(cur)
+				if cp == nil {
+					cp = map[string]bool{}
+				}
+				cp[activeTab.ProfileID] = true
+				return cp
+			})
+			if el, ok := profileAnchors.element(activeTab.ProfileID); ok {
+				el.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center})
+			}
+		})
 		m.Separator()
-		m.Item(tr("全部展开")).OnClick(func() {
+		m.Submenu(tr("当前连接"), func(sm *ui.Menu) {
+			sm.Item(tr("集群概览")).OnClick(func() {
+				c := ui.Current()
+				st.ActivateProfile(c, p.ID)
+				st.OpenOverviewTab(c)
+			})
+			sm.Item(tr("索引管理")).OnClick(func() {
+				c := ui.Current()
+				st.ActivateProfile(c, p.ID)
+				st.OpenIndicesTab(c)
+			})
+			sm.Item(tr("结构化查询")).OnClick(func() {
+				c := ui.Current()
+				st.ActivateProfile(c, p.ID)
+				st.OpenQueryTab(c)
+			})
+			sm.Item(tr("任意请求")).OnClick(func() {
+				c := ui.Current()
+				st.ActivateProfile(c, p.ID)
+				st.OpenConsoleTab(c)
+			})
+		}).Disabled(!connected)
+		m.Separator()
+		m.Item(tr("全部展开")).Disabled(!hasProfiles).OnClick(func() {
 			next := map[string]bool{}
-			for _, p := range st.Profiles.Peek() {
-				next[p.ID] = true
+			for _, pr := range st.Profiles.Peek() {
+				next[pr.ID] = true
 			}
 			expanded.Set(next)
 		})
-		m.Item(tr("全部收起")).OnClick(func() { expanded.Set(map[string]bool{}) })
+		m.Item(tr("全部收起")).Disabled(!hasProfiles).OnClick(func() { expanded.Set(map[string]bool{}) })
 		m.Separator()
 		m.Item(tr("新建连接")).OnClick(func() {
-			p := es.NewProfile()
-			editing.Set(&p)
+			pr := es.NewProfile()
+			editing.Set(&pr)
 		})
 		m.Item(tr("新建文件夹")).OnClick(func() {
 			folderName.Set("")
@@ -294,11 +337,23 @@ func Sidebar(st *state.AppState) {
 				dragOverFolder.Set("")
 				st.MoveProfileToFolder(ui.Current(), id, "")
 			})
-			treeScrollEl = ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, space2, space2, space2), s.Gap(space1)).
-				OnDrop[string](func(id string, at ui.Point) {
+			treeScroll := ui.ScrollView().Style(
+				s.Width(s.Fill), s.Height(s.Fill),
+				// Keep rows clear of the right-edge scrollbar shortcut strip.
+				s.Padding(0, space4, space2, space2), s.Gap(space1),
+			).OnDrop[string](func(id string, at ui.Point) {
 				dragOverFolder.Set("")
 				st.MoveProfileToFolder(ui.Current(), id, "")
-			}).Children(func() {
+			})
+			treeScrollEl = treeScroll
+			treeScroll.ScrollbarStyle(sidebarScrollbarStyle()).KeepScrollbars(true).
+				// Left-button drags belong to the wide scrollbar; the transparent
+				// context-menu strip above only participates in right-click hit
+				// testing.
+				HitTest(func(x, y float32, r ui.Rect) bool {
+					return x >= r.W-sidebarScrollbarTrackWidth
+				}).OnHover(func(bool) {})
+			treeScroll.Children(func() {
 				// The entries column takes the pointer over its own rows so
 				// clicks on non-interactive labels do not fall through to the
 				// blank-area backdrop; dropping on the top-level list moves a
@@ -334,10 +389,18 @@ func Sidebar(st *state.AppState) {
 							func(p es.Profile) {
 								cp := p.Clone()
 								editing.Set(&cp)
-							}, func(id string) { confirmDeleteProfile.Set(id) }, e.InFolder, e.ParentFolder, dragOverFolder)
+							}, func(id string) { confirmDeleteProfile.Set(id) }, e.InFolder, e.ParentFolder, dragOverFolder, profileAnchors)
 					})
 				})
 			})
+
+			// Right-edge shortcut strip: opens the sidebar quick menu on
+			// right-click without intercepting left-button scrollbar drags.
+			ui.Box().Style(
+				s.Position(s.Absolute), s.Right(0), s.Top(0), s.Bottom(0),
+				s.Width(sidebarScrollbarTrackWidth), s.Background(s.Transparent),
+			).Label(tr("侧边栏快捷菜单")).Tooltip(tr("右键打开侧边栏快捷菜单")).
+				ContextMenu(sidebarShortcutMenu)
 		})
 
 		// Blank-area create menu drawn above the sidebar at the right-click
@@ -444,7 +507,7 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 	collapsedSections *ui.Signal[map[string]bool], indexFilter *ui.Signal[string],
 	indexSearchOpen *ui.Signal[map[string]bool],
 	edit func(es.Profile), askDelete func(string), inFolder bool, folder string,
-	dragOverFolder *ui.Signal[string]) {
+	dragOverFolder *ui.Signal[string], profileAnchors *anchorRegistry) {
 	isExpanded := func() bool { return expanded.Get()[p.ID] }
 	rt := st.Runtime(p.ID)
 	sectionKey := func(kind string) string { return p.ID + ":" + kind }
@@ -527,6 +590,15 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 			}
 		}
 		return out
+	}, nil)
+	indexAnchors := newAnchorRegistry()
+	indexRowKey := func(idx es.IndexSummary) string { return p.ID + ":" + idx.Name }
+	indexLetters := ui.NewMemoFunc(func() []string {
+		names := make([]string, 0, len(filteredIndices.Get()))
+		for _, idx := range filteredIndices.Get() {
+			names = append(names, idx.Name)
+		}
+		return anchorLetters(names)
 	}, nil)
 	folderItems := func(m *ui.Menu) {
 		folders := st.FolderList()
@@ -651,7 +723,7 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 		// menu and the ⋯ menu; double-clicking a disconnected connection
 		// connects it. Address and auth stay in the tooltip so each connection
 		// takes minimal vertical space.
-		ui.Row().Style(
+		headerRow := ui.Row().Style(
 			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space0), s.Padding(2, 4), s.Radius(radiusMd),
 			s.BorderWidth(1), s.BorderColor(s.Transparent),
 			s.Hover(s.Background(s.Palette.SurfaceHover)),
@@ -700,6 +772,10 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 			})
 			ui.Button("⋯").Label(tr("更多操作 ") + p.Name).Tooltip(tr("连接 / 断开 / 重连 / 编辑 / 复制 / 删除（需先断开连接）")).Style(sidebarIconBtn).PopoverMenuButton(moreMenu)
 		})
+		if profileAnchors != nil {
+			entry := profileAnchors.register(p.ID, headerRow)
+			ui.OnCleanup(func() { profileAnchors.unregister(p.ID, entry) })
+		}
 
 		// Expanded tree children: collapsible 集群 / 索引 / 查询与请求 groups
 		// read this profile's isolated runtime data.
@@ -807,8 +883,20 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 						}, func() {
 							ui.Text(tr("集群中还没有索引，可在“索引管理”中新建。")).Style(hintStyle, s.Padding(2, 4))
 						})
-						ui.For(filteredIndices, func(idx es.IndexSummary) string { return p.ID + ":" + idx.Name }, func(idx es.IndexSummary) {
-							ui.Row().Style(clickRow, s.Padding(0, 6), s.MinHeight(treeRowHeight)).OnClick(func() {
+						ui.Show(func() bool {
+							return len(indexLetters.Get()) > 0 && strings.TrimSpace(indexFilter.Get()) == ""
+						}, func() {
+							letterStrip(indexLetters, func(letter string) (ui.Element, bool) {
+								for _, idx := range filteredIndices.Peek() {
+									if anchorLetter(idx.Name) == letter {
+										return indexAnchors.element(indexRowKey(idx))
+									}
+								}
+								return ui.Element{}, false
+							})
+						})
+						ui.For(filteredIndices, indexRowKey, func(idx es.IndexSummary) {
+							row := ui.Row().Style(clickRow, s.Padding(0, 6), s.MinHeight(treeRowHeight)).OnClick(func() {
 								activate()
 								st.OpenBrowserTab(ui.Current(), idx.Name)
 							}).Children(func() {
@@ -817,6 +905,9 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 								ui.Show(func() bool { return idx.IsClosed() }, func() { pill(tr("关闭"), "warning") })
 								ui.Text(formatExact(idx.DocsCount)).Style(tiny, muted, s.NoWrap(true))
 							})
+							key := indexRowKey(idx)
+							entry := indexAnchors.register(key, row)
+							ui.OnCleanup(func() { indexAnchors.unregister(key, entry) })
 						})
 					})
 
@@ -1009,6 +1100,96 @@ func confirmDeleteProfileDialog(st *state.AppState, id *ui.Signal[string]) {
 			ui.Button(tr("确认删除")).Style(primaryDanger).Disabled(busy).OnClick(func() {
 				st.DeleteProfile(c, profileID)
 				id.Set("")
+			})
+		})
+	})
+}
+
+// anchorStripMinRows is the smallest list the letter strip is worth showing
+// for; below it the strip would only add clutter.
+const anchorStripMinRows = 20
+
+// anchorLetter buckets an index or connection name into the anchor letter
+// shown on the strip: its leading letter, case-folded, or "" for empty names.
+// Non-letter names (digits, CJK and everything else) share "#".
+func anchorLetter(name string) string {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return ""
+	}
+	r := []rune(strings.ToLower(name))[0]
+	if r >= 'a' && r <= 'z' {
+		return string(r)
+	}
+	return "#"
+}
+
+// anchorLetters returns the unique anchor letters of a list in display order
+// (a–z first, "#" last), or nil when the list is too short for the strip.
+func anchorLetters(names []string) []string {
+	if len(names) < anchorStripMinRows {
+		return nil
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, n := range names {
+		if l := anchorLetter(n); l != "" && !seen[l] {
+			seen[l] = true
+			out = append(out, l)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i] == "#" {
+			return false
+		}
+		if out[j] == "#" {
+			return true
+		}
+		return out[i] < out[j]
+	})
+	return out
+}
+
+type anchorEntry struct{ el ui.Element }
+
+type anchorRegistry struct {
+	entries map[string]*anchorEntry
+}
+
+func newAnchorRegistry() *anchorRegistry {
+	return &anchorRegistry{entries: map[string]*anchorEntry{}}
+}
+
+func (r *anchorRegistry) register(key string, el ui.Element) *anchorEntry {
+	entry := &anchorEntry{el: el}
+	r.entries[key] = entry
+	return entry
+}
+
+func (r *anchorRegistry) unregister(key string, entry *anchorEntry) {
+	if r.entries[key] == entry {
+		delete(r.entries, key)
+	}
+}
+
+func (r *anchorRegistry) element(key string) (ui.Element, bool) {
+	entry, ok := r.entries[key]
+	if !ok {
+		return ui.Element{}, false
+	}
+	return entry.el, true
+}
+
+// letterStrip renders clickable anchor letters for a long list; clicking one
+// centers that letter's first matching row in the sidebar viewport.
+func letterStrip(letters *ui.Memo[[]string], target func(string) (ui.Element, bool)) ui.Element {
+	return ui.Row().Style(s.Padding(space0, space2, space0, space2), s.Gap(space0), s.Wrap(true)).Children(func() {
+		ui.For(letters, func(l string) string { return "letter:" + l }, func(l string) {
+			letter := l
+			ui.Button(letter).Tooltip(tr("跳转到 ") + letter).Style(letterStripBtn).OnClick(func() {
+				if el, ok := target(letter); ok {
+					el.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center})
+				}
 			})
 		})
 	})

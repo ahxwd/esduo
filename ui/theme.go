@@ -94,6 +94,7 @@ var (
 	tabChip          s.Attr
 	tabChipActive    s.Attr
 	statusAnchorBtn  s.Attr
+	letterStripBtn   s.Attr
 )
 
 func init() { rebuildStyles() }
@@ -222,6 +223,14 @@ func rebuildStyles() {
 		s.Background(s.Palette.Accent.Alpha(0.12)),
 		s.BorderColor(s.Palette.Accent.Alpha(0.45)),
 		s.TextColor(s.Palette.Accent),
+	)
+	// letterStripBtn is a compact anchor letter on the sidebar's letter
+	// strips: clicking one centers that letter's first row in the viewport.
+	letterStripBtn = s.Of(
+		s.Padding(space0, space1), s.MinHeight(20), s.Radius(radiusSm),
+		s.FontSize(fs(fontCaption)), s.LineHeight(1), s.Align(s.Center), s.Justify(s.Center),
+		s.Background(s.Transparent), s.BorderWidth(0), s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
 	)
 	// statusAnchorBtn is the compact icon button in the status bar's fixed
 	// right anchor group (all tabs, notifications, settings, lock).
@@ -523,3 +532,21 @@ func percent(used, total int64) string {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+// sidebarScrollbarTrackWidth is the width of the sidebar tree's scrollbar and
+// right-edge shortcut strip. The wider track is easier to grab and makes
+// right-clicking the shortcut strip reliable without blocking left drags.
+const sidebarScrollbarTrackWidth float32 = 14
+
+// sidebarScrollbarStyle returns the sidebar tree's scrollbar look: a wide
+// VS Code-style thumb that stays visible while the tree can scroll.
+func sidebarScrollbarStyle() ui.ScrollbarStyle {
+	thumb := s.Palette.Scrollbar
+	return ui.ScrollbarStyle{
+		TrackWidth: sidebarScrollbarTrackWidth, ThumbWidth: 10, Radius: 5, MinLength: 40,
+		Track:  thumb.Alpha(0.12),
+		Thumb:  thumb.Alpha(0.75),
+		Hover:  thumb,
+		Active: thumb,
+	}
+}

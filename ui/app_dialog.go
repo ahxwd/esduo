@@ -45,7 +45,7 @@ func appDialog(open *ui.Signal[bool], st *state.AppState, fn func(panel ui.Eleme
 				appDialogBackdropPadding+statusBarHeight, appDialogBackdropPadding),
 			s.Background(s.RGBA(0, 0, 0, 0.4)),
 		)
-		panel.Style(dialogPanelStyle())
+		panel.Style(dialogPanelStyle()).Selectable()
 		fn(panel)
 		// The status bar belongs to the backdrop (not the panel), pinned to
 		// the window edges so it stays fixed, visible and clickable above
@@ -70,8 +70,41 @@ func appDialog(open *ui.Signal[bool], st *state.AppState, fn func(panel ui.Eleme
 // status bar above it in an overlay layer.
 func appDialogFor[T comparable](item *ui.Signal[T], st *state.AppState, fn func(v T, panel ui.Element)) {
 	ui.DialogFor(item, func(v T, panel ui.Element) {
+		panel.Selectable()
 		fn(v, panel)
 		dialogStatusBarOverlay(st)
+	})
+}
+
+// dialogAboutHalfWindow returns a detail dialog width about half of the app
+// window, never narrower than the caller's existing width and capped to leave
+// the backdrop padding visible. Large detail dialogs therefore show complete
+// fields and tables without feeling cramped.
+func dialogAboutHalfWindow(c *ui.Context, current float32) float32 {
+	if c == nil {
+		return current
+	}
+	width := c.Size().Get().Width
+	if width <= 0 {
+		return current
+	}
+	half := width * 0.5
+	if half > current {
+		current = half
+	}
+	if max := width - appDialogBackdropPadding*2; current > max && max > 0 {
+		current = max
+	}
+	return current
+}
+
+// dialogAboutHalfWindowStyle returns both the width and max-width for a
+// detail dialog sized around half the app window. MyGo's built-in dialog
+// base style caps panels at 560 DIPs, so MaxWidth must be raised explicitly.
+func dialogAboutHalfWindowStyle(current float32) s.Attr {
+	return s.Dynamic(func() s.Attr {
+		width := dialogAboutHalfWindow(ui.Current(), current)
+		return s.Of(s.Width(width), s.MaxWidth(width))
 	})
 }
 

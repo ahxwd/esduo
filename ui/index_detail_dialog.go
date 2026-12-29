@@ -62,7 +62,7 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 	rawOpen *ui.Signal[bool], retry func(string)) {
 	appDialogFor(target, st, func(index string, panel ui.Element) {
 		panel.Label(tr("索引详情") + " " + index)
-		panel.Style(s.Width(920), s.Height(740), s.MaxHeight(820), s.Padding(18), s.Gap(space2))
+		panel.Style(dialogAboutHalfWindowStyle(920), s.Height(740), s.MaxHeight(820), s.Padding(18), s.Gap(space2))
 		c := ui.Current()
 		shardQuery := newTableQueryState()
 		shardCols := pickTableColumns(shardAccessors(connAddrFor(st), func(sh es.ShardInfo) string {

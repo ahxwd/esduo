@@ -99,7 +99,7 @@ func lockScreen(st *state.AppState) {
 		ui.Animate(lockScreenMotion),
 		s.Enter(s.Opacity(0)),
 		s.Exit(s.Opacity(0), s.Scale(0.97)),
-	).Children(func() {
+	).Selectable().Children(func() {
 		// Draggable top strip: the native window controls sit above it, so
 		// the strip only needs to keep the window movable.
 		ui.Row().DragWindow().Style(

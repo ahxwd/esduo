@@ -130,9 +130,7 @@ func TestSettingsCategoriesSearchAndPageSize(t *testing.T) {
 	if !tt.HasText("默认每页条数") {
 		t.Fatalf("browse category missing page size; texts=%q", tt.Texts())
 	}
-	if err := tt.Click("默认每页条数"); err != nil {
-		t.Fatalf("focus page size: %v (texts=%q)", err, tt.Texts())
-	}
+	clickTextField(t, tt, "默认每页条数")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("200")
 	if err := tt.Click("保存设置"); err != nil {
@@ -270,9 +268,7 @@ func TestSettingsAppLockPasswordFlow(t *testing.T) {
 		t.Fatalf("open clear app lock dialog: %v (texts=%q)", err, tt.Texts())
 	}
 	tt.Frame()
-	if err := tt.Click("当前应用锁密码"); err != nil {
-		t.Fatalf("focus clear password input: %v (texts=%q)", err, tt.Texts())
-	}
+	clickTextField(t, tt, "当前应用锁密码")
 	tt.Type("wrong")
 	if err := tt.Click("确认清除"); err != nil {
 		t.Fatalf("confirm clear with wrong password: %v (texts=%q)", err, tt.Texts())
@@ -281,9 +277,7 @@ func TestSettingsAppLockPasswordFlow(t *testing.T) {
 	if !st.AppLockSet.Peek() {
 		t.Fatal("wrong password must not clear the app lock")
 	}
-	if err := tt.Click("当前应用锁密码"); err != nil {
-		t.Fatalf("refocus clear password input: %v", err)
-	}
+	clickTextField(t, tt, "当前应用锁密码")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("abcd")
 	if err := tt.Click("确认清除"); err != nil {

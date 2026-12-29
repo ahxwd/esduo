@@ -724,7 +724,7 @@ func tableQueryControlsInline(label string, q *tableQueryState, cols []tableTool
 		Label(tr("筛选")).Tooltip(tr("多条件筛选当前表格") + " · " + label).
 		OnClick(func() { q.openFilterPanel(cols) })
 	ui.Popover(filterBtn, q.filterOpen, func(panel ui.Element) {
-		panel.Style(s.Width(600), s.MaxWidth(700), s.Padding(space3))
+		panel.Style(s.Width(600), s.MaxWidth(700), s.Padding(space3)).Selectable()
 		tableFilterPanel(q, cols)
 	}, ui.Placement{Side: ui.SideBottom, Align: s.End})
 
@@ -737,7 +737,7 @@ func tableQueryControlsInline(label string, q *tableQueryState, cols []tableTool
 		Label(tr("排序")).Tooltip(tr("多列排序当前表格") + " · " + label).
 		OnClick(func() { q.openSortPanel(cols) })
 	ui.Popover(sortBtn, q.sortOpen, func(panel ui.Element) {
-		panel.Style(s.Width(480), s.MaxWidth(600), s.Padding(space3))
+		panel.Style(s.Width(480), s.MaxWidth(600), s.Padding(space3)).Selectable()
 		tableSortPanel(q, cols)
 	}, ui.Placement{Side: ui.SideBottom, Align: s.End})
 }

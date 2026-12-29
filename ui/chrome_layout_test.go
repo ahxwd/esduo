@@ -100,14 +100,14 @@ func TestTabContextMenuClosesSideTabs(t *testing.T) {
 		t.Fatalf("right-click tab: %v (texts=%q)", err, tt.Texts())
 	}
 	tt.Frame()
-	menu := strings.Join(tt.Menu(), "|")
+	menu := strings.Join(testMenu(tt), "|")
 	for _, want := range []string{"关闭当前", "关闭左侧全部", "关闭右侧全部"} {
 		if !strings.Contains(menu, want) {
-			t.Fatalf("tab context menu missing %q: %v", want, tt.Menu())
+			t.Fatalf("tab context menu missing %q: %v", want, testMenu(tt))
 		}
 	}
-	if err := tt.ChooseMenuItem("关闭右侧全部"); err != nil {
-		t.Fatalf("close right tabs: %v (menu=%v)", err, tt.Menu())
+	if err := chooseTestMenu(t, tt, "关闭右侧全部"); err != nil {
+		t.Fatalf("close right tabs: %v (menu=%v)", err, testMenu(tt))
 	}
 	tt.Frame()
 	if got := len(st.Tabs.Peek()); got != 2 {
@@ -123,8 +123,8 @@ func TestTabContextMenuClosesSideTabs(t *testing.T) {
 		t.Fatalf("right-click tab again: %v", err)
 	}
 	tt.Frame()
-	if err := tt.ChooseMenuItem("关闭左侧全部"); err != nil {
-		t.Fatalf("close left tabs: %v (menu=%v)", err, tt.Menu())
+	if err := chooseTestMenu(t, tt, "关闭左侧全部"); err != nil {
+		t.Fatalf("close left tabs: %v (menu=%v)", err, testMenu(tt))
 	}
 	tt.Frame()
 	if got := len(st.Tabs.Peek()); got != 1 || st.Tabs.Peek()[0].Kind != state.TabIndices {

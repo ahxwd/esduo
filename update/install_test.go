@@ -319,8 +319,12 @@ func TestSelfInstallDarwinNeedsBundle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SelfInstall raw darwin: %v", err)
 	}
-	if res.RelaunchPath != exe || res.QuitNow {
-		t.Errorf("result = %+v", res)
+	wantRelaunch := exe
+	if resolved, rerr := filepath.EvalSymlinks(exe); rerr == nil {
+		wantRelaunch = resolved
+	}
+	if res.RelaunchPath != wantRelaunch || res.QuitNow {
+		t.Errorf("result = %+v, want relaunch %s", res, wantRelaunch)
 	}
 	got, _ := os.ReadFile(exe)
 	if string(got) != "new-standalone" {

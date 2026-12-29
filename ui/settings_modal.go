@@ -31,8 +31,6 @@ var (
 	autoLockOptions   = []string{"0", "1", "5", "15", "30", "60"}
 	appIconOptions    = []string{"default", "dark", "light", "mono", "custom"}
 	fontFamilyOptions = []string{"system", "sans", "serif", "mono"}
-	opacityOptions    = []string{"1", "0.95", "0.9", "0.85", "0.8", "0.75"}
-	fontScaleOptions  = []string{"0.8", "0.9", "1", "1.1", "1.2", "1.3", "1.4"}
 )
 
 func languageLabel(v string) string {
@@ -82,15 +80,6 @@ func autoLockLabel(v string) string {
 		return tr("关闭")
 	}
 	return v + tr(" 分钟")
-}
-
-// percentLabel formats a scale value such as 0.9 as "90%".
-func percentLabel(v string) string {
-	f, err := strconv.ParseFloat(v, 64)
-	if err != nil {
-		return v
-	}
-	return fmt.Sprintf("%.0f%%", f*100)
 }
 
 func formatScaleKey(v float64) string {
