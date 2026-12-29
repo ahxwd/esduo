@@ -432,11 +432,11 @@ func Sidebar(st *state.AppState) {
 						y = 8
 					}
 					ui.Column().Style(
-						s.Position(s.Absolute), s.Left(x), s.Top(y), s.MinWidth(180),
-						s.Padding(4), s.Gap(space0), s.Radius(radiusLg),
+						s.Position(s.Absolute), s.Left(x), s.Top(y), s.MinWidth(160),
+						s.Padding(4), s.Gap(0), s.Radius(radiusLg), s.Overflow(s.Scroll),
 						s.Background(s.Palette.Background),
 						s.BorderWidth(1), s.BorderColor(s.Palette.Border),
-						s.Shadow(s.BoxShadow{Y: 6, Blur: 20, Color: s.RGBA(0, 0, 0, 0.18)}),
+						s.Shadow(s.BoxShadow{Y: 6, Blur: 20, Color: s.RGBA(0, 0, 0, 0.16)}),
 					).Children(func() {
 						blankMenuItem(tr("新建连接"), func() {
 							blankMenu.Set(false)
@@ -1014,8 +1014,9 @@ func folderRow(st *state.AppState, name string, collapsed *ui.Signal[map[string]
 func blankMenuItem(label string, fn func()) {
 	ui.Row().Style(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space2),
-		s.Padding(7, 12), s.Radius(radiusSm),
-		s.Cursor(s.CursorPointer), s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Padding(space1, space2), s.MinHeight(24), s.Radius(radiusSm),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText)),
 	).Label(label).OnClick(fn).Children(func() {
 		ui.Text(label).Style(s.FontSize(fs(fontBody)))
 	})

@@ -33,6 +33,9 @@ Release notes for the current version come first in English, followed by the Chi
 - **Table readability**: overview node and shard tables use fitted column widths, compact usage values and full-value tooltips so headers and cells stay readable without being clipped by the workspace edge; safe / warning / danger disk-usage colors are clearly distinguished.
 - **Quieter chrome and copyable pages**: borders use low-alpha hairline styling, base fonts and hit areas are larger, and every page, dialog and popover text can be selected and copied with Cmd/Ctrl+C.
 - **Test coverage**: added unit and UI tests for multi-condition AND / OR filtering, numeric comparisons, regex and empty checks, multi-column sorting, header-click synchronization, detail / table copy selection, cluster-grouped tab switching, status bar resource / memory release controls, dialog widths, full-width index management, copyable pages, sidebar anchors and shortcut menu, CJK screenshot fonts, themes contrast, background images, display validation and debug log archives.
+- **Unified themed menus**: the app now draws every context menu and overflow menu in the window with the active theme, including sidebar connection / folder / blank-area menus, the connection row ⋯ menu, row context menus, console presets and tab menus, so their look matches across all palettes instead of mixing system and in-app menus.
+- **Centered sidebar index letter jumps**: long sidebar index lists (20+ entries) show a clickable letter strip; clicking a letter scrolls that letter's first matching index to the center of the sidebar viewport instead of parking it at the bottom edge.
+- **No idle background data pulls**: every cluster operation now closes its HTTP client's idle connections as soon as it finishes, so no keep-alive socket or background probe lingers while the app is idle; no cluster or update refresh runs without an explicit user operation.
 
 #### Fixes
 - **Detail dialog widths**: node, shard and index detail dialogs now size to about half the application window (overriding MyGo's 560 DIP default max width) so long values and tables display completely.
@@ -68,6 +71,9 @@ Release notes for the current version come first in English, followed by the Chi
 - **表格可读性**：概览节点与分片表格采用紧凑列宽、精简用量文本与完整值提示，表头与单元格不再被工作区边缘截断；磁盘使用率安全 / 警告 / 危险配色明确区分。
 - **边框降噪与全文可复制**：窗口框架、侧栏、卡片、表格与面板描边改为低透明度细线，提高最小字号与点击命中区域；所有页面、对话框与浮层文字均可拖选并用 Cmd/Ctrl+C 复制。
 - **测试覆盖**：新增单元与界面测试，覆盖多条件 AND / OR 筛选、数值比较、正则与空值判断、多列排序、表头点击同步、详情 / 表格拖选复制、标签按集群分组切换、状态栏资源与内存释放、详情对话框宽度、索引管理全宽布局、页面文字复制、侧边栏锚点与快捷菜单、中文字体截图、主题对比度、背景图、显示参数校验及调试日志归档。
+- **统一主题绘制菜单**：窗口内所有右键菜单与更多菜单统一使用当前应用主题自绘，覆盖侧边栏连接 / 文件夹 / 空白区域菜单、连接行 ⋯ 菜单、行右键菜单、任意请求预置菜单与标签菜单，在不同主题下风格一致，不再混用系统菜单与应用浮层。
+- **侧边栏索引字母跳转居中**：索引数量达到 20 个以上时侧边栏显示可点击字母条；点击字母后将该字母匹配的首个索引居中显示在侧边栏视口，不再停在最底部边缘。
+- **空闲不后台拉取数据**：每次集群操作完成后立即关闭 HTTP 客户端的空闲连接，应用空闲时不再保留 keep-alive 连接或后台探测流量；没有用户触发的操作就不会发起集群或更新刷新请求。
 
 #### 修复
 - **详情对话框宽度**：节点、分片与索引详情对话框现在约为应用窗口宽度的一半（覆盖 MyGo 默认 560 DIP 最大宽度限制），长字段与表格可完整显示。

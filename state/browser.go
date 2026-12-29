@@ -126,6 +126,7 @@ func (s *AppState) LoadBrowserFields(c *ui.Context, tabID string) {
 		if err != nil {
 			return nil, err
 		}
+		defer client.Close()
 		return es.GetFields(ctx, client, index)
 	}, func(fields []es.FieldInfo, err error) {
 		if b.fieldsSeq != seq {
@@ -179,6 +180,7 @@ func (s *AppState) SearchBrowser(c *ui.Context, tabID string) {
 		if err != nil {
 			return nil, err
 		}
+		defer client.Close()
 		return es.Search(ctx, client, index, body)
 	}, func(res *es.SearchResult, err error) {
 		if b.seq != seq {

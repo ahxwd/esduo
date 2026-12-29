@@ -108,6 +108,17 @@ func NewClient(p Profile) (*Client, error) {
 // Profile returns the profile this client was built for.
 func (c *Client) Profile() Profile { return c.profile }
 
+// Close releases idle HTTP connections held by the client. Every operation
+// builds its own client and closes it when done, so keep-alive sockets are
+// torn down immediately instead of lingering (and being probed by the
+// transport or TCP keepalive) while the app sits idle.
+func (c *Client) Close() {
+	if c == nil || c.http == nil {
+		return
+	}
+	c.http.CloseIdleConnections()
+}
+
 // Addrs returns the configured node addresses.
 func (c *Client) Addrs() []string { return append([]string(nil), c.addrs...) }
 

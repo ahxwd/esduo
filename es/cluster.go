@@ -145,6 +145,7 @@ func TestConnection(ctx context.Context, p Profile) *TestResult {
 		res.Error = err.Error()
 		return res
 	}
+	defer client.Close()
 
 	if !step("节点握手（GET /）", func() (string, error) {
 		info, err := FetchInfo(ctx, client)

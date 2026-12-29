@@ -32,6 +32,7 @@ func (s *AppState) FetchIndexDetail(c *ui.Context, profileID, index string, onDo
 		if err != nil {
 			return nil, err
 		}
+		defer client.Close()
 		return es.FetchIndexDetail(ctx, client, index)
 	}, func(detail *es.IndexDetail, err error) {
 		if onDone == nil {

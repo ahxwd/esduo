@@ -179,6 +179,7 @@ func (s *AppState) LoadQueryFields(c *ui.Context, tabID string) {
 		if err != nil {
 			return nil, err
 		}
+		defer client.Close()
 		return es.GetFields(ctx, client, index)
 	}, func(fields []es.FieldInfo, err error) {
 		if d.fieldsQ != seq {
@@ -235,6 +236,7 @@ func (s *AppState) RunQuery(c *ui.Context, tabID string) {
 		if err != nil {
 			return nil, err
 		}
+		defer client.Close()
 		return es.Search(ctx, client, index, body)
 	}, func(res *es.SearchResult, err error) {
 		if d.seq != seq {

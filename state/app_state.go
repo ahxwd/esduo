@@ -959,6 +959,7 @@ func (s *AppState) connectProfile(c *ui.Context, id string, p es.Profile, preser
 		if err != nil {
 			return result{}, err
 		}
+		defer client.Close()
 		test := es.TestConnection(ctx, p)
 		if !test.OK {
 			return result{test: test}, errors.New(test.Error)
@@ -1065,6 +1066,7 @@ func (s *AppState) RefreshHealth(c *ui.Context, id string) {
 		if err != nil {
 			return nil, err
 		}
+		defer client.Close()
 		return es.FetchHealth(ctx, client)
 	}, func(h *es.Health, err error) {
 		if rt.healthSeq != seq {
@@ -1103,6 +1105,7 @@ func (s *AppState) RefreshOverview(c *ui.Context, id string) {
 		if err != nil {
 			return nil, err
 		}
+		defer client.Close()
 		return es.FetchOverview(ctx, client)
 	}, func(ov *es.Overview, err error) {
 		if rt.overviewSeq != seq {
@@ -1157,6 +1160,7 @@ func (s *AppState) CreateIndex(c *ui.Context, profileID, name string, shards, re
 		if err != nil {
 			return err
 		}
+		defer client.Close()
 		return es.CreateIndex(ctx, client, name, shards, replicas)
 	}, func(err error) {
 		if err != nil {
@@ -1182,6 +1186,7 @@ func (s *AppState) DeleteIndex(c *ui.Context, profileID, name string) {
 		if err != nil {
 			return err
 		}
+		defer client.Close()
 		return es.DeleteIndex(ctx, client, name)
 	}, func(err error) {
 		if err != nil {
@@ -1246,6 +1251,7 @@ func (s *AppState) RunIndexAction(c *ui.Context, profileID, name, action string)
 		if err != nil {
 			return err
 		}
+		defer client.Close()
 		return fn(ctx, client, name)
 	}, func(err error) {
 		if err != nil {
@@ -1271,6 +1277,7 @@ func (s *AppState) ForceMergeIndex(c *ui.Context, profileID, name string, opt es
 		if err != nil {
 			return err
 		}
+		defer client.Close()
 		return es.ForceMergeIndex(ctx, client, name, opt)
 	}, func(err error) {
 		if err != nil {
@@ -1296,6 +1303,7 @@ func (s *AppState) AddAlias(c *ui.Context, profileID, index, alias string) {
 		if err != nil {
 			return err
 		}
+		defer client.Close()
 		return es.AddAlias(ctx, client, index, alias)
 	}, func(err error) {
 		if err != nil {
@@ -1321,6 +1329,7 @@ func (s *AppState) RemoveAlias(c *ui.Context, profileID, index, alias string) {
 		if err != nil {
 			return err
 		}
+		defer client.Close()
 		return es.RemoveAlias(ctx, client, index, alias)
 	}, func(err error) {
 		if err != nil {
@@ -1345,6 +1354,7 @@ func (s *AppState) AnalyzeText(c *ui.Context, profileID, index, analyzer, text s
 		if err != nil {
 			return nil, err
 		}
+		defer client.Close()
 		return es.AnalyzeText(ctx, client, index, analyzer, text)
 	}, func(tokens []es.AnalyzeToken, err error) {
 		if err != nil {

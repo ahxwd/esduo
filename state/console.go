@@ -184,6 +184,7 @@ func (s *AppState) SendConsole(c *ui.Context, profileID string) {
 		if err != nil {
 			return nil, err
 		}
+		defer client.Close()
 		return client.Raw(ctx, method, path, compact)
 	}, func(res *es.RawResult, err error) {
 		if d.seq != seq {

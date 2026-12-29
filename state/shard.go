@@ -33,6 +33,7 @@ func (s *AppState) ExplainShardAllocation(c *ui.Context, profileID string, ref e
 		if err != nil {
 			return nil, err
 		}
+		defer client.Close()
 		return es.ExplainAllocation(ctx, client, ref)
 	}, func(exp *es.AllocationExplanation, err error) {
 		if onDone == nil {
