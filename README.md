@@ -1,6 +1,6 @@
 # EsDuo
 
-![version](https://img.shields.io/badge/version-0.2.2-blue)
+![version](https://img.shields.io/badge/version-0.2.3-blue)
 ![Go](https://img.shields.io/badge/Go-1.27.3-00ADD8)
 ![platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 ![UI](https://img.shields.io/badge/UI-MyGo%20Native-6E56CF)
@@ -43,6 +43,7 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
 - Alias list, index preview table with shared RED / YELLOW / closed health filter chips, and unready-shard warnings; tables hug their row count with internal scrolling, and node / shard / disk / shard-distribution / index preview / alias cards collapse with a compact 22px chevron.
 - Shard table with keyword filter and unready-only toggle; clicking a row opens shard details with online `POST _cluster/allocation/explain` diagnostics (`can_allocate`, unassigned info, per-node deciders, raw JSON).
 - Top bar and status bar always show the active connection, health pill, cluster name, node count, version and index count.
+- **Table filtering and sorting**: every table across the app has top-right Filter and Sort controls — combine multiple conditions with AND / OR across fields and operators (contains, equals, comparisons, regex, empty / not empty), and sort by multiple columns with priority and ascending / descending order; clickable headers stay in sync and Shift / Cmd-click adds extra sort columns.
 
 ### Index management
 

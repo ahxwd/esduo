@@ -1,6 +1,6 @@
 # EsDuo
 
-![version](https://img.shields.io/badge/version-0.2.2-blue)
+![version](https://img.shields.io/badge/version-0.2.3-blue)
 ![Go](https://img.shields.io/badge/Go-1.27.3-00ADD8)
 ![platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 ![UI](https://img.shields.io/badge/UI-MyGo%20Native-6E56CF)
@@ -43,6 +43,7 @@ EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群�
 - 别名列表、索引预览表（含健康、状态、主分片、副本、文档数、存储、别名）与未就绪分片警告；索引概览与索引管理共享 RED / YELLOW / 关闭健康筛选芯片；各表格按行数自适应高度并在表内滚动，节点 / 分片 / 磁盘 / 分片分布 / 索引概览 / 别名卡片支持 22px 紧凑折叠。
 - 全部分片表：关键字过滤、只看未就绪；点击行查看分片详情，接入 `POST _cluster/allocation/explain` 在线诊断（`can_allocate`、未分配原因、逐节点 deciders 解释与原始响应 JSON）。
 - 顶栏与状态栏常驻显示：当前连接、状态点、健康 pill、集群名与节点数、版本与发行版、索引数量与刷新状态。
+- **表格筛选与排序**：全应用所有表格右上角提供「筛选」与「排序」控件——支持多个条件按 AND / OR 组合并按字段与运算符（包含、等于、比较、正则、为空 / 不为空）实时过滤，也支持多列排序、调整优先级与升 / 降序；点击表头同步排序状态，Shift / Cmd 点击可追加多列。
 
 ### 索引管理
 

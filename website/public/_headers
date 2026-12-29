@@ -4,7 +4,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-P/zjw1JqtNz84lMD43WsJw+FD8v7uwaz5GMUwXaP6D4=' 'sha256-d0KAx2LT4o8kMf4QRPk1lla5mSnsn+2zTVICvm4vaEw='; font-src 'self';
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-wytf9Xk62BH4i+cyKsDwvIl6Mp7SKagUa94CPQgo1SQ=' 'sha256-HWAwhPNzU7OpnIZrRTY1rwRmVQviHfl+I1nsiMscQ5Q='; font-src 'self';
 
 /
   Cache-Control: public, max-age=0, must-revalidate

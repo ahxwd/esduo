@@ -2,7 +2,7 @@
 
 This guide walks through EsDuo's everyday workflow: creating your first connection, checking cluster health and diagnostics, managing indices, browsing documents, building structured queries and using the Any Request console, followed by the settings workspace page, app lock, portable installation and credential safety. For the complete feature list see the [README](../README.md) and [CHANGELOG](../CHANGELOG.md).
 
-> Screenshots were captured from v0.2.2 (2026-12-25) against a sample Elasticsearch cluster (English UI, macOS light theme, 1440×900). The Chinese version is available at [esduo.pages.dev/zh/docs](https://esduo.pages.dev/zh/docs) and the Markdown source lives at [docs/guide.en.md](https://github.com/ahxwd/esduo/blob/main/docs/guide.en.md).
+> Screenshots were captured from v0.2.3 (2026-12-29) against a sample Elasticsearch cluster (English UI, macOS light theme, 1440×900). The Chinese version is available at [esduo.pages.dev/zh/docs](https://esduo.pages.dev/zh/docs) and the Markdown source lives at [docs/guide.en.md](https://github.com/ahxwd/esduo/blob/main/docs/guide.en.md).
 
 ## Interface overview
 
@@ -14,6 +14,7 @@ The main window is made up of these regions:
 - **Workspace**: a 4px environment guard strip sits at the top of the right-hand workspace in the connection's guard colour, followed by the active tab or the settings page. Page headers show the connection name, environment badge, health pill and page-level actions; there is no duplicated global connection bar.
 - **Content-driven heights and collapsing**: node / shard / index preview / alias cards collapse with a compact 22px chevron. Tables size to their actual rows (up to 8 rows for overview cards and 12 for detail tables on wide windows, dropping to 5 / 7 below 1180px) and scroll internally past the cap, while empty and short states shrink automatically.
 - **Status bar**: pinned to the bottom of the window across tabs, pages and dialogs. The left shows active connection status; wide windows add the active tab label and index count; the right pins `[All tabs] [Notifications] [Settings] [Lock]` (Lock is hidden when no app-lock password is configured), and Settings / Lock stay clickable until the app is locked.
+- **Table filtering and sorting**: every table has Filter and Sort controls at its top right. Filter supports multiple conditions combined with AND / OR, field and operator selection (contains, equals, comparisons, regex, empty / not empty) and live row filtering; Sort supports multiple ordered columns with ascending / descending direction and priority, stays in sync with sortable column headers, and supports Shift / Cmd-click to add columns.
 
 ### All tabs and notifications
 

@@ -39,9 +39,9 @@
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" as="image" href="/assets/img/screenshots/zh-CN/01-overview.png" fetchpriority="high">
-  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.2">
-  <script src="/assets/js/theme.js?v=0.2.2"></script>
-  <script src="/assets/js/main.js?v=0.2.2" defer></script>
+  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.3">
+  <script src="/assets/js/theme.js?v=0.2.3"></script>
+  <script src="/assets/js/main.js?v=0.2.3" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -51,8 +51,8 @@
         "name": "EsDuo",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS, Windows, Linux",
-        "softwareVersion": "0.2.2",
-        "datePublished": "2026-12-27",
+        "softwareVersion": "0.2.3",
+        "datePublished": "2026-12-29",
         "description": "基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端：原生 GPU 渲染、零 WebView、纯 Go 无 cgo。",
         "url": "https://esduo.pages.dev/zh/",
         "downloadUrl": "https://github.com/ahxwd/esduo/releases/latest",
@@ -151,9 +151,9 @@
         <div class="hero-copy">
           <a class="pill" href="#changelog">
             <span class="pill-dot" aria-hidden="true"></span>
-            <span class="pill-strong">v0.2.2 已发布</span>
+            <span class="pill-strong">v0.2.3 已发布</span>
             <span class="pill-sep" aria-hidden="true">·</span>
-            <span class="pill-extra">应用内在线更新 · 精简界面 · 接口地址自动带入集群</span>
+            <span class="pill-extra">多条件筛选 · 多列排序 · 覆盖全部表格</span>
             <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
 
@@ -248,6 +248,7 @@
 
         <ul class="more-strip" aria-label="更多能力">
           <li>任意请求控制台（地址自动带入集群）</li>
+          <li>多条件表格筛选与多列排序</li>
           <li>应用内校验在线更新</li>
           <li>侧边栏连接搜索</li>
           <li>连接文件夹与拖拽分组</li>
@@ -277,7 +278,7 @@
         <div class="section-head">
           <span class="eyebrow">界面预览</span>
           <h2>克制、紧凑，信息密度刚刚好</h2>
-          <p>截图取自 v0.2.2 连接示例 Elasticsearch 集群的界面（简体中文，macOS 浅色主题）。点击任意截图可放大查看。</p>
+          <p>截图取自 v0.2.3 连接示例 Elasticsearch 集群的界面（简体中文，macOS 浅色主题）。点击任意截图可放大查看。</p>
         </div>
 
         <div class="gallery">
@@ -468,7 +469,7 @@
         <div class="download-panel">
           <span class="eyebrow">下载</span>
           <h2>选择你的平台，开始排查</h2>
-          <p class="download-lead">v0.2.2 已发布：安装包与免安装便携包由 GitHub Actions 在三个平台分别构建，统一发布在 GitHub Releases。</p>
+          <p class="download-lead">v0.2.3 已发布：安装包与免安装便携包由 GitHub Actions 在三个平台分别构建，统一发布在 GitHub Releases。</p>
 
           <div class="platform-grid">
             <article class="platform">
@@ -524,7 +525,7 @@
           </div>
 
           <div class="download-foot">
-            <span>当前版本 v0.2.2</span>
+            <span>当前版本 v0.2.3</span>
             <span class="sep" aria-hidden="true">·</span>
             <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">全部版本与产物</a>
             <span class="sep" aria-hidden="true">·</span>
@@ -550,18 +551,15 @@
 
         <article class="release">
           <div class="release-head">
-            <span class="release-ver">v0.2.2</span>
-            <span class="release-date">2026-12-27</span>
+            <span class="release-ver">v0.2.3</span>
+            <span class="release-date">2026-12-29</span>
             <span class="release-tag">最新</span>
           </div>
                     <ul>
-            <li><strong>索引详情对话框</strong>：从索引表或右键菜单打开「索引详情」，查看索引属性与 <code>GET {index}/_settings?flat_settings=true</code> 全部设置——刷新间隔、创建时间、UUID、创建版本、存储类型、codec、路由 / 分配等——支持复制 / 查看原始设置 JSON，并根据节点 <code>fs.data[]</code> 数据目录 / 挂载点显示分片磁盘位置表。</li>
-            <li><strong>逐盘磁盘占用</strong>：节点采集 <code>_nodes/stats/fs</code> 的每个 <code>fs.data[]</code> 条目；节点详情展示逐盘容量明细，集群概览新增可折叠「磁盘（Disks）」卡片，逐块列出节点、磁盘路径、挂载点、类型、总容量、已用、可用与使用率。</li>
-            <li><strong>分片分布小方块</strong>：集群概览新增节点 × 索引矩阵，用彩色小方块展示分片——绿色 STARTED、黄色初始化 / 恢复中、蓝色迁移中、灰色未分配；实心方块为主分片、浅色为副本，方块内显示分片号，悬停显示状态与原因，点击方块打开分片详情与分配诊断，列宽自适应并单独列出未分配分片。</li>
-            <li><strong>搜索与结果视图</strong>：索引管理过滤与侧边栏搜索同时匹配别名；任意请求可在 JSON / 表格视图间切换并展开 <code>_search</code> 命中与字段行；结构化查询与任意请求支持结果内关键字计数、上一个 / 下一个命中跳转与字形级高亮。</li>
-            <li><strong>应用内在线更新</strong>：发现新版本后可在应用内直接下载并覆盖安装——签名构建优先使用 MyGo 原生自更新，其余构建选择当前平台安装包 / 便携包，支持可选 HTTPS 下载镜像并自动回退 GitHub 直连，强制使用官方 SHA-256 校验值验证，展示下载 / 安装阶段与进度，安装完成后可立即重启。</li>
-            <li><strong>精简 UI 与接口地址自动带入</strong>：设置项、表单与页面长说明自动折叠到标签 Tooltip，移除冗余页面提示与重复的查询刷新按钮；任意请求的接口地址文本框自动带入当前打开集群的节点地址而不是显示在顶栏，兼容相对路径，发送前校验完整 URL 必须指向当前连接节点，切换 / 重连后自动同步。</li>
-            <li><strong>AGPL-3.0 开源协议与合规</strong>：EsDuo 切换为 AGPL-3.0-or-later，全部 Go 源码补充 SPDX 头，新增第三方依赖声明与许可证检查脚本覆盖完整模块图。</li>
+            <li><strong>多条件表格筛选</strong>：全应用所有表格右上角新增「筛选」与「排序」控件——可添加多个条件并以 AND / OR 组合，选择字段与运算符（包含、等于、比较、正则、为空 / 不为空），输入即实时过滤并显示生效条件数与命中行数。</li>
+            <li><strong>多列排序</strong>：排序面板支持按优先级管理多个排序字段并切换升序 / 降序；可排序表头与排序状态同步，按住 Shift 或 Cmd 点击表头可追加多列排序。</li>
+            <li><strong>全应用表格覆盖</strong>：概览节点 / 磁盘 / 分片 / 分片分布 / 索引卡片、索引管理、节点与索引详情、分词结果、文档浏览与结构化查询结果、文档详情字段以及任意请求响应表格统一使用同一套交互。</li>
+            <li><strong>字段感知比较与中英文同步</strong>：数值筛选与排序使用格式化单元格背后的原始值（字节、计数、百分比、运行时长），新增标签与状态均提供中英文文案。</li>
           </ul>
           <div class="release-links">
             <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
@@ -653,7 +651,7 @@
           </a>
           <p>基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端。原生 GPU 渲染、零 WebView、纯 Go 无 cgo，让 Elasticsearch 排查回到一个窗口里。</p>
           <div class="footer-badges">
-            <span>v0.2.2</span>
+            <span>v0.2.3</span>
             <span>Go 1.27.3</span>
             <span>AGPL-3.0</span>
             <span>macOS · Windows · Linux</span>

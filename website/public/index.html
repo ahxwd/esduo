@@ -39,9 +39,9 @@
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" as="image" href="/assets/img/screenshots/en/01-overview.png" fetchpriority="high">
-  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.2">
-  <script src="/assets/js/theme.js?v=0.2.2"></script>
-  <script src="/assets/js/main.js?v=0.2.2" defer></script>
+  <link rel="stylesheet" href="/assets/css/style.css?v=0.2.3">
+  <script src="/assets/js/theme.js?v=0.2.3"></script>
+  <script src="/assets/js/main.js?v=0.2.3" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -51,8 +51,8 @@
         "name": "EsDuo",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS, Windows, Linux",
-        "softwareVersion": "0.2.2",
-        "datePublished": "2026-12-27",
+        "softwareVersion": "0.2.3",
+        "datePublished": "2026-12-29",
         "description": "Native cross-platform Elasticsearch desktop client built with Go and MyGo Native UI: GPU-rendered, zero WebView, pure Go without cgo.",
         "url": "https://esduo.pages.dev/",
         "downloadUrl": "https://github.com/ahxwd/esduo/releases/latest",
@@ -151,9 +151,9 @@
         <div class="hero-copy">
           <a class="pill" href="#changelog">
             <span class="pill-dot" aria-hidden="true"></span>
-            <span class="pill-strong">v0.2.2 released</span>
+            <span class="pill-strong">v0.2.3 released</span>
             <span class="pill-sep" aria-hidden="true">·</span>
-            <span class="pill-extra">In-app updates · Concise UI · Prefilled console address</span>
+            <span class="pill-extra">Multi-condition filters · Multi-column sorting · Every table</span>
             <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
 
@@ -248,6 +248,7 @@
 
         <ul class="more-strip" aria-label="More capabilities">
           <li>Any Request console with prefilled API address</li>
+          <li>Multi-condition table filters &amp; multi-column sorting</li>
           <li>In-app verified online updates</li>
           <li>Sidebar connection search</li>
           <li>Connection folders and drag grouping</li>
@@ -277,7 +278,7 @@
         <div class="section-head">
           <span class="eyebrow">Interface</span>
           <h2>Restrained, compact, just the right density</h2>
-          <p>Screenshots from v0.2.2 connected to a sample Elasticsearch cluster (English UI, macOS light theme). Click any screenshot to enlarge.</p>
+          <p>Screenshots from v0.2.3 connected to a sample Elasticsearch cluster (English UI, macOS light theme). Click any screenshot to enlarge.</p>
         </div>
 
         <div class="gallery">
@@ -468,7 +469,7 @@
         <div class="download-panel">
           <span class="eyebrow">Download</span>
           <h2>Pick your platform and start troubleshooting</h2>
-          <p class="download-lead">v0.2.2 is out: installers and portable (no-install) packages are built on GitHub Actions for all three platforms and published together on GitHub Releases.</p>
+          <p class="download-lead">v0.2.3 is out: installers and portable (no-install) packages are built on GitHub Actions for all three platforms and published together on GitHub Releases.</p>
 
           <div class="platform-grid">
             <article class="platform">
@@ -524,7 +525,7 @@
           </div>
 
           <div class="download-foot">
-            <span>Current version v0.2.2</span>
+            <span>Current version v0.2.3</span>
             <span class="sep" aria-hidden="true">·</span>
             <a href="https://github.com/ahxwd/esduo/releases" target="_blank" rel="noopener noreferrer">All releases and assets</a>
             <span class="sep" aria-hidden="true">·</span>
@@ -549,18 +550,15 @@
 
         <article class="release">
           <div class="release-head">
-            <span class="release-ver">v0.2.2</span>
-            <span class="release-date">2026-12-27</span>
+            <span class="release-ver">v0.2.3</span>
+            <span class="release-date">2026-12-29</span>
             <span class="release-tag">Latest</span>
           </div>
                     <ul>
-            <li><strong>Index details dialog</strong>: open any index from the table or context menu to inspect its attributes and every <code>GET {index}/_settings?flat_settings=true</code> setting — refresh interval, creation time, UUID, created version, store type, codec and routing / allocation — with copy / raw JSON view and a shard disk location table derived from each node's <code>fs.data[]</code> paths and mount points.</li>
-            <li><strong>Per-disk usage</strong>: nodes now collect every <code>_nodes/stats/fs</code> <code>fs.data[]</code> entry; node details show a per-disk capacity breakdown and the cluster overview adds a collapsible Disks card with path, mount point, type, total, used, available and usage percentage for every node disk.</li>
-            <li><strong>Shard distribution squares</strong>: the cluster overview adds a node × index matrix of small coloured shard squares — green STARTED, yellow initializing / recovering, blue relocating, grey unassigned; solid squares are primaries and tinted squares replicas, with shard numbers inside, hover state / reason tooltips, click-to-open shard details with allocation diagnostics, adaptive column widths and a separate unassigned row.</li>
-            <li><strong>Search and result views</strong>: index management and sidebar search now match aliases too; Any Request can switch between JSON and table views with flattened <code>_search</code> hits and field rows; structured query and Any Request support in-result keyword counts, previous / next match navigation and glyph-level highlighting.</li>
-            <li><strong>In-app online updates</strong>: when a newer release is found, EsDuo downloads and installs it in place — signed builds use the MyGo native updater first, while other builds pick the platform installer / portable package, download through an optional HTTPS mirror with automatic GitHub fallback, verify the official SHA-256 checksum, show download / install phases and progress, and offer an immediate restart.</li>
-            <li><strong>Concise UI and prefilled console address</strong>: long settings and form explanations fold into label tooltips and redundant page hints / duplicate query buttons were removed; the Any Request API address field is prefilled with the active cluster node instead of repeating it in the header, accepts relative paths, validates full URLs against configured nodes before sending and stays in sync after reconnect.</li>
-            <li><strong>AGPL-3.0 license and compliance</strong>: EsDuo is now licensed under AGPL-3.0-or-later with SPDX headers across all Go sources, a full third-party notices document and a license gate script covering the module graph.</li>
+            <li><strong>Multi-condition table filtering</strong>: every table now has Filter and Sort controls at its top right — add multiple conditions combined with AND / OR, choose a field and operator (contains, equals, comparisons, regex, empty / not empty) and filter live with an active-condition count and row summary.</li>
+            <li><strong>Multi-column sorting</strong>: manage ordered sort keys in the Sort popover with ascending / descending direction and priority controls; sortable table headers stay in sync, and Shift / Cmd-click adds extra sort columns.</li>
+            <li><strong>Coverage across the whole app</strong>: overview node / disk / shard / shard-distribution / index cards, index management, node and index detail tables, analyzer tokens, document browser and structured query results, document detail fields and Any Request response tables share the same workflow.</li>
+            <li><strong>Field-aware comparisons and localization</strong>: numeric filters and sorting use raw values behind formatted cells (bytes, counts, percentages, uptime), and every new label and state is translated in Chinese and English.</li>
           </ul>
           <div class="release-links">
             <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
@@ -652,7 +650,7 @@
           </a>
           <p>A cross-platform Elasticsearch desktop client built with Go and MyGo Native UI. Native GPU rendering, zero WebView, pure Go without cgo — Elasticsearch troubleshooting back in one window.</p>
           <div class="footer-badges">
-            <span>v0.2.2</span>
+            <span>v0.2.3</span>
             <span>Go 1.27.3</span>
             <span>AGPL-3.0</span>
             <span>macOS · Windows · Linux</span>
