@@ -20,6 +20,8 @@ Release notes for the current version come first in English, followed by the Chi
 - **Process monitor**: added cross-platform process CPU and resident-memory sampling (Linux, macOS, Windows and fallback) with a 2-second interval and throttled signal updates so the status bar stays current without extra redraws.
 - **Field-aware numeric filtering and sorting**: numeric comparisons and sorting use raw values behind formatted cells (byte sizes, document counts, percentages and uptime) while text filters also match raw state codes and aliases, keeping database-style queries accurate on human-readable columns.
 - **Bilingual UI and documentation**: new controls, popovers, operators, tab groups and status bar labels are translated in Chinese and English; the in-app changelog, README badges / features, user guides and website release pages are updated for v0.2.3.
+- **Native macOS window controls**: macOS now uses the system red / yellow / green traffic lights instead of the app-drawn window buttons; dialogs and the lock screen keep the native controls usable.
+- **Unified release packaging**: every target now ships a standalone binary, a portable package and an installer, with the platform and architecture named in every asset.
 - **Test coverage**: added unit and UI tests for multi-condition AND / OR filtering, numeric comparisons, regex and empty checks, multi-column sorting, header-click synchronization, detail / table copy selection, cluster-grouped tab switching and the status bar resource / memory release controls.
 
 #### Fixes
@@ -40,6 +42,8 @@ Release notes for the current version come first in English, followed by the Chi
 - **进程监控**：新增跨平台进程 CPU 与常驻内存采样（Linux / macOS / Windows 及回退实现），2 秒采样并按阈值节流刷新，避免空闲时频繁重绘。
 - **字段感知的数值筛选与排序**：数值比较与排序使用格式化单元格背后的原始值（字节大小、文档数、百分比与运行时长），文本筛选同时匹配原始状态码与别名，使数据库风格的查询在可读展示列上同样准确。
 - **中英文界面与文档同步**：新增控件、面板、运算符、标签组与状态栏文案均已补齐中英文；同步更新应用内更新日志、README 徽章与功能列表、使用手册以及官网版本页与更新日志。
+- **macOS 原生窗口控制按钮**：macOS 改用系统原生红黄绿交通灯按钮，移除应用内自绘的三个按钮；对话框与锁屏下仍可直接使用原生控制按钮。
+- **统一发布构建产物**：每个平台构建现在同时产出独立二进制、便携包与安装包，所有产物名称均带平台与架构标识。
 - **测试覆盖**：新增单元测试与界面测试，覆盖多条件 AND / OR 筛选、数值比较、正则与空值判断、多列排序、表头点击同步、详情 / 表格拖选复制、标签按集群分组切换，以及状态栏资源与内存释放控件。
 
 #### 修复
