@@ -33,6 +33,8 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
   - Configurable request timeout (default 10000 ms, range 1–120000 ms).
 - **Step-by-step connection test**: config validation → node handshake (`GET /`) → cluster health (`_cluster/health`), each showing duration and result.
 - **Accidental-close protection**: clicking the backdrop or pressing Esc in the connection dialog does not dismiss it; only Cancel / Save / Save & Connect close it.
+- **Cluster-grouped top tabs and copyable details**: the top tab strip groups open tabs by cluster with status / environment badges, and clicking any tab switches the active connection group automatically; detail dialogs, key-value rows, read-only JSON / log views and table cells support drag-selection and Cmd/Ctrl+C copying. A settings action sits beside the new-connection / sidebar toggle in the top row.
+- **KafkaDuo-style status bar**: connection title with environment and read-only badges, connection state, wide-window active-tab / index context, auto-lock state, process RSS / CPU sampling, one-click memory release with toast / notification, and the fixed all-tabs / notifications / settings / lock anchors.
 
 ### Cluster overview
 

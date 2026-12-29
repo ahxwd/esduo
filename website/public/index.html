@@ -153,7 +153,7 @@
             <span class="pill-dot" aria-hidden="true"></span>
             <span class="pill-strong">v0.2.3 released</span>
             <span class="pill-sep" aria-hidden="true">·</span>
-            <span class="pill-extra">Multi-condition filters · Multi-column sorting · Every table</span>
+            <span class="pill-extra">Table filters · Copyable details · Cluster tab groups · KafkaDuo-style status bar</span>
             <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
 
@@ -218,7 +218,7 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg>
             </div>
             <h3>Cluster overview and shard diagnostics</h3>
-            <p>Health statistic cards with clickable diagnostic counters, shared RED / YELLOW / closed index filter chips, node heap / CPU / load / disk, alias list, unready shards and a full shard table at a glance. Tables hug their row count with internal scrolling and cards collapse with a compact 22px chevron; shard details integrate <code>_cluster/allocation/explain</code> for live diagnostics, and node details show attributes and stats. Tables show the connection's configured address, keeping cluster-internal host / IP values inside diagnostics dialogs.</p>
+            <p>Health statistic cards with clickable diagnostic counters, shared RED / YELLOW / closed index filter chips, node heap / CPU / load / disk, alias list, unready shards and a full shard table at a glance. Every table carries multi-condition filters and multi-column sorting at its top right, detail dialogs and table cells are selectable for copying, and cards collapse with a compact 22px chevron; shard details integrate <code>_cluster/allocation/explain</code> for live diagnostics, and node details show attributes and stats. Tables show the connection's configured address, keeping cluster-internal host / IP values inside diagnostics dialogs.</p>
           </article>
 
           <article class="feature-card">
@@ -242,13 +242,16 @@
               <svg class="icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>
             </div>
             <h3>Security, app lock, settings center and in-app updates</h3>
-            <p>Credentials isolated in 0600 files; app lock stores only a salted PBKDF2 hash, with one-click lock, idle auto-lock and Touch ID / Windows Hello unlock. Settings open as an independent workspace page with categorized search, theme preview cards, a font-size setting (80%–140%), app icon, export / import and an in-app changelog; long hints fold into label tooltips so pages stay concise. The connection editor is widened into grouped cards with a folder selector and inline field validation; the new-connection form defaults to production + read-only. Online updates download and install in place with an optional HTTPS mirror, mandatory official SHA-256 verification, visible progress and an immediate restart.</p>
+            <p>Credentials isolated in 0600 files; app lock stores only a salted PBKDF2 hash, with one-click lock, idle auto-lock and Touch ID / Windows Hello unlock. Settings open as an independent workspace page with categorized search, theme preview cards, a font-size setting (80%–140%), app icon, export / import and an in-app changelog; long hints fold into label tooltips so pages stay concise. The connection editor is widened into grouped cards with a folder selector and inline field validation; the new-connection form defaults to production + read-only. Top tabs group by cluster so clicking a tab switches the active connection; the KafkaDuo-style status bar shows connection badges, RSS / CPU sampling and one-click memory release. Online updates download and install in place with an optional HTTPS mirror, mandatory official SHA-256 verification, visible progress and an immediate restart.</p>
           </article>
         </div>
 
         <ul class="more-strip" aria-label="More capabilities">
           <li>Any Request console with prefilled API address</li>
           <li>Multi-condition table filters &amp; multi-column sorting</li>
+          <li>Copyable detail dialogs &amp; table cells</li>
+          <li>Cluster-grouped top tabs</li>
+          <li>Status bar RSS / CPU + memory release</li>
           <li>In-app verified online updates</li>
           <li>Sidebar connection search</li>
           <li>Connection folders and drag grouping</li>
@@ -555,10 +558,11 @@
             <span class="release-tag">Latest</span>
           </div>
                     <ul>
-            <li><strong>Multi-condition table filtering</strong>: every table now has Filter and Sort controls at its top right — add multiple conditions combined with AND / OR, choose a field and operator (contains, equals, comparisons, regex, empty / not empty) and filter live with an active-condition count and row summary.</li>
-            <li><strong>Multi-column sorting</strong>: manage ordered sort keys in the Sort popover with ascending / descending direction and priority controls; sortable table headers stay in sync, and Shift / Cmd-click adds extra sort columns.</li>
-            <li><strong>Coverage across the whole app</strong>: overview node / disk / shard / shard-distribution / index cards, index management, node and index detail tables, analyzer tokens, document browser and structured query results, document detail fields and Any Request response tables share the same workflow.</li>
-            <li><strong>Field-aware comparisons and localization</strong>: numeric filters and sorting use raw values behind formatted cells (bytes, counts, percentages, uptime), and every new label and state is translated in Chinese and English.</li>
+            <li><strong>Multi-condition table filtering and multi-column sorting</strong>: every table has Filter and Sort controls at its top right — add multiple conditions combined with AND / OR, choose fields and operators (contains, equals, comparisons, regex, empty / not empty), filter live with counts, and manage ordered sort keys; sortable headers stay in sync and Shift / Cmd-click adds columns.</li>
+            <li><strong>Copyable details and dialogs</strong>: detail dialogs, key-value rows, read-only JSON / log views and table cells support drag-selection, Cmd/Ctrl+C copying and right-click Copy / Select All across node, shard, index, settings and result views.</li>
+            <li><strong>Cluster-grouped top tabs</strong>: tabs are grouped per cluster with connection status dot, environment badge, name and tab count; clicking any tab automatically switches the active profile and sidebar group, and a settings action sits beside the top sidebar controls.</li>
+            <li><strong>KafkaDuo-style status bar</strong>: disambiguated connection title with environment / read-only badges, connection state, wide-window active-tab and index context, auto-lock state, cross-platform process RSS / CPU sampling with throttled refresh, one-click memory release with toast / notification, and the fixed all-tabs / notifications / settings / lock anchors.</li>
+            <li><strong>Field-aware comparisons and localization</strong>: numeric filters and sorting use raw values behind formatted cells (bytes, counts, percentages, uptime), and every new label, tab group, status bar text and state is translated in Chinese and English.</li>
           </ul>
           <div class="release-links">
             <a href="https://github.com/ahxwd/esduo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">

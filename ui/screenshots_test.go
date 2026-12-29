@@ -62,6 +62,8 @@ func generateScreenshotsForLanguage(t *testing.T, lang string) {
 	p.URLs = "https://es.prod.internal:9200, https://es.prod.internal:9201, https://es.prod.internal:9202"
 	installProfile(t, st, p)
 	seedScreenshotCluster(st, p.ID, en)
+	st.ProcessCPU.Set(18.0)
+	st.ProcessMem.Set(96 << 20)
 
 	tt := ui.NewTester(func() { Root(st) }, 1440, 900)
 	defer tt.Close()
