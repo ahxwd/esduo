@@ -36,6 +36,8 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 	selected := ui.NewSignal("")
 	indexQuery := ui.NewSignal("")
 	healthFilter := ui.NewSignal("")
+	tableQuery := newTableQueryState()
+	indexAccessors := indexSummaryAccessors()
 	createOpen := ui.NewSignal(false)
 	deleteTarget := ui.NewSignal("")
 	forceTarget := ui.NewSignal("")
@@ -72,9 +74,9 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 	}
 
 	filterActive := func() bool {
-		return strings.TrimSpace(indexQuery.Get()) != "" || healthFilter.Get() != ""
+		return strings.TrimSpace(indexQuery.Get()) != "" || healthFilter.Get() != "" || tableQuery.hasActiveQuery()
 	}
-	rows := ui.NewMemoFunc(func() []es.IndexSummary {
+	baseRows := ui.NewMemoFunc(func() []es.IndexSummary {
 		ov := rt.Overview.Get()
 		if ov == nil {
 			return nil
@@ -95,6 +97,9 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 			out = append(out, idx)
 		}
 		return out
+	}, nil)
+	rows := ui.NewMemoFunc(func() []es.IndexSummary {
+		return applyTableQuery(baseRows.Get(), indexAccessors, tableQuery)
 	}, nil)
 
 	summary := ui.NewMemoFunc(func() string {
@@ -147,7 +152,9 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 						indexHealthFilterChips(healthFilter, ov.Indices)
 					}
 				})
-				ui.Show(filterActive, func() {
+				ui.Show(func() bool {
+					return strings.TrimSpace(indexQuery.Get()) != "" || healthFilter.Get() != ""
+				}, func() {
 					ui.Button(tr("清除索引筛选")).Label(tr("清除索引筛选")).Style(ghostBtn).OnClick(func() {
 						indexQuery.Set("")
 						healthFilter.Set("")
@@ -158,8 +165,18 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 					if !filterActive() {
 						return ""
 					}
-					return trf("显示 %d / %d 个索引", len(rows.Get()), len(rt.Overview.Get().Indices))
+					ov := rt.Overview.Get()
+					if ov == nil {
+						return ""
+					}
+					return trf("显示 %d / %d 个索引", len(rows.Get()), len(ov.Indices))
 				}).Style(hintStyle, s.NoWrap(true))
+				ui.Show(func() bool { return tableQuery.hasActiveQuery() }, func() {
+					ui.Button(tr("清除筛选排序")).Style(ghostBtn).Label(tr("清除筛选排序")).OnClick(func() {
+						tableQuery.clearAll()
+					})
+				})
+				tableQueryControlsInline(tr("索引列表"), tableQuery, tableToolColumns(indexAccessors))
 			})
 			errorBanner(func() string { return rt.OverviewError.Get() })
 		})
@@ -201,15 +218,15 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 						height := fitTableHeight(len(shown), 30, 1, fitCap(detailTableMaxRows, detailTableMaxRowsNarrow))
 						ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 							cols := []ui.TableColumn{
-								{Title: tr("索引名称"), Width: 0, MinWidth: 200},
-								{Title: tr("健康"), Width: 84},
-								{Title: tr("状态"), Width: 76},
-								{Title: tr("主分片"), Width: 74, Align: s.End},
-								{Title: tr("副本"), Width: 64, Align: s.End},
-								{Title: tr("文档数"), Width: 116, Align: s.End},
-								{Title: tr("已删除文档"), Width: 104, Align: s.End},
-								{Title: tr("存储"), Width: 100, Align: s.End},
-								{Title: tr("别名"), Width: 180},
+								{ID: "name", Title: tr("索引名称"), Width: 0, MinWidth: 200, Sortable: true},
+								{ID: "health", Title: tr("健康"), Width: 84, Sortable: true},
+								{ID: "status", Title: tr("状态"), Width: 76, Sortable: true},
+								{ID: "pri", Title: tr("主分片"), Width: 74, Align: s.End, Sortable: true},
+								{ID: "rep", Title: tr("副本"), Width: 64, Align: s.End, Sortable: true},
+								{ID: "docs", Title: tr("文档数"), Width: 116, Align: s.End, Sortable: true},
+								{ID: "deleted", Title: tr("已删除文档"), Width: 104, Align: s.End, Sortable: true},
+								{ID: "store", Title: tr("存储"), Width: 100, Align: s.End, Sortable: true},
+								{ID: "aliases", Title: tr("别名"), Width: 180, Sortable: true},
 								{Title: tr("详情"), Width: 104},
 							}
 							ui.Table(shown, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
@@ -246,7 +263,7 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 										openDetail(idx.Name)
 									})
 								}
-							}).RowHeight(30).Select(selected).Label(tr("索引列表")).
+							}).RowHeight(30).Select(selected).SortBy(tableQuery.orders).Label(tr("索引列表")).
 								OnActivate(func(idx es.IndexSummary) {
 									st.OpenBrowserTab(c, idx.Name)
 								}).
@@ -491,6 +508,8 @@ func analyzeDialog(st *state.AppState, profileID string, target *ui.Signal[strin
 		loading := ui.NewSignal(false)
 		errText := ui.NewSignal("")
 		tokens := ui.NewSignalFunc([]es.AnalyzeToken{}, slices.Equal)
+		tableQuery := newTableQueryState()
+		tokenAccessors := analyzeTokenAccessors()
 
 		run := func() {
 			if strings.TrimSpace(text.Get()) == "" {
@@ -525,7 +544,13 @@ func analyzeDialog(st *state.AppState, profileID string, target *ui.Signal[strin
 			ui.Show(loading, func() { ui.Spinner().Style(s.Width(14), s.Height(14)) })
 		})
 		errorBanner(func() string { return errText.Get() })
-		ui.Text(func() string { return trf("分词结果（%d 个 token）", len(tokens.Get())) }).Style(fieldLabelStyle)
+		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
+			ui.Text(func() string { return trf("分词结果（%d 个 token）", len(tokens.Get())) }).Style(fieldLabelStyle)
+			ui.Spacer()
+			ui.Show(func() bool { return len(tokens.Get()) > 0 }, func() {
+				tableQueryControlsInline(tr("分词结果"), tableQuery, tableToolColumns(tokenAccessors))
+			})
+		})
 		ui.Show(func() bool { return len(tokens.Get()) == 0 }, func() {
 			ui.Box().Style(insetBox).Children(func() {
 				ui.Text(tr("输入文本并点击“分词”，结果会显示在这里。")).Style(hintStyle)
@@ -533,29 +558,38 @@ func analyzeDialog(st *state.AppState, profileID string, target *ui.Signal[strin
 		})
 		ui.Show(func() bool { return len(tokens.Get()) > 0 }, func() {
 			ui.Box().Style(tableBox, s.Width(s.Fill), s.Grow(1), s.MinHeight(140)).Children(func() {
-				cols := []ui.TableColumn{
-					{Title: tr("位置"), Width: 64, Align: s.End},
-					{Title: tr("Token"), Width: 0, MinWidth: 160},
-					{Title: tr("类型"), Width: 120},
-					{Title: tr("起始偏移"), Width: 90, Align: s.End},
-					{Title: tr("结束偏移"), Width: 90, Align: s.End},
-				}
-				ui.Table(tokens, func(t es.AnalyzeToken) string {
-					return fmt.Sprintf("%d:%d:%d:%s", t.Position, t.StartOffset, t.EndOffset, t.Token)
-				}, cols, func(t es.AnalyzeToken, col int) {
-					switch col {
-					case 0:
-						ui.Textf("%d", t.Position).Style(small, s.NoWrap(true))
-					case 1:
-						ui.Text(t.Token).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(t.Token)
-					case 2:
-						ui.Text(t.Type).Style(small, muted, s.NoWrap(true))
-					case 3:
-						ui.Textf("%d", t.StartOffset).Style(small, s.NoWrap(true))
-					case 4:
-						ui.Textf("%d", t.EndOffset).Style(small, s.NoWrap(true))
+				ui.Dynamic(func() {
+					shown := applyTableQuery(tokens.Get(), tokenAccessors, tableQuery)
+					if len(shown) == 0 {
+						ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(space4)).Children(func() {
+							ui.Text(tr("没有符合筛选条件的分词结果")).Style(hintStyle)
+						})
+						return
 					}
-				}).RowHeight(28).Label(tr("分词结果")).Style(s.Grow(1), s.MinHeight(0))
+					cols := []ui.TableColumn{
+						{ID: "position", Title: tr("位置"), Width: 64, Align: s.End, Sortable: true},
+						{ID: "token", Title: tr("Token"), Width: 0, MinWidth: 160, Sortable: true},
+						{ID: "type", Title: tr("类型"), Width: 120, Sortable: true},
+						{ID: "start", Title: tr("起始偏移"), Width: 90, Align: s.End, Sortable: true},
+						{ID: "end", Title: tr("结束偏移"), Width: 90, Align: s.End, Sortable: true},
+					}
+					ui.Table(shown, func(t es.AnalyzeToken) string {
+						return fmt.Sprintf("%d:%d:%d:%s", t.Position, t.StartOffset, t.EndOffset, t.Token)
+					}, cols, func(t es.AnalyzeToken, col int) {
+						switch col {
+						case 0:
+							ui.Textf("%d", t.Position).Style(small, s.NoWrap(true))
+						case 1:
+							ui.Text(t.Token).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(t.Token)
+						case 2:
+							ui.Text(t.Type).Style(small, muted, s.NoWrap(true))
+						case 3:
+							ui.Textf("%d", t.StartOffset).Style(small, s.NoWrap(true))
+						case 4:
+							ui.Textf("%d", t.EndOffset).Style(small, s.NoWrap(true))
+						}
+					}).RowHeight(28).SortBy(tableQuery.orders).Label(tr("分词结果")).Style(s.Grow(1), s.MinHeight(0))
+				})
 			})
 		})
 		ui.Row().Style(s.Justify(s.End)).Children(func() {

@@ -41,6 +41,7 @@ func BrowserView(st *state.AppState, tab state.WorkspaceTab) {
 	}
 	c := ui.Current()
 	detailHeight := ui.NewSignal[float32](300)
+	resultQuery := newTableQueryState()
 
 	sortOptions := func() []string {
 		out := []string{"", "_doc", "_score"}
@@ -134,7 +135,7 @@ func BrowserView(st *state.AppState, tab state.WorkspaceTab) {
 		// Results + detail. The detail pane collapses when no row is selected.
 		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Padding(space2, space4, space3, space4)).Children(func() {
 			ui.SplitVertical(detailHeight, func() {
-				resultsArea(st, b)
+				resultsArea(st, b, resultQuery)
 			}, func() {
 				hitDetailFor(b)
 			}).Second().Collapsed(func() bool {
@@ -160,7 +161,7 @@ func hitDetailFor(b *state.BrowserData) {
 }
 
 // resultsArea renders the hits table and the pagination bar.
-func resultsArea(st *state.AppState, b *state.BrowserData) {
+func resultsArea(st *state.AppState, b *state.BrowserData, query *tableQueryState) {
 	ui.Column().Style(fillCol).Children(func() {
 		ui.Box().Style(tableBox, s.Grow(1), s.MinHeight(0)).Children(func() {
 			ui.Show(func() bool { return b.Result.Get() == nil && b.Loading.Get() }, func() {
@@ -177,7 +178,7 @@ func resultsArea(st *state.AppState, b *state.BrowserData) {
 				})
 			})
 			ui.Show(func() bool { return b.Result.Get() != nil }, func() {
-				searchResultTable(b.Result, b.Selected, 30, tr("没有找到匹配的文档"), tr("搜索结果"), nil)
+				searchResultTable(b.Result, b.Selected, 30, tr("没有找到匹配的文档"), tr("搜索结果"), nil, query)
 			})
 		})
 		paginationBar(st, b)
@@ -265,6 +266,8 @@ func hitDetail(res *es.SearchResult, sel int) {
 	query := ui.NewSignal("")
 	viewMode := ui.NewSignal("table")
 	currentMatch := ui.NewSignal(0)
+	detailQuery := newTableQueryState()
+	detailAccessors := detailFieldAccessors()
 
 	fields := ui.NewMemoFunc(func() []detailField {
 		flat := es.FlattenDoc(h.Source)
@@ -274,6 +277,9 @@ func hitDetail(res *es.SearchResult, sel int) {
 			out = append(out, detailField{Name: k, Value: flat[k]})
 		}
 		return out
+	}, nil)
+	shownFields := ui.NewMemoFunc(func() []detailField {
+		return applyTableQuery(fields.Get(), detailAccessors, detailQuery)
 	}, nil)
 
 	highlight := &ui.TextHighlight{
@@ -350,6 +356,9 @@ func hitDetail(res *es.SearchResult, sel int) {
 				})
 			})
 			ui.Spacer()
+			ui.Show(func() bool { return viewMode.Get() == "table" }, func() {
+				tableQueryControlsInline(tr("文档详情字段"), detailQuery, tableToolColumns(detailAccessors))
+			})
 		})
 		ui.Show(func() bool { return viewMode.Get() == "table" }, func() {
 			ui.Show(func() bool { return len(fields.Get()) == 0 }, func() {
@@ -370,19 +379,26 @@ func hitDetail(res *es.SearchResult, sel int) {
 						ui.Text(tr("值")).Style(s.Grow(1), sectionTitle)
 						ui.Text(tr("操作")).Style(s.Width(64), s.NoShrink(true), sectionTitle)
 					})
-					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-						ui.Column().Children(func() {
-							ui.For(fields, func(f detailField) string { return f.Name }, func(f detailField) {
-								ui.Row().Style(
-									s.Align(s.Start), s.Gap(space2), s.Padding(4, space3),
-									s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
-								).Children(func() {
-									ui.Text(f.Name).Style(s.Width(190), s.NoShrink(true), small, s.FontWeight(s.Medium), s.BreakAll(true))
-									ui.Text(f.Value).Style(s.Grow(1), small, s.BreakAll(true))
-									ui.Box().Style(s.Width(64), s.NoShrink(true)).Children(func() {
-										ui.Button(tr("复制")).Style(ghostBtn).Label(tr("复制字段 ") + f.Name).OnClick(func() {
-											c.WriteClipboard(f.Value)
-											c.Toast(tr("已复制字段值：") + f.Name)
+					ui.Show(func() bool { return len(shownFields.Get()) == 0 }, func() {
+						ui.Box().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(space4)).Children(func() {
+							ui.Text(tr("没有符合筛选条件的字段")).Style(hintStyle)
+						})
+					})
+					ui.Show(func() bool { return len(shownFields.Get()) > 0 }, func() {
+						ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+							ui.Column().Children(func() {
+								ui.For(shownFields, func(f detailField) string { return f.Name }, func(f detailField) {
+									ui.Row().Style(
+										s.Align(s.Start), s.Gap(space2), s.Padding(4, space3),
+										s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
+									).Children(func() {
+										ui.Text(f.Name).Style(s.Width(190), s.NoShrink(true), small, s.FontWeight(s.Medium), s.BreakAll(true))
+										ui.Text(f.Value).Style(s.Grow(1), small, s.BreakAll(true))
+										ui.Box().Style(s.Width(64), s.NoShrink(true)).Children(func() {
+											ui.Button(tr("复制")).Style(ghostBtn).Label(tr("复制字段 ") + f.Name).OnClick(func() {
+												c.WriteClipboard(f.Value)
+												c.Toast(tr("已复制字段值：") + f.Name)
+											})
 										})
 									})
 								})

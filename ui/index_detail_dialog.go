@@ -64,6 +64,14 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 		panel.Label(tr("索引详情") + " " + index)
 		panel.Style(s.Width(920), s.Height(740), s.MaxHeight(820), s.Padding(18), s.Gap(space2))
 		c := ui.Current()
+		shardQuery := newTableQueryState()
+		shardCols := pickTableColumns(shardAccessors(connAddrFor(st), func(sh es.ShardInfo) string {
+			ov := rt.Overview.Peek()
+			if ov == nil {
+				return "-"
+			}
+			return shardDiskLocation(ov.Nodes, sh)
+		}, false), "shard", "type", "state", "node", "docs", "store", "location")
 
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			ui.Text(tr("索引详情")).Style(pageTitle)
@@ -186,7 +194,11 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 				})
 
 				ui.Column().Style(cardCol).Children(func() {
-					ui.Text(tr("分片磁盘位置")).Style(cardTitle)
+					ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
+						ui.Text(tr("分片磁盘位置")).Style(cardTitle)
+						ui.Spacer()
+						tableQueryControlsInline(tr("索引分片磁盘位置"), shardQuery, tableToolColumns(shardCols))
+					})
 					ui.Text(tr("根据分片所在节点 GET _nodes/stats/fs 的 fs.data[] 数据目录 / 挂载点推断；Elasticsearch 不通过 API 暴露单个索引的磁盘目录。")).Style(tiny, muted)
 					ui.Dynamic(func() {
 						ov := rt.Overview.Get()
@@ -202,18 +214,23 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 							ui.Text(tr("暂无该索引的分片信息（索引可能已关闭，或请先刷新集群概览）")).Style(hintStyle)
 							return
 						}
-						height := fitTableHeight(len(shards), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+						shown := applyTableQuery(shards, shardCols, shardQuery)
+						if len(shown) == 0 {
+							ui.Text(tr("没有符合筛选条件的分片")).Style(hintStyle)
+							return
+						}
+						height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
 						ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 							cols := []ui.TableColumn{
-								{Title: tr("分片"), Width: 56, Align: s.End},
-								{Title: tr("类型"), Width: 76},
-								{Title: tr("状态"), Width: 92},
-								{Title: tr("节点"), Width: 130},
-								{Title: tr("文档数"), Width: 96, Align: s.End},
-								{Title: tr("存储"), Width: 90, Align: s.End},
-								{Title: tr("磁盘位置"), Width: 0, MinWidth: 200},
+								{ID: "shard", Title: tr("分片"), Width: 56, Align: s.End, Sortable: true},
+								{ID: "type", Title: tr("类型"), Width: 76, Sortable: true},
+								{ID: "state", Title: tr("状态"), Width: 92, Sortable: true},
+								{ID: "node", Title: tr("节点"), Width: 130, Sortable: true},
+								{ID: "docs", Title: tr("文档数"), Width: 96, Align: s.End, Sortable: true},
+								{ID: "store", Title: tr("存储"), Width: 90, Align: s.End, Sortable: true},
+								{ID: "location", Title: tr("磁盘位置"), Width: 0, MinWidth: 200, Sortable: true},
 							}
-							ui.Table(shards, func(sh es.ShardInfo) string { return sh.Key() }, cols, func(sh es.ShardInfo, col int) {
+							ui.Table(shown, func(sh es.ShardInfo) string { return sh.Key() }, cols, func(sh es.ShardInfo, col int) {
 								switch col {
 								case 0:
 									ui.Textf("%d", sh.Shard).Style(small, s.NoWrap(true))
@@ -239,7 +256,7 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 									loc := shardDiskLocation(ov.Nodes, sh)
 									ui.Text(loc).Style(small, s.SingleLine(true)).Tooltip(loc)
 								}
-							}).RowHeight(30).Label(tr("索引分片磁盘位置")).Style(s.Grow(1), s.MinHeight(0))
+							}).RowHeight(30).SortBy(shardQuery.orders).Label(tr("索引分片磁盘位置")).Style(s.Grow(1), s.MinHeight(0))
 						})
 					})
 				})

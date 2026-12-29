@@ -3,6 +3,20 @@
 Release notes for the current version come first in English, followed by the Chinese version. This file only contains the latest release; older release notes live on previous GitHub Releases: https://github.com/ahxwd/esduo/releases
 本文件仅保留本次发布的更新日志，英文在前、中文在后；历史版本说明请查看之前的 GitHub Releases：https://github.com/ahxwd/esduo/releases
 
+## Unreleased
+
+### English
+
+#### Table filtering and sorting
+- **Multi-condition table filter**: every table across the app now carries Filter and Sort controls at its top right. The filter popover supports multiple conditions combined with AND / OR, per-condition fields, operators (contains, not contains, equals, not equals, starts with, ends with, comparison, regex, empty / not empty) and live filtering with matching row counts.
+- **Multi-column sorting**: the sort popover manages ordered sort keys with ascending / descending direction, priority up / down, and add / remove actions; clicking sortable table headers also updates the same sort state, with Shift / Cmd-click adding extra columns.
+
+### 中文
+
+#### 表格筛选与排序
+- **多条件表格筛选**：全应用所有表格右上角新增「筛选」与「排序」控件。筛选面板支持添加多个条件并以 AND / OR 组合，每个条件可选择字段与运算符（包含、不包含、等于、不等于、开头是、结尾是、比较、正则、为空、不为空），输入即实时过滤并显示命中数量。
+- **多列排序**：排序面板支持按优先级管理多个排序字段、切换升序 / 降序、上下调整顺序以及增删条件；点击可排序表头也会同步更新同一份排序状态，按住 Shift 或 Cmd 点击表头可追加多列排序。
+
 ## v0.2.2 (2026-12-27)
 
 ### English

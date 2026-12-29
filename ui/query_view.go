@@ -154,6 +154,7 @@ func QueryView(st *state.AppState, tab state.WorkspaceTab) {
 	// filter is the in-results search keyword: rows not matching it are
 	// hidden and matches are highlighted.
 	filter := ui.NewSignal("")
+	resultQuery := newTableQueryState()
 	run := func() { st.RunQuery(c, tab.ID) }
 
 	ui.Column().Style(fillCol).Children(func() {
@@ -177,7 +178,7 @@ func QueryView(st *state.AppState, tab state.WorkspaceTab) {
 			ui.SplitVertical(builderHeight, func() {
 				queryBuilder(st, tab.ID, d, run, showDSL)
 			}, func() {
-				queryResults(st, d, selected, detailHeight, run, filter)
+				queryResults(st, d, selected, detailHeight, run, filter, resultQuery)
 			}).Reset(330).Limits(ui.SplitLimits{FirstMin: 170, SecondMin: 150}).Style(s.Width(s.Fill), s.Height(s.Fill))
 		})
 	})
@@ -381,7 +382,7 @@ func queryClauseRow(st *state.AppState, tabID string, d *state.QueryData, r *sta
 
 // queryResults renders the result toolbar and the current result view.
 func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[int],
-	detailHeight *ui.Signal[float32], run func(), filter *ui.Signal[string]) {
+	detailHeight *ui.Signal[float32], run func(), filter *ui.Signal[string], resultQuery *tableQueryState) {
 	c := ui.Current()
 	find := newFindState(filter)
 	ui.Column().Style(fillCol, s.Gap(space2)).Children(func() {
@@ -500,7 +501,7 @@ func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[in
 					return
 				}
 				ui.SplitVertical(detailHeight, func() {
-					searchResultTable(d.Result, selected, 24, tr("没有找到匹配的文档"), tr("查询结果"), filter)
+					searchResultTable(d.Result, selected, 24, tr("没有找到匹配的文档"), tr("查询结果"), filter, resultQuery)
 				}, func() {
 					ui.Dynamic(func() {
 						sel := selected.Get()

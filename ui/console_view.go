@@ -208,6 +208,7 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 			// Ctrl+F focuses the field without a browser find bar.
 			filter := ui.NewSignal("")
 			find := newFindState(filter)
+			tableQuery := newTableQueryState()
 			rawTable := ui.NewMemoFunc(func() *es.TableData {
 				res := d.Result.Get()
 				if res == nil || !res.IsJSON {
@@ -219,7 +220,7 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 				}
 				return tbl
 			}, nil)
-			tableRows := ui.NewMemoFunc(func() []rawTableRow {
+			keywordRows := ui.NewMemoFunc(func() []rawTableRow {
 				tbl := rawTable.Get()
 				if tbl == nil {
 					return nil
@@ -254,7 +255,7 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 						if tbl == nil || strings.TrimSpace(filter.Get()) == "" {
 							return ""
 						}
-						return trf("%d / %d 条命中", len(tableRows.Get()), len(tbl.Rows))
+						return trf("%d / %d 条命中", len(keywordRows.Get()), len(tbl.Rows))
 					}).Style(hintStyle, s.SingleLine(true))
 				})
 			})
@@ -309,31 +310,7 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 						})
 						return
 					}
-					rows := tableRows.Get()
-					if len(rows) == 0 {
-						ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(space4)).Children(func() {
-							ui.Text(tr("无命中结果，请调整搜索关键字")).Style(hintStyle)
-						})
-						return
-					}
-					cols := make([]ui.TableColumn, len(tbl.Columns))
-					for i, c := range tbl.Columns {
-						cols[i] = ui.TableColumn{Title: tr(c), Width: 0, MinWidth: 110}
-					}
-					ui.Table(rows, func(r rawTableRow) int { return r.Index }, cols, func(r rawTableRow, col int) {
-						val := ""
-						if col < len(r.Cells) {
-							val = r.Cells[col]
-						}
-						if val == "" {
-							ui.Text("-").Style(small, muted)
-							return
-						}
-						ui.Dynamic(func() {
-							_ = strings.TrimSpace(filter.Get())
-							cellText(val, filter, small, s.SingleLine(true))
-						})
-					}).RowHeight(28).Label(tr("响应表格")).Style(s.Width(s.Fill), s.Height(s.Fill))
+					consoleRawTable(tbl, keywordRows, filter, tableQuery)
 					return
 				}
 				text := rawResponseText(res)
@@ -347,6 +324,47 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 					findableText(text, find, monoStyle, s.Width(s.Fill), s.BreakAll(true))
 				})
 			})
+		})
+	})
+}
+
+// consoleRawTable renders the Any Request table view with persistent keyword
+// highlighting and a top-right multi-condition filter/sort toolbar.
+func consoleRawTable(tbl *es.TableData, keywordRows *ui.Memo[[]rawTableRow], keyword *ui.Signal[string], query *tableQueryState) {
+	accessors := rawResponseAccessors(tbl.Columns)
+	rows := ui.NewMemoFunc(func() []rawTableRow {
+		return applyTableQuery(keywordRows.Get(), accessors, query)
+	}, nil)
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		tableRowToolbar(tr("响应表格"), query, tableToolColumns(accessors),
+			func() int { return len(rows.Get()) }, func() int { return len(keywordRows.Get()) })
+		ui.Dynamic(func() {
+			shown := rows.Get()
+			if len(shown) == 0 {
+				msg := tr("没有符合筛选条件的表格行")
+				if strings.TrimSpace(keyword.Get()) != "" {
+					msg = tr("无命中结果，请调整搜索关键字")
+				}
+				ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(space4)).Children(func() {
+					ui.Text(msg).Style(hintStyle)
+				})
+				return
+			}
+			cols := make([]ui.TableColumn, len(tbl.Columns))
+			for i, c := range tbl.Columns {
+				cols[i] = ui.TableColumn{ID: c, Title: tr(c), Width: 0, MinWidth: 110, Sortable: true}
+			}
+			ui.Table(shown, func(r rawTableRow) int { return r.Index }, cols, func(r rawTableRow, col int) {
+				val := ""
+				if col < len(r.Cells) {
+					val = r.Cells[col]
+				}
+				if val == "" {
+					ui.Text("-").Style(small, muted)
+					return
+				}
+				cellText(val, keyword, small, s.SingleLine(true))
+			}).RowHeight(28).SortBy(query.orders).Label(tr("响应表格")).Style(s.Width(s.Fill), s.Height(s.Fill))
 		})
 	})
 }

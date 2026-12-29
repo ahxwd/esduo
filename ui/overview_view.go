@@ -37,6 +37,12 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 	filter := ui.NewSignal("")
 	onlyUnready := ui.NewSignal(false)
 	indexFilter := ui.NewSignal("")
+	unreadyShardQuery := newTableQueryState()
+	nodesQuery := newTableQueryState()
+	disksQuery := newTableQueryState()
+	shardDistQuery := newTableQueryState()
+	allShardsQuery := newTableQueryState()
+	indicesPreviewQuery := newTableQueryState()
 	collapsedCards := ui.NewSignalFunc(map[string]bool{}, maps.Equal)
 	selectedShard := ui.NewSignal("")
 	explainTarget := ui.NewSignal[*shardTarget](nil)
@@ -229,12 +235,12 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 					// leak pod-internal addresses (node host/IP, shard IP).
 					connAddr := p.DisplayURLs()
 					clusterInfoCard(ov, rt.Info.Get(), connAddr)
-					unassignedShardsCard(unreadyShards, selectedShard, openShard, connAddr)
-					nodesCard(ov.Nodes, selectedNode, openNode, connAddr, collapsedCards)
-					disksCard(ov.Nodes, collapsedCards)
-					shardDistributionCard(ov, openShard, collapsedCards)
-					allShardsCard(allShards, shardStats, filter, onlyUnready, selectedShard, openShard, connAddr, collapsedCards)
-					indicesPreviewCard(st, ov, p.ID, indexFilter, collapsedCards)
+					unassignedShardsCard(unreadyShards, selectedShard, openShard, connAddr, unreadyShardQuery)
+					nodesCard(ov.Nodes, selectedNode, openNode, connAddr, collapsedCards, nodesQuery)
+					disksCard(ov.Nodes, collapsedCards, disksQuery)
+					shardDistributionCard(ov, openShard, collapsedCards, shardDistQuery)
+					allShardsCard(allShards, shardStats, filter, onlyUnready, selectedShard, openShard, connAddr, collapsedCards, allShardsQuery)
+					indicesPreviewCard(st, ov, p.ID, indexFilter, collapsedCards, indicesPreviewQuery)
 					aliasesCard(ov.Aliases, collapsedCards)
 				})
 			})
@@ -515,12 +521,16 @@ func clusterInfoCard(ov *es.Overview, info *es.Info, connAddr string) {
 	})
 }
 
-func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.NodeInfo), connAddr string, collapsed *ui.Signal[map[string]bool]) {
+func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.NodeInfo), connAddr string,
+	collapsed *ui.Signal[map[string]bool], query *tableQueryState) {
+	accessors := nodeAccessorsForAddr(connAddr)
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			cardToggleBtn(collapsed, "nodes", tr("展开或收起节点卡片"), tr("展开或收起节点列表"))
 			ui.Text(tr("节点（Nodes）")).Style(cardTitle).Tooltip(tr("点击行或“详情”查看节点全部参数；资源指标来自 _nodes/stats"))
 			ui.Text(trf("(%d)", len(nodes))).Style(hintStyle)
+			ui.Spacer()
+			tableQueryControlsInline(tr("节点列表"), query, tableToolColumns(accessors))
 		})
 		ui.Show(func() bool { return cardExpanded(collapsed, "nodes") }, func() {
 			ui.Show(func() bool { return len(nodes) == 0 }, func() {
@@ -528,22 +538,27 @@ func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.No
 			})
 			ui.Show(func() bool { return len(nodes) > 0 }, func() {
 				ui.Dynamic(func() {
-					height := fitTableHeight(len(nodes), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+					shown := applyTableQuery(nodes, accessors, query)
+					if len(shown) == 0 {
+						ui.Text(tr("没有符合筛选条件的节点")).Style(hintStyle)
+						return
+					}
+					height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
 					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 						cols := []ui.TableColumn{
-							{Title: tr("主节点"), Width: 76},
-							{Title: tr("名称"), Width: 0, MinWidth: 140},
-							{Title: tr("连接地址"), Width: 200},
-							{Title: tr("角色"), Width: 130},
-							{Title: tr("堆内存"), Width: 138},
-							{Title: tr("内存"), Width: 138},
-							{Title: tr("CPU"), Width: 84},
-							{Title: tr("负载"), Width: 128},
-							{Title: tr("磁盘"), Width: 160},
-							{Title: tr("运行时长"), Width: 96},
+							{ID: "master", Title: tr("主节点"), Width: 76, Sortable: true},
+							{ID: "name", Title: tr("名称"), Width: 0, MinWidth: 140, Sortable: true},
+							{ID: "addr", Title: tr("连接地址"), Width: 200, Sortable: true},
+							{ID: "roles", Title: tr("角色"), Width: 130, Sortable: true},
+							{ID: "heap", Title: tr("堆内存"), Width: 138, Sortable: true},
+							{ID: "mem", Title: tr("内存"), Width: 138, Sortable: true},
+							{ID: "cpu", Title: tr("CPU"), Width: 84, Sortable: true},
+							{ID: "load", Title: tr("负载"), Width: 128, Sortable: true},
+							{ID: "disk", Title: tr("磁盘"), Width: 160, Sortable: true},
+							{ID: "uptime", Title: tr("运行时长"), Width: 96, Sortable: true},
 							{Title: tr("详情"), Width: 64},
 						}
-						ui.Table(nodes, func(n es.NodeInfo) string { return n.ID }, cols, func(n es.NodeInfo, col int) {
+						ui.Table(shown, func(n es.NodeInfo) string { return n.ID }, cols, func(n es.NodeInfo, col int) {
 							switch col {
 							case 0:
 								if n.Master {
@@ -574,7 +589,7 @@ func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.No
 							case 10:
 								ui.Button(tr("详情")).Style(ghostBtn).Label(tr("查看节点详情") + " " + n.Name).OnClick(func() { open(n) })
 							}
-						}).RowHeight(30).Select(selected).OnActivate(open).Label(tr("节点列表")).Style(s.Grow(1), s.MinHeight(0))
+						}).RowHeight(30).Select(selected).SortBy(query.orders).OnActivate(open).Label(tr("节点列表")).Style(s.Grow(1), s.MinHeight(0))
 					})
 				})
 			})
@@ -606,7 +621,9 @@ func aliasesCard(aliases []es.AliasInfo, collapsed *ui.Signal[map[string]bool]) 
 	})
 }
 
-func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, activeFilter *ui.Signal[string], collapsed *ui.Signal[map[string]bool]) {
+func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, activeFilter *ui.Signal[string],
+	collapsed *ui.Signal[map[string]bool], query *tableQueryState) {
+	accessors := indexPreviewAccessors()
 	var totalDocs, totalStore int64
 	for _, idx := range ov.Indices {
 		totalDocs += idx.DocsCount
@@ -622,6 +639,7 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 				st.SetActiveProfile(ui.Current(), profileID)
 				st.OpenIndicesTab(ui.Current())
 			})
+			tableQueryControlsInline(tr("索引概览"), query, tableToolColumns(accessors))
 		})
 		ui.Show(func() bool { return cardExpanded(collapsed, "indices") }, func() {
 			ui.Show(func() bool { return len(ov.Indices) == 0 }, func() {
@@ -642,6 +660,7 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 							filtered = append(filtered, idx)
 						}
 					}
+					filtered = applyTableQuery(filtered, accessors, query)
 					if len(filtered) == 0 {
 						ui.Text(tr("没有匹配的索引")).Style(hintStyle)
 						return
@@ -654,14 +673,14 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 					height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
 					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 						cols := []ui.TableColumn{
-							{Title: tr("索引名称"), Width: 0, MinWidth: 180},
-							{Title: tr("健康"), Width: 84},
-							{Title: tr("状态"), Width: 76},
-							{Title: tr("主分片"), Width: 76, Align: s.End},
-							{Title: tr("副本"), Width: 64, Align: s.End},
-							{Title: tr("文档数"), Width: 110, Align: s.End},
-							{Title: tr("存储"), Width: 100, Align: s.End},
-							{Title: tr("别名"), Width: 150},
+							{ID: "name", Title: tr("索引名称"), Width: 0, MinWidth: 180, Sortable: true},
+							{ID: "health", Title: tr("健康"), Width: 84, Sortable: true},
+							{ID: "status", Title: tr("状态"), Width: 76, Sortable: true},
+							{ID: "pri", Title: tr("主分片"), Width: 76, Align: s.End, Sortable: true},
+							{ID: "rep", Title: tr("副本"), Width: 64, Align: s.End, Sortable: true},
+							{ID: "docs", Title: tr("文档数"), Width: 110, Align: s.End, Sortable: true},
+							{ID: "store", Title: tr("存储"), Width: 100, Align: s.End, Sortable: true},
+							{ID: "aliases", Title: tr("别名"), Width: 150, Sortable: true},
 						}
 						ui.Table(shown, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
 							switch col {
@@ -691,7 +710,7 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 									ui.Text(joined).Style(small, s.SingleLine(true)).Tooltip(joined)
 								}
 							}
-						}).RowHeight(30).Label(tr("索引概览")).Style(s.Grow(1), s.MinHeight(0))
+						}).RowHeight(30).SortBy(query.orders).Label(tr("索引概览")).Style(s.Grow(1), s.MinHeight(0))
 					})
 					if len(filtered) > limit {
 						ui.Text(trf("仅显示前 %d 个索引，完整列表请前往“索引管理”。", limit)).Style(tiny, muted)
@@ -704,22 +723,30 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 
 // unassignedShardsCard lists every shard that is not STARTED with its
 // unassigned reason and the button / row click that opens the explain dialog.
-func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[string], open func(es.ShardInfo), connAddr string) {
+func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[string], open func(es.ShardInfo), connAddr string,
+	query *tableQueryState) {
+	accessors := pickTableColumns(shardAccessors(connAddr, nil, false),
+		"index", "shard", "type", "state", "unready", "duration", "node", "addr")
 	ui.Show(func() bool { return len(rows.Get()) > 0 }, func() {
 		ui.Column().Style(cardCol).Children(func() {
+			ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
+				ui.Text(tr("未就绪分片")).Style(cardTitle, s.TextColor(s.Palette.Warning)).
+					Tooltip(tr("点击行或“查看原因”获取 _cluster/allocation/explain 诊断"))
+				ui.Text(func() string {
+					return trf("共 %d 个分片不处于 STARTED 状态", len(rows.Get()))
+				}).Style(hintStyle, s.SingleLine(true))
+				ui.Spacer()
+				tableQueryControlsInline(tr("未就绪分片"), query, tableToolColumns(accessors))
+			})
 			ui.Dynamic(func() {
-				shown := rows.Get()
+				shown := applyTableQuery(rows.Get(), accessors, query)
 				if len(shown) == 0 {
+					ui.Text(tr("没有符合筛选条件的分片")).Style(hintStyle)
 					return
 				}
 				height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
-				ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
-					ui.Text(tr("未就绪分片")).Style(cardTitle, s.TextColor(s.Palette.Warning)).
-						Tooltip(tr("点击行或“查看原因”获取 _cluster/allocation/explain 诊断"))
-					ui.Text(trf("共 %d 个分片不处于 STARTED 状态", len(shown))).Style(hintStyle, s.SingleLine(true))
-				})
 				ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
-					shardsTable(shown, selected, open, tr("未就绪分片"), true, connAddr)
+					shardsTable(shown, selected, open, tr("未就绪分片"), true, connAddr, query.orders)
 				})
 			})
 		})
@@ -730,7 +757,9 @@ func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[str
 // text filter plus an "unready only" switch.
 func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter *ui.Signal[string],
 	onlyUnready *ui.Signal[bool], selected *ui.Signal[string], open func(es.ShardInfo), connAddr string,
-	collapsed *ui.Signal[map[string]bool]) {
+	collapsed *ui.Signal[map[string]bool], query *tableQueryState) {
+	accessors := pickTableColumns(shardAccessors(connAddr, nil, false),
+		"index", "shard", "type", "state", "docs", "store", "unready", "node", "addr")
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			cardToggleBtn(collapsed, "shards", tr("展开或收起分片卡片"), tr("展开或收起全部分片"))
@@ -739,6 +768,7 @@ func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter
 			ui.Text(stats.Get).Style(hintStyle)
 			ui.Spacer()
 			ui.Switch(onlyUnready, tr("只看未就绪"))
+			tableQueryControlsInline(tr("全部分片"), query, tableToolColumns(accessors))
 		})
 		ui.Show(func() bool { return cardExpanded(collapsed, "shards") }, func() {
 			ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
@@ -762,13 +792,18 @@ func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter
 			})
 			ui.Show(func() bool { return len(rows.Get()) > 0 }, func() {
 				ui.Dynamic(func() {
-					shown := rows.Get()
+					base := rows.Get()
+					if len(base) == 0 {
+						return
+					}
+					shown := applyTableQuery(base, accessors, query)
 					if len(shown) == 0 {
+						ui.Text(tr("没有符合筛选条件的分片")).Style(hintStyle)
 						return
 					}
 					height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
 					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
-						shardsTable(shown, selected, open, tr("全部分片"), false, connAddr)
+						shardsTable(shown, selected, open, tr("全部分片"), false, connAddr, query.orders)
 					})
 				})
 			})
@@ -779,31 +814,32 @@ func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter
 // shardsTable renders the shared table used by the unready and all-shard
 // cards. focusUnready adds the unassigned-for column and a "查看原因" button
 // instead of the generic "详情" action.
-func shardsTable(shown []es.ShardInfo, selected *ui.Signal[string], open func(es.ShardInfo), label string, focusUnready bool, connAddr string) {
+func shardsTable(shown []es.ShardInfo, selected *ui.Signal[string], open func(es.ShardInfo), label string,
+	focusUnready bool, connAddr string, orders *ui.Signal[[]ui.SortOrder]) {
 	cols := []ui.TableColumn{
-		{Title: tr("索引"), Width: 0, MinWidth: 170},
-		{Title: tr("分片"), Width: 56, Align: s.End},
-		{Title: tr("类型"), Width: 76},
-		{Title: tr("状态"), Width: 96},
+		{ID: "index", Title: tr("索引"), Width: 0, MinWidth: 170, Sortable: true},
+		{ID: "shard", Title: tr("分片"), Width: 56, Align: s.End, Sortable: true},
+		{ID: "type", Title: tr("类型"), Width: 76, Sortable: true},
+		{ID: "state", Title: tr("状态"), Width: 96, Sortable: true},
 	}
 	if !focusUnready {
 		cols = append(cols,
-			ui.TableColumn{Title: tr("文档数"), Width: 100, Align: s.End},
-			ui.TableColumn{Title: tr("存储"), Width: 96, Align: s.End},
+			ui.TableColumn{ID: "docs", Title: tr("文档数"), Width: 100, Align: s.End, Sortable: true},
+			ui.TableColumn{ID: "store", Title: tr("存储"), Width: 96, Align: s.End, Sortable: true},
 		)
 	}
 	if focusUnready {
 		cols = append(cols,
-			ui.TableColumn{Title: tr("未就绪原因"), Width: 0, MinWidth: 220},
-			ui.TableColumn{Title: tr("持续时长"), Width: 96},
+			ui.TableColumn{ID: "unready", Title: tr("未就绪原因"), Width: 0, MinWidth: 220, Sortable: true},
+			ui.TableColumn{ID: "duration", Title: tr("持续时长"), Width: 96, Sortable: true},
 		)
 	}
 	cols = append(cols,
-		ui.TableColumn{Title: tr("节点"), Width: 150},
-		ui.TableColumn{Title: tr("连接地址"), Width: 160},
+		ui.TableColumn{ID: "node", Title: tr("节点"), Width: 150, Sortable: true},
+		ui.TableColumn{ID: "addr", Title: tr("连接地址"), Width: 160, Sortable: true},
 	)
 	if !focusUnready {
-		cols = append(cols, ui.TableColumn{Title: tr("未就绪原因"), Width: 0, MinWidth: 220})
+		cols = append(cols, ui.TableColumn{ID: "unready", Title: tr("未就绪原因"), Width: 0, MinWidth: 220, Sortable: true})
 	}
 	cols = append(cols, ui.TableColumn{Title: tr("操作"), Width: 86})
 
@@ -850,5 +886,5 @@ func shardsTable(shown []es.ShardInfo, selected *ui.Signal[string], open func(es
 			}
 			ui.Button(text).Style(ghostBtn).Label(text + " " + sh.Key()).OnClick(func() { open(sh) })
 		}
-	}).RowHeight(30).Select(selected).OnActivate(open).Label(label).Style(s.Grow(1), s.MinHeight(0))
+	}).RowHeight(30).Select(selected).SortBy(orders).OnActivate(open).Label(label).Style(s.Grow(1), s.MinHeight(0))
 }

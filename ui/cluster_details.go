@@ -85,41 +85,54 @@ func nodeDisksCard(n *es.NodeInfo) {
 	if n == nil || len(n.Disks) == 0 {
 		return
 	}
+	query := newTableQueryState()
+	accessors := nodeDiskAccessors()
 	ui.Column().Style(cardCol).Children(func() {
-		ui.Text(tr("磁盘（fs.data）")).Style(cardTitle)
-		height := fitTableHeight(len(n.Disks), 30, 1, 6)
-		ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
-			cols := []ui.TableColumn{
-				{Title: tr("路径"), Width: 0, MinWidth: 130},
-				{Title: tr("挂载点"), Width: 100},
-				{Title: tr("类型"), Width: 58},
-				{Title: tr("总容量"), Width: 86, Align: s.End},
-				{Title: tr("已用"), Width: 86, Align: s.End},
-				{Title: tr("可用"), Width: 86, Align: s.End},
-				{Title: tr("使用率"), Width: 68, Align: s.End},
+		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
+			ui.Text(tr("磁盘（fs.data）")).Style(cardTitle)
+			ui.Spacer()
+			tableQueryControlsInline(tr("节点磁盘列表"), query, tableToolColumns(accessors))
+		})
+		ui.Dynamic(func() {
+			shown := applyTableQuery(n.Disks, accessors, query)
+			if len(shown) == 0 {
+				ui.Text(tr("没有符合筛选条件的磁盘")).Style(hintStyle)
+				return
 			}
-			ui.Table(n.Disks, func(d es.DiskInfo) string {
-				return d.Path + "|" + d.Mount + "|" + strconv.FormatInt(d.TotalBytes, 10)
-			}, cols, func(d es.DiskInfo, col int) {
-				switch col {
-				case 0:
-					text := diskPathText(d)
-					ui.Text(text).Style(small, s.SingleLine(true)).Tooltip(text)
-				case 1:
-					mount := diskMountText(d)
-					ui.Text(mount).Style(small, s.SingleLine(true)).Tooltip(mount)
-				case 2:
-					ui.Text(dash(d.Type)).Style(small, muted, s.NoWrap(true))
-				case 3:
-					ui.Text(formatBytes(d.TotalBytes)).Style(small, s.NoWrap(true))
-				case 4:
-					ui.Text(formatBytes(d.UsedBytes)).Style(small, s.NoWrap(true))
-				case 5:
-					ui.Text(formatBytes(d.AvailBytes)).Style(small, s.NoWrap(true))
-				case 6:
-					ui.Text(percent(d.UsedBytes, d.TotalBytes)).Style(diskUsageCellStyle(d.UsedBytes, d.TotalBytes))
+			height := fitTableHeight(len(shown), 30, 1, 6)
+			ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
+				cols := []ui.TableColumn{
+					{ID: "path", Title: tr("路径"), Width: 0, MinWidth: 130, Sortable: true},
+					{ID: "mount", Title: tr("挂载点"), Width: 100, Sortable: true},
+					{ID: "type", Title: tr("类型"), Width: 58, Sortable: true},
+					{ID: "total", Title: tr("总容量"), Width: 86, Align: s.End, Sortable: true},
+					{ID: "used", Title: tr("已用"), Width: 86, Align: s.End, Sortable: true},
+					{ID: "avail", Title: tr("可用"), Width: 86, Align: s.End, Sortable: true},
+					{ID: "usage", Title: tr("使用率"), Width: 68, Align: s.End, Sortable: true},
 				}
-			}).RowHeight(30).Label(tr("节点磁盘列表")).Style(s.Grow(1), s.MinHeight(0))
+				ui.Table(shown, func(d es.DiskInfo) string {
+					return d.Path + "|" + d.Mount + "|" + strconv.FormatInt(d.TotalBytes, 10)
+				}, cols, func(d es.DiskInfo, col int) {
+					switch col {
+					case 0:
+						text := diskPathText(d)
+						ui.Text(text).Style(small, s.SingleLine(true)).Tooltip(text)
+					case 1:
+						mount := diskMountText(d)
+						ui.Text(mount).Style(small, s.SingleLine(true)).Tooltip(mount)
+					case 2:
+						ui.Text(dash(d.Type)).Style(small, muted, s.NoWrap(true))
+					case 3:
+						ui.Text(formatBytes(d.TotalBytes)).Style(small, s.NoWrap(true))
+					case 4:
+						ui.Text(formatBytes(d.UsedBytes)).Style(small, s.NoWrap(true))
+					case 5:
+						ui.Text(formatBytes(d.AvailBytes)).Style(small, s.NoWrap(true))
+					case 6:
+						ui.Text(percent(d.UsedBytes, d.TotalBytes)).Style(diskUsageCellStyle(d.UsedBytes, d.TotalBytes))
+					}
+				}).RowHeight(30).SortBy(query.orders).Label(tr("节点磁盘列表")).Style(s.Grow(1), s.MinHeight(0))
+			})
 		})
 		ui.Text(tr("每块磁盘来自 GET _nodes/stats/fs 的 fs.data[]；已用 = 总容量 - 空闲，可用为 Elasticsearch 可实际分配的字节数。")).Style(tiny, muted)
 	})
@@ -163,33 +176,41 @@ func buildClusterDiskRows(nodes []es.NodeInfo) []clusterDiskRow {
 
 // disksCard lists every disk data path reported by all nodes so the cluster
 // overview shows per-disk occupancy instead of only the aggregate per node.
-func disksCard(nodes []es.NodeInfo, collapsed *ui.Signal[map[string]bool]) {
+func disksCard(nodes []es.NodeInfo, collapsed *ui.Signal[map[string]bool], query *tableQueryState) {
 	rows := buildClusterDiskRows(nodes)
 	if len(rows) == 0 {
 		return
 	}
+	accessors := clusterDiskAccessors()
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			cardToggleBtn(collapsed, "disks", tr("展开或收起磁盘卡片"), tr("展开或收起磁盘列表"))
 			ui.Text(tr("磁盘（Disks）")).Style(cardTitle).
 				Tooltip(tr("来自 GET _nodes/stats/fs 的 fs.data[]，逐个数据目录 / 挂载点显示容量占用"))
 			ui.Text(trf("%d 块磁盘 · %d 个节点", len(rows), len(nodes))).Style(hintStyle)
+			ui.Spacer()
+			tableQueryControlsInline(tr("磁盘列表"), query, tableToolColumns(accessors))
 		})
 		ui.Show(func() bool { return cardExpanded(collapsed, "disks") }, func() {
 			ui.Dynamic(func() {
-				height := fitTableHeight(len(rows), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+				shown := applyTableQuery(rows, accessors, query)
+				if len(shown) == 0 {
+					ui.Text(tr("没有符合筛选条件的磁盘")).Style(hintStyle)
+					return
+				}
+				height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
 				ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 					cols := []ui.TableColumn{
-						{Title: tr("节点"), Width: 130},
-						{Title: tr("磁盘路径"), Width: 0, MinWidth: 170},
-						{Title: tr("挂载点"), Width: 120},
-						{Title: tr("类型"), Width: 64},
-						{Title: tr("总容量"), Width: 88, Align: s.End},
-						{Title: tr("已用"), Width: 88, Align: s.End},
-						{Title: tr("可用"), Width: 88, Align: s.End},
-						{Title: tr("使用率"), Width: 72, Align: s.End},
+						{ID: "node", Title: tr("节点"), Width: 130, Sortable: true},
+						{ID: "path", Title: tr("磁盘路径"), Width: 0, MinWidth: 170, Sortable: true},
+						{ID: "mount", Title: tr("挂载点"), Width: 120, Sortable: true},
+						{ID: "type", Title: tr("类型"), Width: 64, Sortable: true},
+						{ID: "total", Title: tr("总容量"), Width: 88, Align: s.End, Sortable: true},
+						{ID: "used", Title: tr("已用"), Width: 88, Align: s.End, Sortable: true},
+						{ID: "avail", Title: tr("可用"), Width: 88, Align: s.End, Sortable: true},
+						{ID: "usage", Title: tr("使用率"), Width: 72, Align: s.End, Sortable: true},
 					}
-					ui.Table(rows, func(r clusterDiskRow) string { return r.Key }, cols, func(r clusterDiskRow, col int) {
+					ui.Table(shown, func(r clusterDiskRow) string { return r.Key }, cols, func(r clusterDiskRow, col int) {
 						switch col {
 						case 0:
 							ui.Text(dash(r.NodeName)).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(r.NodeName)
@@ -208,7 +229,7 @@ func disksCard(nodes []es.NodeInfo, collapsed *ui.Signal[map[string]bool]) {
 						case 7:
 							ui.Text(percent(r.Used, r.Total)).Style(diskUsageCellStyle(r.Used, r.Total))
 						}
-					}).RowHeight(30).Label(tr("磁盘列表")).Style(s.Grow(1), s.MinHeight(0))
+					}).RowHeight(30).SortBy(query.orders).Label(tr("磁盘列表")).Style(s.Grow(1), s.MinHeight(0))
 				})
 			})
 		})
@@ -425,7 +446,8 @@ func shardDistributionLegend() {
 // shardDistributionCard renders a node x index matrix of shard squares, with
 // solid squares for primaries and tinted squares for replicas plus a row for
 // unassigned shards. Clicking a square opens the shard detail dialog.
-func shardDistributionCard(ov *es.Overview, open func(es.ShardInfo), collapsed *ui.Signal[map[string]bool]) {
+func shardDistributionCard(ov *es.Overview, open func(es.ShardInfo), collapsed *ui.Signal[map[string]bool],
+	query *tableQueryState) {
 	if ov == nil || len(ov.Shards) == 0 {
 		return
 	}
@@ -433,16 +455,24 @@ func shardDistributionCard(ov *es.Overview, open func(es.ShardInfo), collapsed *
 	if len(rows) == 0 || len(indices) == 0 {
 		return
 	}
+	accessors := shardDistributionAccessors(indices)
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			cardToggleBtn(collapsed, "shard-dist", tr("展开或收起分片分布卡片"), tr("展开或收起分片分布"))
 			ui.Text(tr("分片分布（节点 × 索引）")).Style(cardTitle).
 				Tooltip(tr("行是节点、列是索引，单元格中的小方块代表分片；颜色表示状态，实心为主分片、浅色为副本；点击方块查看分片详情，横向滚动查看全部索引"))
 			ui.Text(trf("%d 个节点 · %d 个索引 · %d 个分片", len(ov.Nodes), len(indices), len(ov.Shards))).Style(hintStyle)
+			ui.Spacer()
+			tableQueryControlsInline(tr("分片分布"), query, tableToolColumns(accessors))
 		})
 		ui.Show(func() bool { return cardExpanded(collapsed, "shard-dist") }, func() {
 			shardDistributionLegend()
 			ui.Dynamic(func() {
+				shown := applyTableQuery(rows, accessors, query)
+				if len(shown) == 0 {
+					ui.Text(tr("没有符合筛选条件的分片")).Style(hintStyle)
+					return
+				}
 				maxBlocks := map[string]int{}
 				for _, r := range rows {
 					for idx, shards := range r.ByIndex {
@@ -451,13 +481,13 @@ func shardDistributionCard(ov *es.Overview, open func(es.ShardInfo), collapsed *
 						}
 					}
 				}
-				height := fitTableHeight(len(rows), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+				height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
 				ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 					cols := []ui.TableColumn{
-						{Title: tr("节点"), Width: 160, Frozen: true},
-						{Title: tr("主分片"), Width: 64, Align: s.End},
-						{Title: tr("副本"), Width: 64, Align: s.End},
-						{Title: tr("合计"), Width: 64, Align: s.End},
+						{ID: "node", Title: tr("节点"), Width: 160, Frozen: true, Sortable: true},
+						{ID: "primaries", Title: tr("主分片"), Width: 64, Align: s.End, Sortable: true},
+						{ID: "replicas", Title: tr("副本"), Width: 64, Align: s.End, Sortable: true},
+						{ID: "total", Title: tr("合计"), Width: 64, Align: s.End, Sortable: true},
 					}
 					for _, idx := range indices {
 						width := float32(112)
@@ -466,9 +496,9 @@ func shardDistributionCard(ov *es.Overview, open func(es.ShardInfo), collapsed *
 								width = w
 							}
 						}
-						cols = append(cols, ui.TableColumn{Title: idx, Width: width})
+						cols = append(cols, ui.TableColumn{ID: "idx:" + idx, Title: idx, Width: width, Sortable: true})
 					}
-					ui.Table(rows, func(r shardDistRow) string { return r.ID }, cols, func(r shardDistRow, col int) {
+					ui.Table(shown, func(r shardDistRow) string { return r.ID }, cols, func(r shardDistRow, col int) {
 						switch col {
 						case 0:
 							ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {
@@ -500,7 +530,7 @@ func shardDistributionCard(ov *es.Overview, open func(es.ShardInfo), collapsed *
 								}
 							})
 						}
-					}).RowHeight(30).Label(tr("分片分布")).Style(s.Grow(1), s.MinHeight(0))
+					}).RowHeight(30).SortBy(query.orders).Label(tr("分片分布")).Style(s.Grow(1), s.MinHeight(0))
 				})
 			})
 		})
