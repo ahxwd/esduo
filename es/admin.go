@@ -15,9 +15,9 @@ import (
 	"strings"
 )
 
-// ValidateIndexName checks the basic Elasticsearch index naming rules that
-// can be verified without contacting the cluster.
-func ValidateIndexName(name string) error {
+// validateIndexName checks elasticsearch index naming rules. Delete allows
+// the colon that legacy ES 5 / 6 clusters still permit in existing names.
+func validateIndexName(name string, allowColon bool) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return errors.New("请填写索引名称")
@@ -25,7 +25,11 @@ func ValidateIndexName(name string) error {
 	if name != strings.ToLower(name) {
 		return errors.New("索引名称必须为小写")
 	}
-	for _, bad := range []string{"\\", "/", "*", "?", "\"", "<", ">", "|", " ", ",", "#", ":"} {
+	badChars := []string{"\\", "/", "*", "?", "\"", "<", ">", "|", " ", ",", "#"}
+	if !allowColon {
+		badChars = append(badChars, ":")
+	}
+	for _, bad := range badChars {
 		if strings.Contains(name, bad) {
 			return fmt.Errorf("索引名称不能包含字符 %q", bad)
 		}
@@ -38,6 +42,10 @@ func ValidateIndexName(name string) error {
 	}
 	return nil
 }
+
+// ValidateIndexName checks the basic Elasticsearch index naming rules that
+// can be verified without contacting the cluster.
+func ValidateIndexName(name string) error { return validateIndexName(name, false) }
 
 func indexURL(name string) string {
 	return "/" + url.PathEscape(strings.TrimSpace(name))
@@ -68,7 +76,7 @@ func CreateIndex(ctx context.Context, c *Client, name string, shards, replicas i
 // DeleteIndex deletes an index and all of its documents.
 func DeleteIndex(ctx context.Context, c *Client, name string) error {
 	name = strings.TrimSpace(name)
-	if err := ValidateIndexName(name); err != nil {
+	if err := validateIndexName(name, true); err != nil {
 		return err
 	}
 	_, err := c.JSON(ctx, "DELETE", indexURL(name), nil, nil)

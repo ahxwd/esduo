@@ -18,8 +18,10 @@ import (
 // wildcard deletes being turned into DELETE "/" or DELETE "/*".
 func TestDeleteIndexRejectsInvalidNamesBeforeRequest(t *testing.T) {
 	var hits atomic.Int64
+	paths := make(chan string, 4)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
+		paths <- r.URL.Path
 		w.Header().Set("Content-Type", "application/json")
 		w.Write([]byte(`{"acknowledged":true}`))
 	}))
@@ -46,7 +48,16 @@ func TestDeleteIndexRejectsInvalidNamesBeforeRequest(t *testing.T) {
 	if err := DeleteIndex(context.Background(), c, "logs-2026"); err != nil {
 		t.Fatalf("valid DeleteIndex failed: %v", err)
 	}
-	if hits.Load() != 1 {
-		t.Fatalf("valid DeleteIndex requests = %d, want 1", hits.Load())
+	// Legacy ES 5 / 6 index names may contain a colon; deletion must still work.
+	if err := DeleteIndex(context.Background(), c, "logs:2026"); err != nil {
+		t.Fatalf("legacy colon DeleteIndex failed: %v", err)
+	}
+	if hits.Load() != 2 {
+		t.Fatalf("valid DeleteIndex requests = %d, want 2", hits.Load())
+	}
+	for _, want := range []string{"/logs-2026", "/logs:2026"} {
+		if got := <-paths; got != want {
+			t.Errorf("delete path = %q, want %q", got, want)
+		}
 	}
 }
