@@ -152,7 +152,7 @@ func sidebarScrollbarPoint(tt *ui.Tester, y float32) ui.Point {
 	if !ok {
 		return ui.Point{X: 304, Y: y}
 	}
-	return ui.Point{X: field.X + field.W + 6, Y: y}
+	return ui.Point{X: field.X + field.W + 4, Y: y}
 }
 
 func manyIndices() []string {
@@ -327,6 +327,27 @@ func waitForCondition(t *testing.T, tt *ui.Tester, what string, cond func() bool
 func setSettingText(t *testing.T, tt *ui.Tester, label, value string) {
 	t.Helper()
 	scrollSettingsTo(t, tt, label)
+	// The visible text label may sit inside the viewport while its editable
+	// field is still clipped just below it; nudge the scroll until the field
+	// itself is on screen.
+	for i := 0; i < 12; i++ {
+		visible := false
+		for _, a := range tt.AccessAll() {
+			if a.Role == ui.RoleTextField && a.Name == label && a.Bounds.W > 0 && a.Bounds.H > 0 && !a.Offscreen {
+				visible = true
+				break
+			}
+		}
+		if visible {
+			break
+		}
+		panel, ok := tt.Find("设置")
+		if !ok {
+			break
+		}
+		tt.Scroll(ui.Point{X: panel.X + panel.W - 40, Y: panel.Y + panel.H*0.5}, 0, 80)
+		tt.Frame()
+	}
 	clickTextField(t, tt, label)
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type(value)

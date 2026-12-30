@@ -120,7 +120,6 @@ func settingItem(label, hint string, control func()) {
 func settingsCard(title, desc string, body func()) {
 	ui.Column().Style(cardCol, s.Direction(s.Vertical), s.Align(s.Start), s.Gap(space2)).Children(func() {
 		labelledText(title, desc, s.Of(cardTitle))
-		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(s.Palette.Border))
 		ui.Column().Style(s.Width(s.Fill), s.Direction(s.Vertical), s.Align(s.Start), s.Gap(space4)).Children(body)
 	})
 }
@@ -131,17 +130,10 @@ func themePreviewTheme(key string, systemDark bool) *ui.Theme {
 	if t := customTheme(key); t != nil {
 		return t
 	}
-	switch key {
-	case themeDark:
-		return ui.DarkTheme()
-	case themeLight:
-		return ui.LightTheme()
-	default:
-		if systemDark {
-			return ui.DarkTheme()
-		}
-		return ui.LightTheme()
+	if systemDark {
+		return customTheme(themeDark)
 	}
+	return customTheme(themeLight)
 }
 
 // themePreviewGrid renders one selectable miniature window per theme so the
@@ -176,8 +168,8 @@ func themePreviewGrid(selected *ui.Signal[string]) {
 						// Follow-system preview: a split miniature window, half
 						// dark (black) and half light (white), so it reads as
 						// both appearances instead of only the current one.
-						dark := ui.DarkTheme()
-						light := ui.LightTheme()
+						dark := customTheme(themeDark)
+						light := customTheme(themeLight)
 						miniHalf := func(t *ui.Theme) {
 							ui.Column().Style(
 								s.Grow(1), s.Height(s.Fill), s.Background(t.Background),
@@ -267,24 +259,16 @@ func themePreviewGrid(selected *ui.Signal[string]) {
 				)
 			})
 		}
-		// themeGroup renders a titled section with one row of preview cards.
-		themeGroup := func(title string, modes []string) {
-			ui.Column().Style(s.Width(s.Fill), s.Gap(space2)).Children(func() {
-				ui.Text(title).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
-				ui.Row().Style(s.Width(s.Fill), s.Gap(space3), s.Wrap(true)).Children(func() {
-					for _, mode := range modes {
-						themeCard(mode)
-					}
-				})
+		// One row of the three theme cards: follow system, light and dark.
+		ui.Column().Style(s.Width(s.Fill), s.Gap(space3)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(space3), s.Wrap(true)).Children(func() {
+				for _, mode := range themeModes {
+					themeCard(mode)
+				}
 			})
-		}
-		ui.Column().Style(s.Width(s.Fill), s.Gap(space4)).Children(func() {
-			themeGroup(tr("系统主题"), []string{themeSystem})
 			ui.Show(func() bool { return selected.Get() == themeSystem }, func() {
 				ui.Text(tr("跟随系统：按系统外观自动在浅色 / 深色主题间切换")).Style(hintStyle).Tooltip(tr("系统切换浅色 / 深色外观时，应用标题栏、菜单与界面配色同步切换。"))
 			})
-			themeGroup(tr("浅色主题"), lightThemeModes)
-			themeGroup(tr("深色主题"), darkThemeModes)
 		})
 	})
 }
@@ -764,8 +748,7 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 
 		ui.Column().Style(fillCol).Label(tr("设置")).Children(func() {
 			// ---- Header ----
-			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space2), s.Padding(14, 18),
-				s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border)).Children(func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space2), s.Padding(14, 18)).Children(func() {
 				ui.Text(tr("设置")).Style(pageTitle)
 				ui.Spacer()
 				ui.Button(tr("关闭")).Style(ghostBtn).OnClick(func() { open.Set(false) })
@@ -776,7 +759,6 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 				ui.Column().Style(
 					s.Width(196), s.NoShrink(true), s.Height(s.Fill), s.Padding(space2), s.Gap(space0),
 					s.Background(s.Palette.Surface),
-					s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border),
 				).Children(func() {
 					ui.TextInput(search).Placeholder(tr("搜索设置")).Label(tr("搜索设置")).
 						Style(s.Width(s.Fill), s.Margin(0, 0, space2, 0))

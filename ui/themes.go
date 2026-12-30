@@ -16,53 +16,25 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Theme keys persisted in preferences.json. "system", "light" and "dark"
-// keep MyGo's built-in appearance; the others are app-defined palettes
-// inspired by popular editor colour schemes, with flat surfaces and hairline
-// borders.
+// Theme keys persisted in preferences.json. EsDuo offers three themes:
+// follow the system appearance, light and dark. The app-owned light and dark
+// palettes below give all three a consistent borderless look; system follows
+// the OS by switching between the same two palettes.
 const (
-	themeSystem              = "system"
-	themeLight               = "light"
-	themeDark                = "dark"
-	themeOneDarkProFlat      = "one-dark-pro-flat"
-	themeOneDarkProNightFlat = "one-dark-pro-night-flat"
-	themeOneLightFlat        = "one-light-flat"
-	themeGitHubLight         = "github-light"
-	themeGitHubLightFlat     = "github-light-flat"
-	themeNord                = "nord"
-	themeDracula             = "dracula"
-	themeTokyoNight          = "tokyo-night"
-	themeCatppuccinMocha     = "catppuccin-mocha"
-	themeCatppuccinLatte     = "catppuccin-latte"
-	themeSolarizedLight      = "solarized-light"
-	themeGruvboxDark         = "gruvbox-dark"
+	themeSystem = "system"
+	themeLight  = "light"
+	themeDark   = "dark"
 )
 
-// lightThemeModes and darkThemeModes group every curated palette by its
-// brightness so the settings picker can show separate Light and Dark sections.
-var lightThemeModes = []string{
-	themeLight,
-	themeOneLightFlat,
-	themeGitHubLight,
-	themeGitHubLightFlat,
-	themeCatppuccinLatte,
-	themeSolarizedLight,
-}
-
-var darkThemeModes = []string{
-	themeDark,
-	themeOneDarkProFlat,
-	themeOneDarkProNightFlat,
-	themeNord,
-	themeDracula,
-	themeTokyoNight,
-	themeCatppuccinMocha,
-	themeGruvboxDark,
-}
+// lightThemeModes and darkThemeModes list the single light and dark palette;
+// the slices stay separate so the settings picker can group the three cards
+// consistently.
+var lightThemeModes = []string{themeLight}
+var darkThemeModes = []string{themeDark}
 
 // themeModes lists every theme in selector order: follow-system first, then
-// the light group and the dark group.
-var themeModes = append([]string{themeSystem}, append(append([]string{}, lightThemeModes...), darkThemeModes...)...)
+// light and dark.
+var themeModes = []string{themeSystem, themeLight, themeDark}
 
 // themeIndex returns the position of v in themeModes, or 0 (follow system)
 // for an unknown or empty value so stale preferences fall back safely.
@@ -75,73 +47,40 @@ func themeIndex(v string) int {
 	return 0
 }
 
-// themeLabel is the display name of a theme key. Editor palettes keep their
-// proper names in every language; the built-in modes are translated.
+// themeLabel is the display name of a theme key.
 func themeLabel(v string) string {
 	switch v {
 	case themeLight:
 		return tr("浅色")
 	case themeDark:
 		return tr("深色")
-	case themeOneDarkProFlat:
-		return "One Dark Pro Flat"
-	case themeOneDarkProNightFlat:
-		return "One Dark Pro Night Flat"
-	case themeOneLightFlat:
-		return "One Light Flat"
-	case themeGitHubLight:
-		return "GitHub Light"
-	case themeGitHubLightFlat:
-		return "GitHub Light Flat"
-	case themeNord:
-		return "Nord"
-	case themeDracula:
-		return "Dracula"
-	case themeTokyoNight:
-		return "Tokyo Night"
-	case themeCatppuccinMocha:
-		return "Catppuccin Mocha"
-	case themeCatppuccinLatte:
-		return "Catppuccin Latte"
-	case themeSolarizedLight:
-		return "Solarized Light"
-	case themeGruvboxDark:
-		return "Gruvbox Dark"
 	default:
 		return tr("跟随系统")
 	}
 }
 
-// customThemes holds one shared *ui.Theme per custom key. Reusing the same
-// pointer keeps Context.SetTheme a no-op when the same theme is applied again
-// (for example when the view is rebuilt after a language switch).
-var customThemes = map[string]*ui.Theme{
-	themeOneDarkProFlat:      oneDarkProFlatTheme(),
-	themeOneDarkProNightFlat: oneDarkProNightFlatTheme(),
-	themeOneLightFlat:        oneLightFlatTheme(),
-	themeGitHubLight:         githubLightTheme(),
-	themeGitHubLightFlat:     githubLightFlatTheme(),
-	themeNord:                nordTheme(),
-	themeDracula:             draculaTheme(),
-	themeTokyoNight:          tokyoNightTheme(),
-	themeCatppuccinMocha:     catppuccinMochaTheme(),
-	themeCatppuccinLatte:     catppuccinLatteTheme(),
-	themeSolarizedLight:      solarizedLightTheme(),
-	themeGruvboxDark:         gruvboxDarkTheme(),
+// appThemes holds one shared *ui.Theme for the app's light and dark palettes.
+// Reusing the same pointer keeps Context.SetTheme a no-op when the same theme
+// is applied again (for example when the view is rebuilt after a language
+// switch).
+var appThemes = map[string]*ui.Theme{
+	themeLight: newAppLightTheme(),
+	themeDark:  newAppDarkTheme(),
 }
 
-// customTheme returns the app-defined theme for key, or nil for the built-in
-// system / light / dark modes that MyGo's own themes handle.
-func customTheme(key string) *ui.Theme { return customThemes[key] }
+// customTheme returns the app-owned palette for a light or dark theme key, or
+// nil for the built-in system mode that follows the OS appearance.
+func customTheme(key string) *ui.Theme { return appThemes[key] }
 
 // ThemeSourceFor maps a preference value to the native appearance the app
-// asks MyGo for. "system" follows the OS; every other theme pins light or
-// dark so the title bar, window buttons and native menus match the palette.
+// asks MyGo for. "system" follows the OS; light and dark pin the matching
+// native appearance so the title bar, window buttons and native menus match
+// the palette.
 func ThemeSourceFor(key string) mygo.ThemeSource {
 	switch key {
-	case themeLight, themeOneLightFlat, themeGitHubLight, themeGitHubLightFlat, themeCatppuccinLatte, themeSolarizedLight:
+	case themeLight:
 		return mygo.ThemeLight
-	case themeDark, themeOneDarkProFlat, themeOneDarkProNightFlat, themeNord, themeDracula, themeTokyoNight, themeCatppuccinMocha, themeGruvboxDark:
+	case themeDark:
 		return mygo.ThemeDark
 	default:
 		return mygo.ThemeSystem
@@ -149,26 +88,21 @@ func ThemeSourceFor(key string) mygo.ThemeSource {
 }
 
 // applyWindowTheme installs the palette for key on the window whose context
-// is c. The built-in modes hand control back to MyGo (SetTheme(nil)) so the
-// window follows the appearance ThemeSourceFor selected. When a font family
-// preference is given, copies of the resolved themes carry the mapped system
+// is c. The light and dark palettes are installed explicitly; follow-system
+// installs both so the window switches with the OS appearance. When a font
+// family preference is given, copies of the palettes carry the mapped system
 // family so every piece of text in the window uses it.
 func applyWindowTheme(c *ui.Context, key string, fontFamily ...string) {
 	family := ""
 	if len(fontFamily) > 0 {
 		family = resolveFontFamily(fontFamily[0])
 	}
-	if family == "" {
-		if t := customTheme(key); t != nil {
-			c.SetTheme(t)
-			return
-		}
-		c.SetTheme(nil)
-		return
-	}
 	themed := func(base *ui.Theme) *ui.Theme {
 		if base == nil {
 			return nil
+		}
+		if family == "" {
+			return base
 		}
 		t := *base
 		t.Font = family
@@ -176,17 +110,69 @@ func applyWindowTheme(c *ui.Context, key string, fontFamily ...string) {
 	}
 	switch key {
 	case themeLight:
-		c.SetTheme(themed(ui.LightTheme()))
+		c.SetTheme(themed(customTheme(themeLight)))
 	case themeDark:
-		c.SetTheme(themed(ui.DarkTheme()))
+		c.SetTheme(themed(customTheme(themeDark)))
 	default:
-		if t := customTheme(key); t != nil {
-			c.SetTheme(themed(t))
-			return
-		}
-		// Follow the system appearance with both palettes carrying the font.
-		c.SetThemes(themed(ui.LightTheme()), themed(ui.DarkTheme()))
+		c.SetThemes(themed(customTheme(themeLight)), themed(customTheme(themeDark)))
 	}
+}
+
+// newAppLightTheme is EsDuo's light palette: a clean white canvas, softly
+// tinted surfaces and hairlines, and a blue accent that meets WCAG AA on
+// filled controls.
+func newAppLightTheme() *ui.Theme {
+	t := *ui.LightTheme()
+	t.Background = s.Hex("#ffffff")
+	t.Surface = s.Hex("#f6f7f9")
+	t.SurfaceHover = s.Hex("#eef1f4")
+	t.SurfacePressed = s.Hex("#e4e8ed")
+	t.Border = s.Hex("#e3e7ec")
+	t.BorderStrong = s.Hex("#cbd2db")
+	t.Text = s.Hex("#1f2328")
+	t.TextMuted = s.Hex("#5f6875")
+	t.Accent = s.Hex("#2563eb")
+	t.AccentHover = s.Hex("#1d4ed8")
+	t.AccentPressed = s.Hex("#1e40af")
+	t.AccentText = s.Hex("#ffffff")
+	t.InactiveAccent = s.Hex("#98a1b0")
+	t.Danger = s.Hex("#cf3a32")
+	t.Warning = s.Hex("#946200")
+	t.Success = s.Hex("#1a7f37")
+	t.Selection = s.RGBA(37, 99, 235, 0.18)
+	t.Focus = s.RGBA(37, 99, 235, 0.45)
+	t.Scrollbar = s.RGBA(95, 104, 117, 0.35)
+	t.Inverse = s.Hex("#1f2328")
+	t.InverseText = s.Hex("#ffffff")
+	return &t
+}
+
+// newAppDarkTheme is EsDuo's dark palette: a deep neutral canvas with softly
+// lifted surfaces, quiet hairlines and a cool blue accent.
+func newAppDarkTheme() *ui.Theme {
+	t := *ui.DarkTheme()
+	t.Background = s.Hex("#15171b")
+	t.Surface = s.Hex("#1d2026")
+	t.SurfaceHover = s.Hex("#252932")
+	t.SurfacePressed = s.Hex("#2d323d")
+	t.Border = s.Hex("#2a2f38")
+	t.BorderStrong = s.Hex("#3b424e")
+	t.Text = s.Hex("#e8ebf1")
+	t.TextMuted = s.Hex("#9aa3b2")
+	t.Accent = s.Hex("#6ea8fe")
+	t.AccentHover = s.Hex("#8fb6ff")
+	t.AccentPressed = s.Hex("#5b93ee")
+	t.AccentText = s.Hex("#10131a")
+	t.InactiveAccent = s.Hex("#5c6678")
+	t.Danger = s.Hex("#f7768e")
+	t.Warning = s.Hex("#e0af68")
+	t.Success = s.Hex("#9ece6a")
+	t.Selection = s.RGBA(110, 168, 254, 0.28)
+	t.Focus = s.RGBA(110, 168, 254, 0.55)
+	t.Scrollbar = s.RGBA(154, 163, 178, 0.40)
+	t.Inverse = s.Hex("#e8ebf1")
+	t.InverseText = s.Hex("#15171b")
+	return &t
 }
 
 // fontFamilyCandidates maps each preference value to the system font families

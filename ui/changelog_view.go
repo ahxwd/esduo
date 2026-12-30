@@ -43,7 +43,6 @@ func changelogDialog(st *state.AppState, open *ui.Signal[bool]) {
 		ui.Column().Style(fillCol).Children(func() {
 			ui.Row().Style(
 				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space2), s.Padding(14, 18),
-				s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 			).Children(func() {
 				ui.Text(tr("更新日志")).Style(pageTitle)
 				ui.Spacer()

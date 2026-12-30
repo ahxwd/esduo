@@ -38,6 +38,8 @@ Release notes for the current version come first in English, followed by the Chi
 - **Unified themed menus**: the app now draws every context menu and overflow menu in the window with the active theme, including sidebar connection / folder / blank-area menus, the connection row ⋯ menu, row context menus, console presets and tab menus, so their look matches across all palettes instead of mixing system and in-app menus.
 - **Centered sidebar index letter jumps**: long sidebar index lists (20+ entries) show a clickable letter strip; clicking a letter scrolls that letter's first matching index to the center of the sidebar viewport instead of parking it at the bottom edge.
 - **No idle background data pulls**: every cluster operation now closes its HTTP client's idle connections as soon as it finishes, so no keep-alive socket or background probe lingers while the app is idle; no cluster or update refresh runs without an explicit user operation.
+- **Borderless unified layout**: removed the horizontal dividers under the top tab bar, above the status bar and above the sidebar's new-folder footer, plus the panel/card/table/header borders across detail pages; only a faint vertical gradient hairline remains between the sidebar and the workspace.
+- **Three refined themes**: the theme picker now offers only follow-system, light and dark, each refreshed with softer surfaces, quieter hairlines, higher-contrast accents and a clean borderless presentation.
 
 #### Fixes
 - **Detail dialog widths**: node, shard and index detail dialogs now size to about half the application window (overriding MyGo's 560 DIP default max width) so long values and tables display completely.
@@ -79,6 +81,8 @@ Release notes for the current version come first in English, followed by the Chi
 - **统一主题绘制菜单**：窗口内所有右键菜单与更多菜单统一使用当前应用主题自绘，覆盖侧边栏连接 / 文件夹 / 空白区域菜单、连接行 ⋯ 菜单、行右键菜单、任意请求预置菜单与标签菜单，在不同主题下风格一致，不再混用系统菜单与应用浮层。
 - **侧边栏索引字母跳转居中**：索引数量达到 20 个以上时侧边栏显示可点击字母条；点击字母后将该字母匹配的首个索引居中显示在侧边栏视口，不再停在最底部边缘。
 - **空闲不后台拉取数据**：每次集群操作完成后立即关闭 HTTP 客户端的空闲连接，应用空闲时不再保留 keep-alive 连接或后台探测流量；没有用户触发的操作就不会发起集群或更新刷新请求。
+- **无边框统一布局**：移除顶部标签栏下方、底部状态栏上方与侧边栏「新建文件夹」底栏上方的分割线，并去除右侧详情页各卡片、表格与标题栏之间的边框线；仅保留侧边栏与右侧工作区之间一条浅色渐变竖线。
+- **精简并重做三套主题**：主题选择仅保留跟随系统、浅色与深色，三套主题均重新调整了表面层次、更柔和的细线与更高对比度的强调色，整体更统一简洁。
 
 #### 修复
 - **详情对话框宽度**：节点、分片与索引详情对话框现在约为应用窗口宽度的一半（覆盖 MyGo 默认 560 DIP 最大宽度限制），长字段与表格可完整显示。

@@ -652,7 +652,6 @@ func Sidebar(st *state.AppState) {
 		// ---- Bottom: inline folder creator ----
 		ui.Box().Style(
 			s.Width(s.Fill), s.Padding(space2, space2), s.NoShrink(true),
-			s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border),
 		).Children(func() {
 			ui.Show(func() bool { return !folderCreating.Get() }, func() {
 				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(space1)).Children(func() {
@@ -998,7 +997,6 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 		ui.Show(isExpanded, func() {
 			ui.Column().Style(
 				s.Padding(1, 0, 2, 12), s.Gap(space0),
-				s.BorderWidth(0, 0, 0, 1), s.BorderColor(s.Palette.Border),
 			).Children(func() {
 				ui.Show(keepTree, func() {
 					activate := func() { st.ActivateProfile(ui.Current(), p.ID) }

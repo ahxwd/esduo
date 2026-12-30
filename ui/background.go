@@ -17,7 +17,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"mygo-esduo/storage"
@@ -213,20 +212,9 @@ func applyBackgroundBackdropTheme(c *ui.Context, prefs storage.Preferences, dirs
 	}
 	family := prefs.EffectiveFontFamily()
 	key := prefs.Theme
-	if key == "" || key == themeSystem {
-		c.SetThemes(backgroundVariant(ui.LightTheme(), family), backgroundVariant(ui.DarkTheme(), family))
-		return
-	}
 	if base := customTheme(key); base != nil {
 		c.SetTheme(backgroundVariant(base, family))
 		return
 	}
-	switch ThemeSourceFor(key) {
-	case mygo.ThemeLight:
-		c.SetTheme(backgroundVariant(ui.LightTheme(), family))
-	case mygo.ThemeDark:
-		c.SetTheme(backgroundVariant(ui.DarkTheme(), family))
-	default:
-		c.SetThemes(backgroundVariant(ui.LightTheme(), family), backgroundVariant(ui.DarkTheme(), family))
-	}
+	c.SetThemes(backgroundVariant(customTheme(themeLight), family), backgroundVariant(customTheme(themeDark), family))
 }

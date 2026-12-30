@@ -142,7 +142,7 @@ func BrowserView(st *state.AppState, tab state.WorkspaceTab) {
 				res := b.Result.Get()
 				sel := b.Selected.Get()
 				return res == nil || sel < 0 || sel >= len(res.Hits)
-			}).Reset(300).Limits(ui.SplitLimits{FirstMin: 140, SecondMin: 120}).Style(s.Width(s.Fill), s.Height(s.Fill))
+			}).Reset(300).Limits(ui.SplitLimits{FirstMin: 140, SecondMin: 120}).Gap(0).Style(s.Width(s.Fill), s.Height(s.Fill))
 		})
 	})
 }
@@ -300,11 +300,10 @@ func hitDetail(res *es.SearchResult, sel int) {
 
 	root := ui.Column().Style(
 		s.Width(s.Fill), s.Height(s.Fill), s.Radius(radiusLg), s.Overflow(s.Clip),
-		s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		s.Background(s.Palette.Surface),
 	).Children(func() {
 		ui.Row().Style(
 			s.Align(s.Center), s.Gap(space2), s.Padding(6, space3), s.Wrap(true),
-			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 		).Children(func() {
 			ui.Text(tr("文档详情")).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Semibold), muted).
 				Tooltip(tr("支持按表格查看各字段值或原始 JSON；搜索关键字会高亮，字段值可逐个复制。"))
@@ -327,7 +326,6 @@ func hitDetail(res *es.SearchResult, sel int) {
 		})
 		ui.Row().Style(
 			s.Align(s.Center), s.Gap(space2), s.Padding(4, space3), s.Wrap(true),
-			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 		).Children(func() {
 			queryInput := ui.TextInput(query).Placeholder(tr("搜索关键字（高亮显示）")).Label(tr("搜索文档内容")).Style(s.Width(220))
 			ui.Shortcut(ui.Cmd, ui.KeyF, func() { queryInput.Focus() })
@@ -369,11 +367,10 @@ func hitDetail(res *es.SearchResult, sel int) {
 			ui.Show(func() bool { return len(fields.Get()) > 0 }, func() {
 				// A plain field list (not a virtualized table) so keyword
 				// highlights reach each field name and value.
-				ui.Column().Style(s.Grow(1), s.MinHeight(0), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+				ui.Column().Style(s.Grow(1), s.MinHeight(0),
 					s.Radius(radiusMd), s.Background(s.Palette.Surface), s.Overflow(s.Clip)).Children(func() {
 					ui.Row().Style(
 						s.Align(s.Center), s.Gap(space2), s.Padding(4, space3), s.Background(s.Palette.Background),
-						s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 					).Children(func() {
 						ui.Text(tr("字段")).Style(s.Width(190), s.NoShrink(true), sectionTitle)
 						ui.Text(tr("值")).Style(s.Grow(1), sectionTitle)
@@ -390,7 +387,6 @@ func hitDetail(res *es.SearchResult, sel int) {
 								ui.For(shownFields, func(f detailField) string { return f.Name }, func(f detailField) {
 									ui.Row().Style(
 										s.Align(s.Start), s.Gap(space2), s.Padding(4, space3),
-										s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 									).Children(func() {
 										ui.Text(f.Name).Style(s.Width(190), s.NoShrink(true), small, s.FontWeight(s.Medium), s.BreakAll(true))
 										ui.Text(f.Value).Style(s.Grow(1), small, s.BreakAll(true))

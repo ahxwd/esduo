@@ -313,7 +313,7 @@ func dash(v string) string {
 func statTile(label, value, tone string) {
 	ui.Column().Style(
 		s.Gap(space0), s.Padding(space2, space3), s.Radius(radiusMd),
-		s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		s.Background(s.Palette.Background),
 		s.MinWidth(116),
 	).Children(func() {
 		ui.Text(label).Style(tiny, muted)
@@ -331,10 +331,10 @@ func statTile(label, value, tone string) {
 func statTileAction(label, value, tone, accessible string, onClick func()) {
 	ui.Column().Style(
 		s.Gap(space0), s.Padding(space2, space3), s.Radius(radiusMd),
-		s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		s.Background(s.Palette.Background),
 		s.MinWidth(116), s.Cursor(s.CursorPointer),
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.BorderColor(s.Palette.Accent.Alpha(0.45))),
-		s.Focused(s.BorderColor(s.Palette.Accent), s.Shadow(s.BoxShadow{Blur: 6, Color: s.Palette.Accent.Alpha(0.35)})),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Focused(s.Shadow(s.BoxShadow{Blur: 6, Color: s.Palette.Accent.Alpha(0.35)})),
 	).Label(accessible).OnClick(onClick).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space1)).Children(func() {
 			ui.Text(label).Style(tiny, muted)
@@ -381,7 +381,6 @@ func cardToggleBtn(collapsed *ui.Signal[map[string]bool], key, label, tooltip st
 func anomalyChip(label, accessibleLabel, tone string, onClick func()) {
 	style := s.Of(
 		clickRow, s.Padding(space0, space2), s.Gap(space1), s.NoShrink(true),
-		s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		s.Background(toneColor(tone).Alpha(0.10)),
 	)
 	ui.Row().Style(style).Label(accessibleLabel).OnClick(onClick).Children(func() {

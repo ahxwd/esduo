@@ -748,7 +748,6 @@ func tableRowToolbar(label string, q *tableQueryState, cols []tableToolColumn, s
 	ui.Row().Style(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1),
 		s.Padding(space0, space2), s.MinHeight(34),
-		s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 		s.Background(s.Palette.Background),
 	).Children(func() {
 		ui.Text(func() string {

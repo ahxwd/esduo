@@ -18,13 +18,14 @@ import (
 )
 
 func TestThemeModesAndLabels(t *testing.T) {
-	// Every key appears once and resolves back to its own index.
-	seen := map[string]bool{}
-	for i, key := range themeModes {
-		if seen[key] {
-			t.Fatalf("duplicate theme key %q", key)
+	want := []string{themeSystem, themeLight, themeDark}
+	if len(themeModes) != len(want) {
+		t.Fatalf("themeModes = %v, want exactly %v", themeModes, want)
+	}
+	for i, key := range want {
+		if themeModes[i] != key {
+			t.Fatalf("themeModes = %v, want %v", themeModes, want)
 		}
-		seen[key] = true
 		if got := themeIndex(key); got != i {
 			t.Errorf("themeIndex(%q) = %d, want %d", key, got, i)
 		}
@@ -32,8 +33,11 @@ func TestThemeModesAndLabels(t *testing.T) {
 			t.Errorf("themeLabel(%q) is empty", key)
 		}
 	}
-	// Unknown or empty preferences fall back to follow-system.
-	for _, key := range []string{"", "no-such-theme"} {
+	if themeLabel(themeSystem) != "跟随系统" || themeLabel(themeLight) != "浅色" || themeLabel(themeDark) != "深色" {
+		t.Errorf("unexpected labels: %q %q %q", themeLabel(themeSystem), themeLabel(themeLight), themeLabel(themeDark))
+	}
+	// Unknown, empty and legacy theme keys fall back to follow-system.
+	for _, key := range []string{"", "no-such-theme", "one-dark-pro-flat", "nord"} {
 		if got := themeIndex(key); got != 0 {
 			t.Errorf("themeIndex(%q) = %d, want 0 (system)", key, got)
 		}
@@ -41,18 +45,9 @@ func TestThemeModesAndLabels(t *testing.T) {
 			t.Errorf("ThemeSourceFor(%q) = %q, want system", key, got)
 		}
 	}
-	// The new palettes are offered alongside the built-in modes.
-	for _, want := range []string{
-		themeOneDarkProFlat, themeOneDarkProNightFlat, themeOneLightFlat, themeGitHubLight, themeGitHubLightFlat,
-		themeNord, themeDracula, themeTokyoNight, themeCatppuccinMocha, themeCatppuccinLatte, themeSolarizedLight, themeGruvboxDark,
-	} {
-		if !seen[want] {
-			t.Errorf("themeModes is missing %q", want)
-		}
-	}
 }
 
-func TestCustomThemePalettes(t *testing.T) {
+func TestAppThemePalettes(t *testing.T) {
 	cases := []struct {
 		key     string
 		dark    bool
@@ -61,11 +56,8 @@ func TestCustomThemePalettes(t *testing.T) {
 		text    string
 		accent  string
 	}{
-		{themeOneDarkProFlat, true, "#282c34", "#2c313a", "#abb2bf", "#61afef"},
-		{themeOneDarkProNightFlat, true, "#16191d", "#1e2227", "#abb2bf", "#61afef"},
-		{themeOneLightFlat, false, "#fafafa", "#f2f2f3", "#383a42", "#2f63d9"},
-		{themeGitHubLight, false, "#ffffff", "#f6f8fa", "#24292e", "#0969da"},
-		{themeGitHubLightFlat, false, "#ffffff", "#ffffff", "#1f2328", "#0969da"},
+		{themeLight, false, "#ffffff", "#f6f7f9", "#1f2328", "#2563eb"},
+		{themeDark, true, "#15171b", "#1d2026", "#e8ebf1", "#6ea8fe"},
 	}
 	for _, tc := range cases {
 		th := customTheme(tc.key)
@@ -90,11 +82,9 @@ func TestCustomThemePalettes(t *testing.T) {
 		if th.Accent != s.Hex(tc.accent) {
 			t.Errorf("%s Accent = %v, want %s", tc.key, th.Accent, tc.accent)
 		}
-		// Metrics are inherited from the built-in base theme.
 		if th.FontSize <= 0 || th.Radius <= 0 || th.FocusRingWidth <= 0 {
 			t.Errorf("%s lost inherited metrics: %+v", tc.key, th)
 		}
-		// Every token the views paint with must be set.
 		for name, c := range map[string]s.Color{
 			"SurfaceHover": th.SurfaceHover, "SurfacePressed": th.SurfacePressed, "Border": th.Border,
 			"BorderStrong": th.BorderStrong, "TextMuted": th.TextMuted, "AccentHover": th.AccentHover,
@@ -107,45 +97,19 @@ func TestCustomThemePalettes(t *testing.T) {
 			}
 		}
 	}
-	// Built-in modes are left to MyGo's own themes.
-	for _, key := range []string{themeSystem, themeLight, themeDark} {
-		if customTheme(key) != nil {
-			t.Errorf("customTheme(%q) should be nil for a built-in mode", key)
-		}
-	}
-	// Light palettes use dark text on light backgrounds, dark palettes the
-	// other way round.
-	for _, key := range []string{themeOneDarkProFlat, themeOneDarkProNightFlat, themeNord, themeDracula, themeTokyoNight, themeCatppuccinMocha, themeGruvboxDark} {
-		th := customTheme(key)
-		if !th.Dark || th.Background == th.Text {
-			t.Errorf("%s should be a dark palette with readable text", key)
-		}
-	}
-	for _, key := range []string{themeOneLightFlat, themeGitHubLight, themeGitHubLightFlat, themeCatppuccinLatte, themeSolarizedLight} {
-		th := customTheme(key)
-		if th.Background == th.Text {
-			t.Errorf("%s has identical background and text", key)
-		}
+	// Follow-system hands control to the OS appearance instead of a single
+	// fixed custom palette.
+	if customTheme(themeSystem) != nil {
+		t.Error("customTheme(system) should be nil so the window follows the OS")
 	}
 }
 
 func TestThemeSourceFor(t *testing.T) {
 	want := map[string]string{
-		themeSystem:              "system",
-		themeLight:               "light",
-		themeDark:                "dark",
-		themeOneDarkProFlat:      "dark",
-		themeOneDarkProNightFlat: "dark",
-		themeOneLightFlat:        "light",
-		themeGitHubLight:         "light",
-		themeGitHubLightFlat:     "light",
-		themeNord:                "dark",
-		themeDracula:             "dark",
-		themeTokyoNight:          "dark",
-		themeCatppuccinMocha:     "dark",
-		themeCatppuccinLatte:     "light",
-		themeSolarizedLight:      "light",
-		themeGruvboxDark:         "dark",
+		themeSystem: "system",
+		themeLight:  "light",
+		themeDark:   "dark",
+		"unknown":   "system",
 	}
 	for key, src := range want {
 		if got := string(ThemeSourceFor(key)); got != src {
@@ -188,7 +152,7 @@ func checkTesterClean(t *testing.T, tt *ui.Tester) {
 	}
 }
 
-func TestSettingsSelectCustomTheme(t *testing.T) {
+func TestSettingsSelectTheme(t *testing.T) {
 	st := newTestState(t)
 	tt := ui.NewTester(func() { Root(st) }, 1280, 820)
 	t.Cleanup(func() {
@@ -196,85 +160,78 @@ func TestSettingsSelectCustomTheme(t *testing.T) {
 		tt.Close()
 	})
 
-	// The default built-in light theme paints the sidebar with #f4f4f5.
-	if got := sidebarPixel(tt); got != (color.RGBA{0xf4, 0xf4, 0xf5, 0xff}) {
-		t.Errorf("default sidebar pixel = %v, want #f4f4f5", got)
+	// The default follow-system theme resolves to the app light palette.
+	if got := sidebarPixel(tt); got != (color.RGBA{0xf6, 0xf7, 0xf9, 0xff}) {
+		t.Errorf("default sidebar pixel = %v, want #f6f7f9", got)
 	}
 
 	if err := tt.Click("打开设置"); err != nil {
 		t.Fatalf("open settings: %v (texts=%q)", err, tt.Texts())
 	}
 	tt.Frame()
-	for _, label := range []string{"One Dark Pro Flat", "One Dark Pro Night Flat", "One Light Flat", "GitHub Light", "GitHub Light Flat", "Nord", "Dracula", "Tokyo Night", "Catppuccin Mocha", "Catppuccin Latte", "Solarized Light", "Gruvbox Dark"} {
+	for _, label := range []string{"主题：跟随系统", "主题：浅色", "主题：深色"} {
 		if !tt.HasText(label) {
 			t.Fatalf("theme option %q missing; texts=%q", label, tt.Texts())
 		}
 	}
-	if err := tt.Click("主题：One Dark Pro Flat"); err != nil {
-		t.Fatalf("choose One Dark Pro Flat: %v (texts=%q)", err, tt.Texts())
+	for _, gone := range []string{"One Dark Pro Flat", "GitHub Light", "Nord", "Dracula", "Catppuccin Mocha"} {
+		if tt.HasText(gone) {
+			t.Errorf("removed theme %q still listed", gone)
+		}
+	}
+	if err := tt.Click("主题：深色"); err != nil {
+		t.Fatalf("choose dark: %v (texts=%q)", err, tt.Texts())
 	}
 	if err := tt.Click("保存设置"); err != nil {
 		t.Fatalf("save settings: %v (texts=%q)", err, tt.Texts())
 	}
-	waitForTheme(t, tt, "theme applied", func() bool {
-		return sidebarPixel(tt) == (color.RGBA{0x2c, 0x31, 0x3a, 0xff})
+	waitForTheme(t, tt, "dark theme applied", func() bool {
+		return sidebarPixel(tt) == (color.RGBA{0x1d, 0x20, 0x26, 0xff})
 	})
-
-	if got := st.Prefs.Peek().Theme; got != themeOneDarkProFlat {
-		t.Errorf("saved theme = %q, want %q", got, themeOneDarkProFlat)
+	if got := st.Prefs.Peek().Theme; got != themeDark {
+		t.Errorf("saved theme = %q, want %q", got, themeDark)
 	}
 	loaded, err := st.Store.Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := loaded.Preferences.Theme; got != themeOneDarkProFlat {
-		t.Errorf("persisted theme = %q, want %q", got, themeOneDarkProFlat)
+	if got := loaded.Preferences.Theme; got != themeDark {
+		t.Errorf("persisted theme = %q, want %q", got, themeDark)
 	}
 
-	// Switch to a light flat palette and back to follow-system.
-	for _, step := range []struct {
-		label string
-		key   string
-		pixel color.RGBA
-	}{
-		{"GitHub Light Flat", themeGitHubLightFlat, color.RGBA{0xff, 0xff, 0xff, 0xff}},
-		{"One Light Flat", themeOneLightFlat, color.RGBA{0xf2, 0xf2, 0xf3, 0xff}},
-	} {
-		if err := tt.Click("打开设置"); err != nil {
-			t.Fatalf("open settings: %v (texts=%q)", err, tt.Texts())
-		}
-		tt.Frame()
-		if err := tt.Click("主题：" + step.label); err != nil {
-			t.Fatalf("choose %s: %v (texts=%q)", step.label, err, tt.Texts())
-		}
-		if err := tt.Click("保存设置"); err != nil {
-			t.Fatalf("save settings: %v (texts=%q)", err, tt.Texts())
-		}
-		waitForTheme(t, tt, "theme applied "+step.key, func() bool {
-			return sidebarPixel(tt) == step.pixel && st.Prefs.Peek().Theme == step.key
-		})
+	if err := tt.Click("打开设置"); err != nil {
+		t.Fatalf("open settings: %v (texts=%q)", err, tt.Texts())
 	}
+	tt.Frame()
+	if err := tt.Click("主题：浅色"); err != nil {
+		t.Fatalf("choose light: %v (texts=%q)", err, tt.Texts())
+	}
+	if err := tt.Click("保存设置"); err != nil {
+		t.Fatalf("save settings: %v (texts=%q)", err, tt.Texts())
+	}
+	waitForTheme(t, tt, "light theme applied", func() bool {
+		return sidebarPixel(tt) == (color.RGBA{0xf6, 0xf7, 0xf9, 0xff}) && st.Prefs.Peek().Theme == themeLight
+	})
 	checkTesterClean(t, tt)
 }
 
-func TestRootRestoresCustomTheme(t *testing.T) {
+func TestRootRestoresSelectedTheme(t *testing.T) {
 	st := newTestState(t)
 	prefs := st.Prefs.Peek()
-	prefs.Theme = themeGitHubLight
+	prefs.Theme = themeDark
 	st.Prefs.Set(prefs)
 
 	tt := ui.NewTester(func() { Root(st) }, 1280, 820)
 	t.Cleanup(tt.Close)
-	// GitHub Light paints the sidebar with its #f6f8fa Surface token.
-	if got := sidebarPixel(tt); got != (color.RGBA{0xf6, 0xf8, 0xfa, 0xff}) {
-		t.Errorf("restored GitHub Light sidebar pixel = %v, want #f6f8fa", got)
+	if got := sidebarPixel(tt); got != (color.RGBA{0x1d, 0x20, 0x26, 0xff}) {
+		t.Errorf("restored dark sidebar pixel = %v, want #1d2026", got)
 	}
 	checkTesterClean(t, tt)
 }
 
-// TestThemePreviewGroupsLightAndDark verifies the settings picker separates
-// follow-system, light and dark themes into titled sections in that order.
-func TestThemePreviewGroupsLightAndDark(t *testing.T) {
+// TestSettingsShowsOnlyThreeThemes verifies the picker offers exactly the
+// follow-system, light and dark cards.
+func TestSettingsShowsOnlyThreeThemes(t *testing.T) {
 	st := newTestState(t)
 	tt := ui.NewTester(func() { Root(st) }, 1380, 920)
 	t.Cleanup(func() {
@@ -285,32 +242,13 @@ func TestThemePreviewGroupsLightAndDark(t *testing.T) {
 		t.Fatalf("open settings: %v (texts=%q)", err, tt.Texts())
 	}
 	tt.Frame()
-	rect := func(label string) ui.Rect {
-		t.Helper()
-		r, ok := tt.Find(label)
-		if !ok {
-			t.Fatalf("missing %q; texts=%q", label, tt.Texts())
-		}
-		return r
-	}
-	systemHead := rect("系统主题")
-	lightHead := rect("浅色主题")
-	darkHead := rect("深色主题")
-	if !(systemHead.Y < lightHead.Y && lightHead.Y < darkHead.Y) {
-		t.Errorf("section order wrong: system=%.0f light=%.0f dark=%.0f", systemHead.Y, lightHead.Y, darkHead.Y)
-	}
-	if r := rect("主题：跟随系统"); !(r.Y >= systemHead.Y && r.Y < lightHead.Y) {
-		t.Errorf("follow-system card y=%.0f should sit in the system section", r.Y)
-	}
-	for _, label := range []string{"浅色", "One Light Flat", "GitHub Light", "GitHub Light Flat"} {
-		if r := rect("主题：" + label); !(r.Y > lightHead.Y && r.Y < darkHead.Y) {
-			t.Errorf("light card %q y=%.0f should sit between light and dark headings", label, r.Y)
+	for _, label := range []string{"主题：跟随系统", "主题：浅色", "主题：深色"} {
+		if _, ok := tt.Find(label); !ok {
+			t.Fatalf("missing theme card %q; texts=%q", label, tt.Texts())
 		}
 	}
-	for _, label := range []string{"深色", "One Dark Pro Flat", "One Dark Pro Night Flat"} {
-		if r := rect("主题：" + label); !(r.Y > darkHead.Y) {
-			t.Errorf("dark card %q y=%.0f should sit below the dark heading", label, r.Y)
-		}
+	if _, ok := tt.Find("主题：One Dark Pro Flat"); ok {
+		t.Error("removed custom theme card is still shown")
 	}
 	checkTesterClean(t, tt)
 }

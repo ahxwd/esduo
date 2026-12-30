@@ -190,7 +190,7 @@ func Root(st *state.AppState) {
 							Workspace(st)
 						}).Reset(312).
 							Limits(ui.SplitLimits{FirstMin: 240, FirstMax: 480, SecondMin: 760}).
-							Collapsed(sidebarCollapsed).
+							Collapsed(sidebarCollapsed).Gap(0).
 							Style(s.Width(s.Fill), s.Height(s.Fill))
 					})
 					// Fixed bottom status bar: spans the whole window (sidebar
@@ -421,7 +421,6 @@ func statusBarRow(st *state.AppState, extra ...s.Attr) {
 			OnClick(func() { st.ReleaseMemory(ui.Current()) })
 
 		// ---- Fixed rightmost anchor group: [🔍] [🔔 N] [⚙] [🔒] ----
-		ui.Box().Style(s.Width(1), s.Height(16), s.Background(s.Palette.Border), s.NoShrink(true))
 		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space0), s.NoShrink(true)).Children(func() {
 			ui.Button("").Label(tr("全部标签")).Tooltip(tr("按连接 / 环境 / 类型 / 名称搜索并切换到已打开的标签")).
 				Style(statusAnchorBtn).OnClick(func() {
@@ -492,7 +491,7 @@ func emptyWorkspace(st *state.AppState) {
 			ui.Show(func() bool { return st.ActiveProfileID.Get() == "" }, func() {
 				ui.Column().Style(
 					s.Gap(space1), s.Padding(space3, space4), s.Radius(radiusLg),
-					s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+					s.Background(s.Palette.Surface),
 				).Children(func() {
 					ui.Text(tr("① 点击顶部“新建连接”创建连接：填写节点地址（如 http://localhost:9200）与认证方式")).Style(small, muted)
 					ui.Text(tr("② 点击连接行上的“连接”测试并接入集群，自动加载健康状态、节点与索引列表")).Style(small, muted)

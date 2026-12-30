@@ -89,7 +89,7 @@ func ConsoleView(st *state.AppState, tab state.WorkspaceTab) {
 				consoleHistory(d)
 			}, func() {
 				consoleRequest(st, p.ID, d, bodyHint.Get, bodyOK.Get, send)
-			}).Reset(230).Limits(ui.SplitLimits{FirstMin: 160, FirstMax: 360, SecondMin: 420}).Style(s.Width(s.Fill), s.Height(s.Fill))
+			}).Reset(230).Limits(ui.SplitLimits{FirstMin: 160, FirstMax: 360, SecondMin: 420}).Gap(0).Style(s.Width(s.Fill), s.Height(s.Fill))
 		})
 	})
 }
@@ -99,9 +99,8 @@ func ConsoleView(st *state.AppState, tab state.WorkspaceTab) {
 func consoleHistory(d *state.ConsoleData) {
 	ui.Column().Style(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Surface),
-		s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border),
 	).Children(func() {
-		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Padding(space2, space3), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border)).Children(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Padding(space2, space3)).Children(func() {
 			ui.Text(tr("请求历史")).Style(sectionTitle)
 			ui.Text(func() string { return trf("(%d)", len(d.History.Get())) }).Style(tiny, muted)
 			ui.Spacer()
@@ -201,7 +200,7 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 
 		// Response.
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Radius(radiusLg), s.Background(s.Palette.Surface),
-			s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Overflow(s.Clip)).Children(func() {
+			s.Overflow(s.Clip)).Children(func() {
 			// In-results search: highlights matches in the response (JSON or
 			// table view), reports the count and steps previous / next;
 			// Ctrl+F focuses the field without a browser find bar.
@@ -260,7 +259,6 @@ func consoleRequest(st *state.AppState, profileID string, d *state.ConsoleData,
 			})
 			ui.Row().Style(
 				s.Align(s.Center), s.Gap(space2), s.Padding(6, space3), s.Wrap(true),
-				s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 			).Children(func() {
 				ui.Text(tr("响应")).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Semibold), muted)
 				ui.Dynamic(func() {

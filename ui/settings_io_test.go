@@ -21,7 +21,7 @@ func TestSettingsExportImportRoundTrip(t *testing.T) {
 		ActiveProfileID:  "conn-1",
 		SidebarWidth:     300,
 		SidebarCollapsed: true,
-		Theme:            themeOneDarkProFlat,
+		Theme:            themeDark,
 		Language:         "en-US",
 		DefaultSize:      200,
 		AutoConnect:      true,
@@ -66,11 +66,11 @@ func TestSettingsExportImportRoundTrip(t *testing.T) {
 // TestImportSettingsAcceptsBarePreferences verifies a plain preferences object
 // (without the app/kind envelope) is accepted too.
 func TestImportSettingsAcceptsBarePreferences(t *testing.T) {
-	got, err := importSettingsJSON([]byte(`{"theme":"github-light","default_size":500,"font_family":"serif"}`))
+	got, err := importSettingsJSON([]byte(`{"theme":"dark","default_size":500,"font_family":"serif"}`))
 	if err != nil {
 		t.Fatalf("import bare prefs: %v", err)
 	}
-	if got.Theme != themeGitHubLight || got.DefaultSize != 500 || got.FontFamily != "serif" {
+	if got.Theme != themeDark || got.DefaultSize != 500 || got.FontFamily != "serif" {
 		t.Errorf("bare prefs = %+v", got)
 	}
 }

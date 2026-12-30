@@ -179,7 +179,7 @@ func QueryView(st *state.AppState, tab state.WorkspaceTab) {
 				queryBuilder(st, tab.ID, d, run, showDSL)
 			}, func() {
 				queryResults(st, d, selected, detailHeight, run, filter, resultQuery)
-			}).Reset(330).Limits(ui.SplitLimits{FirstMin: 170, SecondMin: 150}).Style(s.Width(s.Fill), s.Height(s.Fill))
+			}).Reset(330).Limits(ui.SplitLimits{FirstMin: 170, SecondMin: 150}).Gap(0).Style(s.Width(s.Fill), s.Height(s.Fill))
 		})
 	})
 }
@@ -303,7 +303,7 @@ func queryClauseRow(st *state.AppState, tabID string, d *state.QueryData, r *sta
 
 	ui.Column().Style(
 		s.Direction(s.Vertical), s.Gap(space2), s.Padding(space2, space3), s.Radius(radiusMd),
-		s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		s.Background(s.Palette.Surface),
 	).Children(func() {
 		ui.Dynamic(func() {
 			op := r.Op.Get()
@@ -482,7 +482,7 @@ func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[in
 							}
 							ui.Column().Style(
 								s.Gap(space0), s.Padding(space2, space3), s.Radius(radiusMd),
-								s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+								s.Background(s.Palette.Background),
 							).Children(func() {
 								ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
 									ui.Text(fmt.Sprintf("#%d", i+1)).Style(tiny, muted)
@@ -513,7 +513,7 @@ func queryResults(st *state.AppState, d *state.QueryData, selected *ui.Signal[in
 				}).Second().Collapsed(func() bool {
 					sel := selected.Get()
 					return sel < 0 || sel >= len(res.Hits)
-				}).Reset(240).Limits(ui.SplitLimits{FirstMin: 120, SecondMin: 110}).Style(s.Width(s.Fill), s.Height(s.Fill))
+				}).Reset(240).Limits(ui.SplitLimits{FirstMin: 120, SecondMin: 110}).Gap(0).Style(s.Width(s.Fill), s.Height(s.Fill))
 			})
 		})
 	})

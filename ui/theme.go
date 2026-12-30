@@ -20,6 +20,19 @@ import (
 	"mygo-esduo/es"
 )
 
+// sidebarDivider is the single remaining pane divider: a very light
+// hairline that fades out smoothly at the top and bottom. It uses the active
+// theme's Border token, so every theme gets its own subtle tint.
+var sidebarDivider = ui.LinearGradient{
+	Angle: 180,
+	Stops: []ui.GradientStop{
+		{Color: s.Palette.Border.Alpha(0), At: 0},
+		{Color: s.Palette.Border.Alpha(0.42), At: 0.08},
+		{Color: s.Palette.Border.Alpha(0.42), At: 0.92},
+		{Color: s.Palette.Border.Alpha(0), At: 1},
+	},
+}
+
 // Design tokens. Layout spacing sits on a 4-point grid (space0 is the only
 // hairline step), radii follow a 4/6/8 scale and controls share one 28px row
 // height; the surface/border bundles below build the hierarchy from quiet
@@ -106,7 +119,8 @@ func rebuildStyles() {
 	sidebarBox = s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Vertical),
 		s.Background(s.Palette.Surface),
-		s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border.Alpha(0.55)),
+		s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Transparent),
+		ui.BorderGradient(sidebarDivider),
 	)
 	mainBox = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Vertical), s.Background(s.Palette.Background))
 
@@ -121,18 +135,16 @@ func rebuildStyles() {
 	topBar = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space2),
 		s.Padding(space1, space4), s.MinHeight(40),
-		s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border.Alpha(0.45)),
 		s.Background(s.Palette.Background),
 	)
 	tabBar = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1),
-		s.Padding(space1, space3), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border.Alpha(0.45)),
+		s.Padding(space1, space3),
 		s.Background(s.Palette.Surface),
 	)
 	statusBar = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space2),
 		s.Padding(0, space2, 0, space3), s.Height(statusBarHeight),
-		s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border.Alpha(0.55)),
 		s.Background(s.Palette.Surface),
 	)
 
@@ -140,10 +152,9 @@ func rebuildStyles() {
 		s.Width(s.Fill), s.Direction(s.Vertical), s.Gap(space2),
 		s.Padding(space3), s.Radius(radiusLg),
 		s.Background(s.Palette.Surface),
-		s.BorderWidth(1), s.BorderColor(s.Palette.Border.Alpha(0.55)),
 	)
 	tableBox = s.Of(
-		s.BorderWidth(1), s.BorderColor(s.Palette.Border.Alpha(0.45)), s.Radius(radiusMd),
+		s.Radius(radiusMd),
 		s.Background(s.Palette.Surface), s.Overflow(s.Clip),
 	)
 	insetBox = s.Of(
