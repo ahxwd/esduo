@@ -19,7 +19,7 @@ EsDuo is a native cross-platform Elasticsearch desktop client built with Go and 
 ![Settings workspace page with theme previews](screenshots/en/05-settings.png)
 
 - **Merged top row**: New Connection, Settings and sidebar toggle on the left; workspace tabs grouped by cluster connection on the right. Right-click a tab to close it or close tabs to the left / right. The empty area drags the window.
-- **Sidebar**: connection search, live stats, folders, connection tree and an inline **＋ New Folder** action. Each connection row shows an expander, status dot, name, compact environment and read-only / writable badges, and a `⋯` menu.
+- **Sidebar**: connection search, live stats, folders nested up to three levels, connection tree and an inline **＋ New Folder** action. Each connection row shows an expander, status dot, name, compact environment and read-only / writable badges, and a `⋯` menu.
 - **Connection tree**: collapsible **Cluster**, **Indices** and **Query & Request** groups. Long index lists show an alphabet anchor strip; the right edge has a wide draggable scrollbar and a right-click shortcut menu.
 - **Workspace**: a coloured environment guard strip at the top, then the active tab or the Settings page. Every table has Filter and Sort controls at its top right; detail dialogs and table texts can be selected and copied.
 - **Status bar**: connection summary and badges, active tab / index context on wide windows, RSS / CPU with **Release**, and the fixed **All tabs / Notifications / Settings / Lock** anchors. **All tabs** switches between open tabs and **Notifications** keeps update, connection and config events.
@@ -35,7 +35,7 @@ Click **New Connection** to open the connection dialog: **Basic info**, **Node a
 - **Authentication**: None, Basic (username / password) or API Key (encoded Base64 or `id:api_key`). Optional **Skip TLS certificate verification** for self-signed test clusters. Passwords and API keys are stored only in `credentials.json` (0600).
 - **Environment & safety**: environment tag (Dev / Test / Staging / Prod; new connections default to **production**), top guard border colour, and **Read-only mode** (on by default). Read-only blocks index writes and mutating Any Request calls before they are sent.
 - **Test and save**: **Test connection** runs configuration validation, node handshake (`GET /`) and cluster health checks step by step; **Save & Connect** connects immediately. Inline errors appear under the matching field.
-- **Folders and rows**: the row `⋯` / right-click menu connects, reconnects, disconnects, edits, duplicates, copies the name / address, moves to a folder (submenu) or deletes. Drag rows onto folders or onto empty sidebar space. Create folders inline at the sidebar bottom; right-click a folder to rename or delete it.
+- **Folders and rows**: the row `⋯` / right-click menu connects, reconnects, disconnects, edits, duplicates, copies the name / address, moves to a folder (submenu) or deletes. Ctrl/Cmd- and Shift-click select multiple rows, then drag the selection onto folders or onto empty sidebar space to move them together. Create folders inline at the sidebar bottom (paths such as `parent/child` are accepted); right-click a folder to create a subfolder, move, rename or delete it, with up to three nested levels.
 
 ## 2. Cluster overview and health diagnostics
 
@@ -52,6 +52,7 @@ The overview is the health dashboard for one connection:
 - **Shard distribution**: a node × index matrix of coloured squares — green STARTED, yellow initializing / recovering, blue relocating, grey unassigned; solid squares are primaries, tinted ones replicas; click a square for shard details.
 - **Shards and indices**: filter shards by index / node / state / reason, toggle **Unready only**, open shard details; index preview supports shared `All / RED / YELLOW / Closed` chips and **View all indices**.
 - **Aliases**: alias names with their related indices.
+- **Pagination and scrolling**: long lists (nodes, disks, shard distribution, unready shards, all shards, index preview and aliases) paginate at the **Default page size** from Settings with First / Previous / Next / Last controls and a page / range summary; the page keeps a single outer scroll.
 
 ![Node detail dialog with attributes and disk breakdown](screenshots/en/08-node-detail.png)
 
@@ -108,7 +109,7 @@ Open **Any Request** from the sidebar. The API address field is prefilled with t
 
 Open **Settings** from the status bar gear anchor. It is an independent workspace page: the sidebar and status bar stay usable, while clicking any tab or sidebar entry closes settings.
 
-- **Appearance**: themes grouped into System / Light / Dark with preview cards, semantic swatches and a check badge. Choose Follow System, Light, Dark, One Dark Pro Flat, One Dark Pro Night Flat, One Light Flat, GitHub Light, GitHub Light Flat, Catppuccin Latte, Solarized Light, Nord, Dracula, Tokyo Night, Catppuccin Mocha or Gruvbox Dark.
+- **Appearance**: only Follow System, Light and Dark remain; all three use the refreshed borderless layout, softer surface hierarchy and higher-contrast accents, with miniature preview cards and a check badge.
 - **App icon**: Default, Dark, Light, Mono or a custom PNG / JPEG image; the new **Es** monogram icon is the default.
 - **Background image**: pick a local PNG / JPEG (max 32 MiB, 8192×8192), preview, clear or restore the default; stored as `background_image` with `0600` permissions and rendered behind translucent panels.
 - **Display and layout**: font family, font size 80–140%, UI zoom 70–160%, window opacity 50–100%; percentage inputs accept a trailing `%` and validate range with explicit errors. Each has a reset button and the footer **Reset to Defaults** restores everything.

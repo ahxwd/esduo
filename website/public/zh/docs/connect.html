@@ -110,7 +110,7 @@
 <li><strong>认证与 TLS</strong>：无认证、Basic（用户名 / 密码）或 API Key（encoded Base64 或 <code>id:api_key</code>）；支持自签名测试环境跳过 TLS 证书校验。密码与 API Key 只保存在 <code>credentials.json</code>（0600）。</li>
 <li><strong>环境与安全</strong>：环境标识（开发 / 测试 / 预发 / 生产，新建默认「生产」）、顶部警戒边框颜色与「只读模式」（默认开启）。只读模式在界面、状态层与请求发送前拦截索引写入与任意请求变更操作。</li>
 <li><strong>测试与保存</strong>：测试连接分步校验配置、节点握手（<code>GET /</code>）与集群健康（<code>_cluster/health</code>），显示每步耗时与结果；「保存并连接」立即建立连接，字段错误就地显示在输入框下方。</li>
-<li><strong>文件夹与连接行</strong>：连接行 <code>⋯</code> / 右键菜单提供连接、重连、断开、编辑、复制、复制名称 / 地址、移动到文件夹（子菜单）与删除；可拖到文件夹或空白区域移动分组。侧边栏底部可内联新建文件夹，右键文件夹可重命名或删除。</li>
+<li><strong>文件夹与连接行</strong>：连接行 <code>⋯</code> / 右键菜单提供连接、重连、断开、编辑、复制、复制名称 / 地址、移动到文件夹（子菜单）与删除；支持 Ctrl/Cmd 与 Shift 多选后拖到文件夹或空白区域批量移动。侧边栏底部可内联新建文件夹（支持 <code>父/子</code> 路径），右键文件夹可新建子文件夹、移动、重命名或删除，最多 3 层嵌套。</li>
 </ul>
         
         <nav class="doc-pager" aria-label="章节导航">

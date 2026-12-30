@@ -3,7 +3,7 @@
 Release notes for the current version come first in English, followed by the Chinese version. This file only contains the latest release; older release notes live on previous GitHub Releases: https://github.com/ahxwd/esduo/releases
 本文件仅保留本次发布的更新日志，英文在前、中文在后；历史版本说明请查看之前的 GitHub Releases：https://github.com/ahxwd/esduo/releases
 
-## v0.2.3 (2026-12-29)
+## v0.2.3 (2026-12-30)
 
 ### English
 
