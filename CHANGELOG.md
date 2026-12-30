@@ -46,6 +46,7 @@ Release notes for the current version come first in English, followed by the Chi
 - **OxideTerm themes and one-click switcher**: Light now uses OxideTerm's Code Light palette and Dark uses Magnetite; every pane shares one unified canvas (`#f8f9fb` in Light, `#17191a` in Dark), and the bottom status bar carries a sun/moon button that flips light and dark mode and persists the choice.
 - **One-click folder connect / disconnect**: sidebar folder menus can batch-connect disconnected connections including nested subfolders (bounded concurrency 3, live progress and cancel) or disconnect every connection in the folder at once while keeping saved profiles and folders; sidebar index names and letter-strip jump anchors share a right-indented column, with the health dot aligned under the 「索引管理」 label.
 - **Separate primary and replica storage**: index storage is now shown as non-replica (primary) store size and replica store size across the cluster info card, overview index preview, index management table and index detail dialog; summaries report total, primary and replica storage separately, and sidebar tooltips include the same breakdown.
+- **Cleaner packages**: source icon assets (`resources/icon.png`, `resources/icon.svg`) are excluded from app bundles and portable archives since the application icon is embedded in the binary and platform manifest/bundle; required OS integration icons remain where the platform installer expects them.
 
 #### Fixes
 - **Detail dialog widths**: node, shard and index detail dialogs now size to about half the application window (overriding MyGo's 560 DIP default max width) so long values and tables display completely.
@@ -95,6 +96,7 @@ Release notes for the current version come first in English, followed by the Chi
 - **OxideTerm 主题与一键切换**：亮色改用 OxideTerm 的 Code Light 配色，深色改用 Magnetite 配色；所有窗格统一使用同一底色（亮色 `#f8f9fb`、深色 `#17191a`），底部状态栏新增太阳 / 月亮按钮可一键切换浅色与深色模式并持久化选择。
 - **文件夹一键连接 / 一键断连**：侧边栏文件夹菜单可一键批量连接该文件夹及子文件夹内未连接的连接（受控并发 3，显示进度并支持取消），或一键断开文件夹内所有连接，同时保留连接配置与文件夹；侧边栏索引名称与字母跳转条统一右缩进到同一列，健康圆点与上方「索引管理」文字对齐。
 - **区分主分片与副本存储**：索引存储大小在集群信息卡片、集群概览索引预览、索引管理表格与索引详情对话框中拆分为主分片（非副本）存储与副本存储；各汇总处分别展示总存储、主分片存储与副本存储，侧边栏索引提示同步展示完整拆分。
+- **精简安装包内容**：由于应用图标已内嵌于二进制及平台清单 / 应用包，`resources/icon.png` 与 `resources/icon.svg` 不再复制到应用包与便携压缩包；平台安装器需要的系统集成图标仍按原方式保留。
 
 #### 修复
 - **详情对话框宽度**：节点、分片与索引详情对话框现在约为应用窗口宽度的一半（覆盖 MyGo 默认 560 DIP 最大宽度限制），长字段与表格可完整显示。

@@ -2,5 +2,6 @@
   "name": "EsDuo",
   "identifier": "dev.esduo.app",
   "version": "0.2.3",
-  "out": "build"
+  "out": "build",
+  "resourcesExclude": ["icon.png", "icon.svg"]
 }
