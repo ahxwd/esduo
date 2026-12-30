@@ -219,7 +219,7 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 							ui.Text(tr("没有符合筛选条件的分片")).Style(hintStyle)
 							return
 						}
-						height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+						height := fitTableHeight(len(shown), 30, 1, len(shown))
 						ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 							cols := []ui.TableColumn{
 								{ID: "shard", Title: tr("分片"), Width: 56, Align: s.End, Sortable: true},

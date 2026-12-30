@@ -600,3 +600,62 @@ func TestIndexManagementTableFillsWorkspaceAndScrollsToLastRow(t *testing.T) {
 		tt.Close()
 	}
 }
+
+// TestOverviewHasNoNestedTableScrolling verifies overview card tables grow to
+// their full row count so only the overview page scrolls, instead of trapping
+// the wheel in an inner table scroll area.
+func TestOverviewHasNoNestedTableScrolling(t *testing.T) {
+	st := newTestState(t)
+	p := sampleProfile()
+	installProfile(t, st, p)
+	markConnected(st, p.ID)
+	shards := make([]es.ShardInfo, 24)
+	for i := range shards {
+		shards[i] = es.ShardInfo{
+			Index: fmt.Sprintf("idx-%02d", i), Shard: 0, Primary: true, State: "STARTED", Node: "node-1",
+		}
+	}
+	ov := demoOverview([]es.IndexSummary{{Name: "idx-00", Health: "green", Status: "open", Pri: 1, Rep: 0}}, shards)
+	seedOverview(t, st, p.ID, ov)
+
+	tt := ui.NewTester(func() { Root(st) }, 1280, 620)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	clickText(t, tt, "集群概览")
+	tt.Frame()
+
+	allShards, ok := tt.Find("全部分片")
+	if !ok {
+		t.Fatalf("missing 全部分片 table; texts=%q", tt.Texts())
+	}
+	// 24 rows * 30 + header must exceed the old 8-row cap (~275).
+	if allShards.H < 600 {
+		t.Fatalf("all-shards table height = %.1f, want full 24 rows (no inner scroll cap)", allShards.H)
+	}
+	// Bring the tall table into the viewport, then scroll with the pointer
+	// over the table: the overview page itself must scroll (the table moves
+	// up), proving the wheel is not trapped in a nested table scroll.
+	pagePt := ui.Point{X: allShards.X + allShards.W/2, Y: 260}
+	for i := 0; i < 30 && allShards.Y > 300; i++ {
+		tt.Scroll(pagePt, 0, 240)
+		tt.Frame()
+		allShards, _ = tt.Find("全部分片")
+	}
+	if allShards.Y > 400 {
+		t.Fatalf("could not scroll overview table into view; Y=%.1f", allShards.Y)
+	}
+	beforeY := allShards.Y
+	pt := ui.Point{X: allShards.X + allShards.W/2, Y: min(max(allShards.Y+120, 120), 520)}
+	for i := 0; i < 4; i++ {
+		tt.Scroll(pt, 0, 300)
+		tt.Frame()
+	}
+	after, ok := tt.Find("全部分片")
+	if !ok {
+		t.Fatalf("table disappeared after scrolling; texts=%q", tt.Texts())
+	}
+	if after.Y >= beforeY {
+		t.Errorf("overview page did not scroll over table: before Y=%.1f after Y=%.1f", beforeY, after.Y)
+	}
+	checkTesterClean(t, tt)
+}

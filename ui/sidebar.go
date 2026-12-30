@@ -1110,14 +1110,19 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 							})
 						})
 						ui.For(filteredIndices, indexRowKey, func(idx es.IndexSummary) {
-							// Left padding (18) plus the status dot (6) and row gap
-							// (4) aligns index names with the 索引管理 label above
-							// (28 left padding, no dot).
-							row := ui.Row().Style(clickRow, s.Padding(0, 6, 0, 18), s.MinHeight(treeRowHeight)).OnClick(func() {
+							// The 22px leading indicator gutter plus the row's 6px
+							// left padding puts every index name at exactly 28px
+							// from the row edge, matching the 索引管理 row above
+							// (which has 28px left padding and no dot).
+							row := ui.Row().Style(clickRow, s.Padding(0, 6, 0, 6), s.Gap(0), s.MinHeight(treeRowHeight)).OnClick(func() {
 								activate()
 								st.OpenBrowserTab(ui.Current(), idx.Name)
 							}).Children(func() {
-								toneDot(indexHealthTone(idx.Health))
+								ui.Row().Style(
+									s.Width(22), s.NoShrink(true), s.Justify(s.End), s.Padding(0, 4, 0, 0),
+								).Children(func() {
+									toneDot(indexHealthTone(idx.Health))
+								})
 								ui.Text(idx.Name).Style(s.Grow(1), small, s.SingleLine(true)).Tooltip(fmt.Sprintf("%s · %s 文档 · %s", idx.Name, formatExact(idx.DocsCount), formatBytes(idx.StoreSizeBytes)))
 								ui.Show(func() bool { return idx.IsClosed() }, func() { pill(tr("关闭"), "warning") })
 								ui.Text(formatExact(idx.DocsCount)).Style(tiny, muted, s.NoWrap(true))

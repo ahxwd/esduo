@@ -99,7 +99,7 @@ func nodeDisksCard(n *es.NodeInfo) {
 				ui.Text(tr("没有符合筛选条件的磁盘")).Style(hintStyle)
 				return
 			}
-			height := fitTableHeight(len(shown), 30, 1, 6)
+			height := fitTableHeight(len(shown), 30, 1, len(shown))
 			ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 				cols := []ui.TableColumn{
 					{ID: "path", Title: tr("路径"), Width: 0, MinWidth: 130, Sortable: true},
@@ -199,7 +199,7 @@ func disksCard(nodes []es.NodeInfo, collapsed *ui.Signal[map[string]bool], query
 					ui.Text(tr("没有符合筛选条件的磁盘")).Style(hintStyle)
 					return
 				}
-				height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+				height := fitTableHeight(len(shown), 30, 1, len(shown))
 				ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 					cols := []ui.TableColumn{
 						{ID: "node", Title: tr("节点"), Width: 130, Sortable: true},
@@ -483,7 +483,7 @@ func shardDistributionCard(ov *es.Overview, open func(es.ShardInfo), collapsed *
 						}
 					}
 				}
-				height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+				height := fitTableHeight(len(shown), 30, 1, len(shown))
 				ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 					cols := []ui.TableColumn{
 						{ID: "node", Title: tr("节点"), Width: 160, Frozen: true, Sortable: true},

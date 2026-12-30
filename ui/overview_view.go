@@ -594,7 +594,7 @@ func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.No
 						ui.Text(tr("没有符合筛选条件的节点")).Style(hintStyle)
 						return
 					}
-					height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+					height := fitTableHeight(len(shown), 30, 1, len(shown))
 					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 						// Column widths keep every header readable inside the
 						// common workspace width; long values truncate with tooltips.
@@ -729,7 +729,7 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 					if len(shown) > limit {
 						shown = shown[:limit]
 					}
-					height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+					height := fitTableHeight(len(shown), 30, 1, len(shown))
 					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 						cols := []ui.TableColumn{
 							{ID: "name", Title: tr("索引名称"), Width: 0, MinWidth: 180, Sortable: true},
@@ -804,7 +804,7 @@ func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[str
 					ui.Text(tr("没有符合筛选条件的分片")).Style(hintStyle)
 					return
 				}
-				height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+				height := fitTableHeight(len(shown), 30, 1, len(shown))
 				ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 					shardsTable(shown, selected, open, tr("未就绪分片"), true, connAddr, query.orders)
 				})
@@ -861,7 +861,7 @@ func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter
 						ui.Text(tr("没有符合筛选条件的分片")).Style(hintStyle)
 						return
 					}
-					height := fitTableHeight(len(shown), 30, 1, fitCap(overviewCardMaxRows, overviewCardMaxRowsNarrow))
+					height := fitTableHeight(len(shown), 30, 1, len(shown))
 					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 						shardsTable(shown, selected, open, tr("全部分片"), false, connAddr, query.orders)
 					})

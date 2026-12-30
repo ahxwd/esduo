@@ -41,6 +41,7 @@ Release notes for the current version come first in English, followed by the Chi
 - **Borderless unified layout**: removed the horizontal dividers under the top tab bar, above the status bar and above the sidebar's new-folder footer, plus the panel/card/table/header borders across detail pages; only a faint vertical gradient hairline remains between the sidebar and the workspace.
 - **Three refined themes**: the theme picker now offers only follow-system, light and dark, each refreshed with softer surfaces, quieter hairlines, higher-contrast accents and a clean borderless presentation.
 - **Index table fills workspace and scrolls to the end**: the index management table now fills the remaining detail-pane height instead of stopping at a fixed row cap and scrolls internally, keeping its bottom and last rows reachable on short and tall windows; right-pane scroll containers also enforce proper minimum heights for long content.
+- **Overview without nested scrolling**: overview card tables (nodes, disks, shard distribution, unready shards, all shards, index preview) now size to their full row count, so the overview page is the only scroll surface and the wheel no longer gets trapped in inner tables; node-disk and index-detail dialog tables follow the same rule.
 
 #### Fixes
 - **Detail dialog widths**: node, shard and index detail dialogs now size to about half the application window (overriding MyGo's 560 DIP default max width) so long values and tables display completely.
@@ -85,6 +86,7 @@ Release notes for the current version come first in English, followed by the Chi
 - **无边框统一布局**：移除顶部标签栏下方、底部状态栏上方与侧边栏「新建文件夹」底栏上方的分割线，并去除右侧详情页各卡片、表格与标题栏之间的边框线；仅保留侧边栏与右侧工作区之间一条浅色渐变竖线。
 - **精简并重做三套主题**：主题选择仅保留跟随系统、浅色与深色，三套主题均重新调整了表面层次、更柔和的细线与更高对比度的强调色，整体更统一简洁。
 - **索引管理表格铺满高度并可滚动到底**：索引管理表格改为填满右侧详情面板剩余高度，不再停在固定行数上限，并在表内滚动，短窗口与高窗口下底部和最后一行均可到达；同时补齐右侧详情滚动容器的最小高度约束，长内容可正常滚动到底。
+- **集群概览去除嵌套滚动**：节点、磁盘、分片分布、未就绪分片、全部分片与索引概览等卡片表格按完整行数展开高度，页面只保留外层滚动，鼠标滚轮不再被困在表格内部；节点磁盘与索引详情弹窗中的表格同步采用同样规则。
 
 #### 修复
 - **详情对话框宽度**：节点、分片与索引详情对话框现在约为应用窗口宽度的一半（覆盖 MyGo 默认 560 DIP 最大宽度限制），长字段与表格可完整显示。
