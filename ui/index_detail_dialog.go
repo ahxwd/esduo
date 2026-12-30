@@ -65,6 +65,7 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 		panel.Style(dialogAboutHalfWindowStyle(920), s.Height(740), s.MaxHeight(820), s.Padding(18), s.Gap(space2))
 		c := ui.Current()
 		shardQuery := newTableQueryState()
+		shardPager := newTablePager()
 		shardCols := pickTableColumns(shardAccessors(connAddrFor(st), func(sh es.ShardInfo) string {
 			ov := rt.Overview.Peek()
 			if ov == nil {
@@ -219,7 +220,8 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 							ui.Text(tr("没有符合筛选条件的分片")).Style(hintStyle)
 							return
 						}
-						height := fitTableHeight(len(shown), 30, 1, len(shown))
+						pageRows, start, end, current, pages := slicePage(shardPager, shown, st.Prefs.Get().EffectiveDefaultSize())
+						height := fitTableHeight(len(pageRows), 30, 1, len(pageRows))
 						ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 							cols := []ui.TableColumn{
 								{ID: "shard", Title: tr("分片"), Width: 56, Align: s.End, Sortable: true},
@@ -230,7 +232,7 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 								{ID: "store", Title: tr("存储"), Width: 90, Align: s.End, Sortable: true},
 								{ID: "location", Title: tr("磁盘位置"), Width: 0, MinWidth: 200, Sortable: true},
 							}
-							tbl := ui.Table(shown, func(sh es.ShardInfo) string { return sh.Key() }, cols, func(sh es.ShardInfo, col int) {
+							tbl := ui.Table(pageRows, func(sh es.ShardInfo) string { return sh.Key() }, cols, func(sh es.ShardInfo, col int) {
 								switch col {
 								case 0:
 									ui.Textf("%d", sh.Shard).Style(small, s.NoWrap(true))
@@ -259,6 +261,7 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 							}).RowHeight(30).SortBy(shardQuery.orders).Label(tr("索引分片磁盘位置")).Style(s.Grow(1), s.MinHeight(0))
 							tbl.Rows.Selectable()
 						})
+						renderTablePager(shardPager.page, current, pages, start, end, len(shown))
 					})
 				})
 			})

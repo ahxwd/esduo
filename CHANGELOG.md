@@ -16,6 +16,7 @@ Release notes for the current version come first in English, followed by the Chi
 - **Top settings action**: a settings button now sits beside the new-connection and sidebar-collapse actions in the merged top chrome row, while the status-bar settings anchor remains available.
 - **Three-level sidebar folders**: folders can be nested up to three levels (paths use `/`); right-click a folder to create a subfolder, rename it, delete it with its subfolders and connections promoted one level, or move it to another folder, and the inline creator accepts paths such as `生产环境/支付团队`.
 - **Sidebar multi-select drag and drop**: Ctrl/Cmd-click toggles rows and Shift-click selects a visible range of connections and folders; dragging a selected row moves the whole selection into a folder or onto blank sidebar space to move it back to the top level.
+- **Paginated overview and detail tables**: cluster overview tables (nodes, disks, shard distribution, unready shards, all shards, index preview and aliases), node-detail disks and index-detail shards now paginate with first / previous / next / last controls and a page / range summary, so thousands or tens of thousands of rows no longer produce an extremely long page; the existing default page size setting now controls these tables too.
 
 #### Improvements
 - **KafkaDuo-style status bar**: adopted KafkaDuo's bottom status bar layout — disambiguated connection title with environment and read-only badges, connection state, wide-window active-tab and index context, auto-lock status, process RSS / CPU sampling with throttled refresh, one-click memory release with result toast / notification, and the fixed all-tabs / notifications / settings / lock anchors.
@@ -61,6 +62,7 @@ Release notes for the current version come first in English, followed by the Chi
 - **顶部设置入口**：在合并顶栏的新建连接与收起 / 展开侧边栏按钮旁新增设置按钮，同时保留底部状态栏的设置入口。
 - **三级侧边栏文件夹**：文件夹最多支持 3 层嵌套（路径使用 `/` 分隔）；右键文件夹可新建子文件夹、重命名、删除（子文件夹与连接上移一级）或移动到其他文件夹，底部内联新建也支持输入 `生产环境/支付团队` 这类路径。
 - **侧边栏多选拖拽**：Ctrl/Cmd 点击切换单行选中，Shift 点击选中可见范围内的连接与文件夹；拖动已选中的行可将整组选中项移入文件夹，或拖到侧边栏空白处移回顶层。
+- **集群概览与详情表格分页**：集群概览中的节点、磁盘、分片分布、未就绪分片、全部分片、索引概览与别名列表，以及节点详情磁盘和索引详情分片表格均支持分页，提供首页 / 上一页 / 下一页 / 末页与页码范围摘要；数千上万条数据不再生成超长页面，设置中的「默认每页条数」同时控制这些表格的分页大小。
 
 #### 提升
 - **参考 KafkaDuo 的底部状态栏**：对齐 KafkaDuo 底部状态栏设计——左侧显示去重连接标题、环境与只读徽标及连接状态，宽屏显示当前标签与索引上下文、自动锁定状态，新增进程 RSS / CPU 采样与节流刷新、一键释放内存及结果通知，右侧保留全部标签 / 通知中心 / 设置 / 锁定锚点。

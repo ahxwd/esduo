@@ -959,8 +959,8 @@ func settingsDialog(st *state.AppState, open *ui.Signal[bool]) {
 
 						case "browse":
 							// Browsing and query defaults.
-							settingsCard(tr("浏览与查询默认值"), tr("仅影响之后新打开的文档浏览与结构化查询标签页；已打开的标签保持当前设置。"), func() {
-								settingItem(tr("默认每页条数"), tr("文档浏览与结构化查询使用 query_string / bool 查询；每页条数范围 1–10000。"), func() {
+							settingsCard(tr("浏览与查询默认值"), tr("文档浏览与结构化查询的新标签页，以及集群概览与详情表格的分页大小都使用这里的默认值。"), func() {
+								settingItem(tr("默认每页条数"), tr("文档浏览、结构化查询与集群概览 / 详情表格共用默认分页大小；范围 1–10000 条。"), func() {
 									ui.TextInput(defaultSize).Placeholder("1–10000").Label(tr("默认每页条数")).Style(s.Width(130))
 								})
 							})

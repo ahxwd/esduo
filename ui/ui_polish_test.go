@@ -659,3 +659,72 @@ func TestOverviewHasNoNestedTableScrolling(t *testing.T) {
 	}
 	checkTesterClean(t, tt)
 }
+
+// TestOverviewPaginationUsesDefaultPageSize verifies that long overview tables
+// paginate at the shared default page size instead of rendering every row on
+// one giant page.
+func TestOverviewPaginationUsesDefaultPageSize(t *testing.T) {
+	st := newTestState(t)
+	p := sampleProfile()
+	installProfile(t, st, p)
+	markConnected(st, p.ID)
+	prefs := st.Prefs.Peek()
+	prefs.DefaultSize = 20
+	st.Prefs.Set(prefs)
+
+	shards := make([]es.ShardInfo, 95)
+	for i := range shards {
+		state := "STARTED"
+		shards[i] = es.ShardInfo{
+			Index: fmt.Sprintf("shard-%02d", i), Shard: 0, Primary: true, State: state, Node: "node-1",
+		}
+	}
+	ov := demoOverview([]es.IndexSummary{{Name: "main-idx", Health: "green", Status: "open", Pri: 1, Rep: 0}}, shards)
+	seedOverview(t, st, p.ID, ov)
+
+	tt := ui.NewTester(func() { Root(st) }, 1280, 700)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	clickText(t, tt, "集群概览")
+	tt.Frame()
+
+	table, ok := tt.Find("全部分片")
+	if !ok {
+		t.Fatalf("missing 全部分片 table; texts=%q", tt.Texts())
+	}
+	// 20 rows * 30 + 33 chrome = 633, not 95 * 30.
+	if table.H > 700 || table.H < 600 {
+		t.Fatalf("all-shards table height = %.1f, want one 20-row page (~633)", table.H)
+	}
+	firstPage := "第 1 / 5 页 · 显示 1–20 / 共 95 条"
+	var next ui.Rect
+	var hasNext bool
+	for i := 0; i < 60; i++ {
+		if tt.HasText(firstPage) {
+			next, hasNext = tt.Find("下一页")
+			if hasNext && next.Y >= 90 && next.Y+next.H <= 650 && next.W > 0 && next.H > 0 {
+				break
+			}
+		}
+		tt.Scroll(ui.Point{X: 700, Y: 300}, 0, 240)
+		tt.Frame()
+	}
+	if !tt.HasText(firstPage) {
+		t.Fatalf("missing first page summary %q", firstPage)
+	}
+	if !hasNext {
+		t.Fatalf("next page button missing; texts=%q", tt.Texts())
+	}
+	tt.ClickAt(next.Center())
+	tt.Frame()
+	if !tt.HasText("第 2 / 5 页 · 显示 21–40 / 共 95 条") {
+		t.Errorf("missing second page summary; texts=%q", tt.Texts())
+	}
+	if _, ok := tt.Find("shard-20"); !ok {
+		t.Errorf("second page should show shard-20; texts=%q", tt.Texts())
+	}
+	if _, ok := tt.Find("shard-00"); ok {
+		t.Errorf("first page row shard-00 should no longer show on page 2")
+	}
+	checkTesterClean(t, tt)
+}

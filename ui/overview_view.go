@@ -186,6 +186,7 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 		return trf("共 %d 个分片 · 已就绪 %d · 未就绪 %d", len(ov.Shards), ready, len(ov.Shards)-ready)
 	}, nil)
 
+	pageSize := func() int { return st.Prefs.Get().EffectiveDefaultSize() }
 	ui.Column().Style(fillCol).Children(func() {
 		ui.Row().Style(topBar).Children(func() {
 			ui.Text(tr("集群概览")).Style(pageTitle)
@@ -243,13 +244,13 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 					// leak pod-internal addresses (node host/IP, shard IP).
 					connAddr := p.DisplayURLs()
 					clusterInfoCard(ov, rt.Info.Get(), connAddr)
-					unassignedShardsCard(unreadyShards, selectedShard, openShard, connAddr, unreadyShardQuery)
-					nodesCard(ov.Nodes, selectedNode, openNode, connAddr, collapsedCards, nodesQuery)
-					disksCard(ov.Nodes, collapsedCards, disksQuery)
-					shardDistributionCard(ov, openShard, collapsedCards, shardDistQuery)
-					allShardsCard(allShards, shardStats, filter, onlyUnready, selectedShard, openShard, connAddr, collapsedCards, allShardsQuery)
+					unassignedShardsCard(unreadyShards, selectedShard, openShard, connAddr, unreadyShardQuery, pageSize)
+					nodesCard(ov.Nodes, selectedNode, openNode, connAddr, collapsedCards, nodesQuery, pageSize)
+					disksCard(ov.Nodes, collapsedCards, disksQuery, pageSize)
+					shardDistributionCard(ov, openShard, collapsedCards, shardDistQuery, pageSize)
+					allShardsCard(allShards, shardStats, filter, onlyUnready, selectedShard, openShard, connAddr, collapsedCards, allShardsQuery, pageSize)
 					indicesPreviewCard(st, ov, p.ID, indexFilter, collapsedCards, indicesPreviewQuery)
-					aliasesCard(ov.Aliases, collapsedCards)
+					aliasesCard(ov.Aliases, collapsedCards, pageSize)
 				})
 			})
 		})
@@ -573,8 +574,9 @@ func clusterInfoCard(ov *es.Overview, info *es.Info, connAddr string) {
 }
 
 func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.NodeInfo), connAddr string,
-	collapsed *ui.Signal[map[string]bool], query *tableQueryState) {
+	collapsed *ui.Signal[map[string]bool], query *tableQueryState, pageSize func() int) {
 	accessors := nodeAccessorsForAddr(connAddr)
+	pager := newTablePager()
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			cardToggleBtn(collapsed, "nodes", tr("展开或收起节点卡片"), tr("展开或收起节点列表"))
@@ -594,7 +596,8 @@ func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.No
 						ui.Text(tr("没有符合筛选条件的节点")).Style(hintStyle)
 						return
 					}
-					height := fitTableHeight(len(shown), 30, 1, len(shown))
+					pageRows, start, end, current, pages := slicePage(pager, shown, pageSize())
+					height := fitTableHeight(len(pageRows), 30, 1, len(pageRows))
 					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 						// Column widths keep every header readable inside the
 						// common workspace width; long values truncate with tooltips.
@@ -620,7 +623,7 @@ func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.No
 							}
 							return formatBytes(used) + "/" + formatBytes(total)
 						}
-						tbl := ui.Table(shown, func(n es.NodeInfo) string { return n.ID }, cols, func(n es.NodeInfo, col int) {
+						tbl := ui.Table(pageRows, func(n es.NodeInfo) string { return n.ID }, cols, func(n es.NodeInfo, col int) {
 							switch cols[col].ID {
 							case "master":
 								if n.Master {
@@ -650,16 +653,18 @@ func nodesCard(nodes []es.NodeInfo, selected *ui.Signal[string], open func(es.No
 						}).RowHeight(30).Select(selected).SortBy(query.orders).OnActivate(open).Label(tr("节点列表")).Style(s.Grow(1), s.MinHeight(0))
 						tbl.Rows.Selectable()
 					})
+					renderTablePager(pager.page, current, pages, start, end, len(shown))
 				})
 			})
 		})
 	})
 }
 
-func aliasesCard(aliases []es.AliasInfo, collapsed *ui.Signal[map[string]bool]) {
+func aliasesCard(aliases []es.AliasInfo, collapsed *ui.Signal[map[string]bool], pageSize func() int) {
 	if len(aliases) == 0 {
 		return
 	}
+	pager := newTablePager()
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2)).Children(func() {
 			cardToggleBtn(collapsed, "aliases", tr("展开或收起别名卡片"), tr("展开或收起别名列表"))
@@ -667,14 +672,18 @@ func aliasesCard(aliases []es.AliasInfo, collapsed *ui.Signal[map[string]bool]) 
 			ui.Text(trf("(%d)", len(aliases))).Style(hintStyle)
 		})
 		ui.Show(func() bool { return cardExpanded(collapsed, "aliases") }, func() {
-			ui.Column().Style(s.Gap(space1)).Children(func() {
-				ui.For(aliases, func(a es.AliasInfo) string { return a.Alias }, func(a es.AliasInfo) {
-					ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Padding(space0, 0)).Children(func() {
-						ui.Text(a.Alias).Style(small, s.FontWeight(s.Medium), s.Width(200), s.NoShrink(true), s.SingleLine(true)).Tooltip(a.Alias)
-						ui.Text(strings.Join(a.Indices, ", ")).Style(small, muted, s.Grow(1), s.SingleLine(true)).Tooltip(strings.Join(a.Indices, ", "))
-						ui.Text(trf("%d 个索引", len(a.Indices))).Style(tiny, muted)
-					})
+			ui.Dynamic(func() {
+				rows, start, end, current, pages := slicePage(pager, aliases, pageSize())
+				ui.Column().Style(s.Gap(space1)).Children(func() {
+					for _, a := range rows {
+						ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Padding(space0, 0)).Children(func() {
+							ui.Text(a.Alias).Style(small, s.FontWeight(s.Medium), s.Width(200), s.NoShrink(true), s.SingleLine(true)).Tooltip(a.Alias)
+							ui.Text(strings.Join(a.Indices, ", ")).Style(small, muted, s.Grow(1), s.SingleLine(true)).Tooltip(strings.Join(a.Indices, ", "))
+							ui.Text(trf("%d 个索引", len(a.Indices))).Style(tiny, muted)
+						})
+					}
 				})
+				renderTablePager(pager.page, current, pages, start, end, len(aliases))
 			})
 		})
 	})
@@ -683,6 +692,7 @@ func aliasesCard(aliases []es.AliasInfo, collapsed *ui.Signal[map[string]bool]) 
 func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, activeFilter *ui.Signal[string],
 	collapsed *ui.Signal[map[string]bool], query *tableQueryState) {
 	accessors := indexPreviewAccessors()
+	pager := newTablePager()
 	var totalDocs, totalStore int64
 	for _, idx := range ov.Indices {
 		totalDocs += idx.DocsCount
@@ -724,12 +734,8 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 						ui.Text(tr("没有匹配的索引")).Style(hintStyle)
 						return
 					}
-					const limit = 10
-					shown := filtered
-					if len(shown) > limit {
-						shown = shown[:limit]
-					}
-					height := fitTableHeight(len(shown), 30, 1, len(shown))
+					pageRows, start, end, current, pages := slicePage(pager, filtered, st.Prefs.Get().EffectiveDefaultSize())
+					height := fitTableHeight(len(pageRows), 30, 1, len(pageRows))
 					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 						cols := []ui.TableColumn{
 							{ID: "name", Title: tr("索引名称"), Width: 0, MinWidth: 180, Sortable: true},
@@ -741,7 +747,7 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 							{ID: "store", Title: tr("存储"), Width: 100, Align: s.End, Sortable: true},
 							{ID: "aliases", Title: tr("别名"), Width: 150, Sortable: true},
 						}
-						tbl := ui.Table(shown, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
+						tbl := ui.Table(pageRows, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
 							switch col {
 							case 0:
 								ui.Text(idx.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(idx.Name)
@@ -772,9 +778,7 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 						}).RowHeight(30).SortBy(query.orders).Label(tr("索引概览")).Style(s.Grow(1), s.MinHeight(0))
 						tbl.Rows.Selectable()
 					})
-					if len(filtered) > limit {
-						ui.Text(trf("仅显示前 %d 个索引，完整列表请前往“索引管理”。", limit)).Style(tiny, muted)
-					}
+					renderTablePager(pager.page, current, pages, start, end, len(filtered))
 				})
 			})
 		})
@@ -784,9 +788,10 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 // unassignedShardsCard lists every shard that is not STARTED with its
 // unassigned reason and the button / row click that opens the explain dialog.
 func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[string], open func(es.ShardInfo), connAddr string,
-	query *tableQueryState) {
+	query *tableQueryState, pageSize func() int) {
 	accessors := pickTableColumns(shardAccessors(connAddr, nil, false),
 		"index", "shard", "type", "state", "unready", "duration", "node", "addr")
+	pager := newTablePager()
 	ui.Show(func() bool { return len(rows.Get()) > 0 }, func() {
 		ui.Column().Style(cardCol).Children(func() {
 			ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
@@ -804,10 +809,12 @@ func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[str
 					ui.Text(tr("没有符合筛选条件的分片")).Style(hintStyle)
 					return
 				}
-				height := fitTableHeight(len(shown), 30, 1, len(shown))
+				pageRows, start, end, current, pages := slicePage(pager, shown, pageSize())
+				height := fitTableHeight(len(pageRows), 30, 1, len(pageRows))
 				ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
-					shardsTable(shown, selected, open, tr("未就绪分片"), true, connAddr, query.orders)
+					shardsTable(pageRows, selected, open, tr("未就绪分片"), true, connAddr, query.orders)
 				})
+				renderTablePager(pager.page, current, pages, start, end, len(shown))
 			})
 		})
 	})
@@ -817,9 +824,10 @@ func unassignedShardsCard(rows *ui.Memo[[]es.ShardInfo], selected *ui.Signal[str
 // text filter plus an "unready only" switch.
 func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter *ui.Signal[string],
 	onlyUnready *ui.Signal[bool], selected *ui.Signal[string], open func(es.ShardInfo), connAddr string,
-	collapsed *ui.Signal[map[string]bool], query *tableQueryState) {
+	collapsed *ui.Signal[map[string]bool], query *tableQueryState, pageSize func() int) {
 	accessors := pickTableColumns(shardAccessors(connAddr, nil, false),
 		"index", "shard", "type", "state", "docs", "store", "unready", "node", "addr")
+	pager := newTablePager()
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			cardToggleBtn(collapsed, "shards", tr("展开或收起分片卡片"), tr("展开或收起全部分片"))
@@ -861,10 +869,12 @@ func allShardsCard(rows *ui.Memo[[]es.ShardInfo], stats *ui.Memo[string], filter
 						ui.Text(tr("没有符合筛选条件的分片")).Style(hintStyle)
 						return
 					}
-					height := fitTableHeight(len(shown), 30, 1, len(shown))
+					pageRows, start, end, current, pages := slicePage(pager, shown, pageSize())
+					height := fitTableHeight(len(pageRows), 30, 1, len(pageRows))
 					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
-						shardsTable(shown, selected, open, tr("全部分片"), false, connAddr, query.orders)
+						shardsTable(pageRows, selected, open, tr("全部分片"), false, connAddr, query.orders)
 					})
+					renderTablePager(pager.page, current, pages, start, end, len(shown))
 				})
 			})
 		})

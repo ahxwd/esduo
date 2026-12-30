@@ -373,7 +373,7 @@ func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 					})
 					ui.Text(tr("客户端始终通过连接地址访问集群；上报主机 / IP / 传输地址是节点在集群内部网络中的地址（K8s 场景下为 pod 内网），外部不可直连，仅用于诊断。")).Style(tiny, muted)
 				})
-				nodeDisksCard(n)
+				nodeDisksCard(n, func() int { return st.Prefs.Get().EffectiveDefaultSize() })
 				ui.Column().Style(cardCol).Children(func() {
 					ui.Text(tr("节点属性（attributes）")).Style(cardTitle)
 					if len(n.Attributes) == 0 {
