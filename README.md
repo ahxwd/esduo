@@ -60,7 +60,7 @@ EsDuo rewrites the Chrome extension **elasticsearch-head** (`webbrowser/es`) int
   - Refresh, Flush
   - Optimize (Force Merge dialog: `max_num_segments`, `only_expunge_deletes`, `flush`)
   - Open / Close index (depending on current state)
-  - Delete index (confirmation required, irreversible)
+  - Delete index (writable connections require secondary confirmation by typing `确认` / `CONFIRM`; read-only connections disable the action)
 
 ### Document browser
 

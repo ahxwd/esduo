@@ -106,7 +106,7 @@
 <li><strong>凭据隔离</strong>：<code>connections.json</code> 只保存非敏感字段；Basic 密码、API Key、应用锁哈希与更新 Token 仅保存在 <code>credentials.json</code>（0600）。</li>
 <li><strong>安全默认值</strong>：新建连接默认生产环境 + 只读模式，环境警戒色同步显示在侧边栏状态点与工作区顶部色条。</li>
 <li><strong>只读拦截</strong>：只读连接在界面禁用写操作，并在状态层与请求发送前再次拦截索引创建 / 删除、打开 / 关闭、Refresh、Flush、Force Merge、别名变更以及任意请求中的 <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> 与会修改状态的 <code>POST</code>（仅放行只读 POST 查询）。</li>
-<li><strong>高风险确认</strong>：删除索引、Force Merge、别名变更等操作需要明确确认，并说明不可恢复的影响。</li>
+<li><strong>高风险确认</strong>：删除索引在非只读连接上需要输入“确认”完成二次确认并说明不可恢复的影响；Force Merge、别名变更等操作需要明确确认。</li>
 <li><strong>本地优先</strong>：应用只访问你配置的 Elasticsearch 节点；仅检查更新、下载更新、打开官网或提交反馈时访问 GitHub。锁定应用会立即断开全部连接并清空工作区标签。</li>
 </ul>
         

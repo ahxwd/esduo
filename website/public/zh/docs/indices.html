@@ -107,7 +107,7 @@
 <ul>
 <li><strong>列</strong>：索引名称、健康、状态、主分片、副本、文档数、已删除文档、主分片存储（非副本）、副本存储、别名与「索引详情」。双击行浏览文档。</li>
 <li><strong>索引详情</strong>：基本信息、<code>GET {index}/_settings?flat_settings=true</code> 全部设置（刷新间隔、创建时间、UUID、版本、存储类型、codec、路由 / 分配等）、可复制的原始设置 JSON，以及基于节点 <code>fs.data[]</code> 的分片磁盘位置表。</li>
-<li><strong>行操作</strong>：浏览文档、管理别名（<code>POST _aliases</code>）、测试分词（<code>POST {index}/_analyze</code>）、刷新（Refresh）、Flush、Optimize（Force Merge）、打开 / 关闭索引与二次确认删除。</li>
+<li><strong>行操作</strong>：浏览文档、管理别名（<code>POST _aliases</code>）、测试分词（<code>POST {index}/_analyze</code>）、刷新（Refresh）、Flush、Optimize（Force Merge）、打开 / 关闭索引与删除索引；非只读连接删除时需在弹窗中输入“确认”后才会执行，只读连接禁用删除入口。</li>
 <li><strong>新建索引</strong>：校验索引名称、主分片数（1–1024）与副本数（0–1024）；副本为 0 时集群健康可能为 YELLOW。</li>
 </ul>
         

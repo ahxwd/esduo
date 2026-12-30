@@ -66,7 +66,7 @@ Open **Index Management** from the sidebar. The table fills the full workspace w
 
 - **Columns**: index name, health, state, primaries, replicas, documents, deleted documents, primary (non-replica) store size, replica store size, aliases and **Index details**. Double-click a row to browse documents.
 - **Index details**: basic info plus `GET {index}/_settings?flat_settings=true` values (refresh interval, creation time, UUID, version, store type, codec, routing and allocation), copyable raw settings JSON and a shard disk-location table derived from each node's `fs.data[]`.
-- **Row actions**: browse documents, manage aliases (`POST _aliases`), test analyzer (`POST {index}/_analyze`), Refresh, Flush, Optimize (Force Merge), open / close index and confirm-guarded delete.
+- **Row actions**: browse documents, manage aliases (`POST _aliases`), test analyzer (`POST {index}/_analyze`), Refresh, Flush, Optimize (Force Merge), open / close index and delete; writable connections require typing `确认` / `CONFIRM` in the secondary confirmation dialog before deletion, while read-only connections disable the delete entry.
 - **New index**: validates the index name, primaries (1–1024) and replicas (0–1024); zero replicas may keep cluster health YELLOW.
 
 ## 4. Document browser, search and export
@@ -158,5 +158,5 @@ Every release publishes standalone binaries, portable packages and installers fo
 - **Credential isolation**: `connections.json` stores only non-sensitive fields; Basic passwords, API keys, the app-lock hash and update tokens live in `credentials.json` with `0600` permissions.
 - **Safe defaults**: new connections default to production + read-only, with the environment guard colour reflected on the sidebar status dot and the workspace top strip.
 - **Read-only interception**: read-only connections disable write actions in the UI and reject them in the state layer and before any request — index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and `PUT` / `DELETE` / `PATCH` plus mutating `POST` in Any Request (only read-only POST queries are allowed).
-- **High-risk confirmations**: deleting indices, Force Merge, alias changes and similar actions require explicit confirmation and explain irreversible impact.
+- **High-risk confirmations**: deleting indices on writable connections requires typing the confirmation word and explains irreversible impact; Force Merge, alias changes and similar actions require explicit confirmation.
 - **Local first**: the app contacts only the Elasticsearch nodes you configure; GitHub is contacted only for update checks, downloads, the website or feedback. Locking disconnects every connection and clears workspace tabs immediately.

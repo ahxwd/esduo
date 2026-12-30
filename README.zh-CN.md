@@ -60,7 +60,7 @@ EsDuo 把 Chrome 扩展版 **elasticsearch-head**（`webbrowser/es`）的集群�
   - 刷新（Refresh）、Flush
   - Optimize（Force Merge 对话框：`max_num_segments`、`only_expunge_deletes`、`flush`）
   - 打开 / 关闭索引（按当前状态显示对应项）
-  - 删除索引（二次确认，不可恢复）
+  - 删除索引（非只读连接需输入确认词“确认”二次确认，不可恢复；只读连接禁用）
 
 ### 文档浏览
 

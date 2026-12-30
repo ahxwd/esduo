@@ -107,7 +107,7 @@
 <ul>
 <li><strong>Columns</strong>: index name, health, state, primaries, replicas, documents, deleted documents, primary (non-replica) store size, replica store size, aliases and <strong>Index details</strong>. Double-click a row to browse documents.</li>
 <li><strong>Index details</strong>: basic info plus <code>GET {index}/_settings?flat_settings=true</code> values (refresh interval, creation time, UUID, version, store type, codec, routing and allocation), copyable raw settings JSON and a shard disk-location table derived from each node&#x27;s <code>fs.data[]</code>.</li>
-<li><strong>Row actions</strong>: browse documents, manage aliases (<code>POST _aliases</code>), test analyzer (<code>POST {index}/_analyze</code>), Refresh, Flush, Optimize (Force Merge), open / close index and confirm-guarded delete.</li>
+<li><strong>Row actions</strong>: browse documents, manage aliases (<code>POST _aliases</code>), test analyzer (<code>POST {index}/_analyze</code>), Refresh, Flush, Optimize (Force Merge), open / close index and delete; writable connections require typing <code>确认</code> / <code>CONFIRM</code> in the secondary confirmation dialog before deletion, while read-only connections disable the delete entry.</li>
 <li><strong>New index</strong>: validates the index name, primaries (1–1024) and replicas (0–1024); zero replicas may keep cluster health YELLOW.</li>
 </ul>
         

@@ -66,7 +66,7 @@ EsDuo 是基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端
 
 - **列**：索引名称、健康、状态、主分片、副本、文档数、已删除文档、主分片存储（非副本）、副本存储、别名与「索引详情」。双击行浏览文档。
 - **索引详情**：基本信息、`GET {index}/_settings?flat_settings=true` 全部设置（刷新间隔、创建时间、UUID、版本、存储类型、codec、路由 / 分配等）、可复制的原始设置 JSON，以及基于节点 `fs.data[]` 的分片磁盘位置表。
-- **行操作**：浏览文档、管理别名（`POST _aliases`）、测试分词（`POST {index}/_analyze`）、刷新（Refresh）、Flush、Optimize（Force Merge）、打开 / 关闭索引与二次确认删除。
+- **行操作**：浏览文档、管理别名（`POST _aliases`）、测试分词（`POST {index}/_analyze`）、刷新（Refresh）、Flush、Optimize（Force Merge）、打开 / 关闭索引与删除索引；非只读连接删除时需在弹窗中输入“确认”后才会执行，只读连接禁用删除入口。
 - **新建索引**：校验索引名称、主分片数（1–1024）与副本数（0–1024）；副本为 0 时集群健康可能为 YELLOW。
 
 ## 4. 文档浏览、检索与导出
@@ -158,5 +158,5 @@ EsDuo 是基于 Go 与 MyGo Native UI 的跨平台 Elasticsearch 桌面客户端
 - **凭据隔离**：`connections.json` 只保存非敏感字段；Basic 密码、API Key、应用锁哈希与更新 Token 仅保存在 `credentials.json`（0600）。
 - **安全默认值**：新建连接默认生产环境 + 只读模式，环境警戒色同步显示在侧边栏状态点与工作区顶部色条。
 - **只读拦截**：只读连接在界面禁用写操作，并在状态层与请求发送前再次拦截索引创建 / 删除、打开 / 关闭、Refresh、Flush、Force Merge、别名变更以及任意请求中的 `PUT` / `DELETE` / `PATCH` 与会修改状态的 `POST`（仅放行只读 POST 查询）。
-- **高风险确认**：删除索引、Force Merge、别名变更等操作需要明确确认，并说明不可恢复的影响。
+- **高风险确认**：删除索引在非只读连接上需要输入“确认”完成二次确认并说明不可恢复的影响；Force Merge、别名变更等操作需要明确确认。
 - **本地优先**：应用只访问你配置的 Elasticsearch 节点；仅检查更新、下载更新、打开官网或提交反馈时访问 GitHub。锁定应用会立即断开全部连接并清空工作区标签。

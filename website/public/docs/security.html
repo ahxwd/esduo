@@ -106,7 +106,7 @@
 <li><strong>Credential isolation</strong>: <code>connections.json</code> stores only non-sensitive fields; Basic passwords, API keys, the app-lock hash and update tokens live in <code>credentials.json</code> with <code>0600</code> permissions.</li>
 <li><strong>Safe defaults</strong>: new connections default to production + read-only, with the environment guard colour reflected on the sidebar status dot and the workspace top strip.</li>
 <li><strong>Read-only interception</strong>: read-only connections disable write actions in the UI and reject them in the state layer and before any request — index create / delete, open / close, Refresh, Flush, Force Merge, alias changes and <code>PUT</code> / <code>DELETE</code> / <code>PATCH</code> plus mutating <code>POST</code> in Any Request (only read-only POST queries are allowed).</li>
-<li><strong>High-risk confirmations</strong>: deleting indices, Force Merge, alias changes and similar actions require explicit confirmation and explain irreversible impact.</li>
+<li><strong>High-risk confirmations</strong>: deleting indices on writable connections requires typing the confirmation word and explains irreversible impact; Force Merge, alias changes and similar actions require explicit confirmation.</li>
 <li><strong>Local first</strong>: the app contacts only the Elasticsearch nodes you configure; GitHub is contacted only for update checks, downloads, the website or feedback. Locking disconnects every connection and clears workspace tabs immediately.</li>
 </ul>
         

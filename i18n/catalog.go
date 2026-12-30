@@ -2273,6 +2273,7 @@ var Catalog = map[string]string{
 	"%d 个空闲成员":                         "%d idle",
 	"当前没有活跃成员":                         "No active members",
 	"确认":                               "CONFIRM",
+	"只读模式已开启，禁止删除索引":                   "Read-only mode is on; deleting indices is blocked",
 	"删除操作不可恢复：请输入“%s”以继续。":             "This delete is irreversible: type “%s” to continue.",
 	"输入确认以删除":                          "Type the confirmation word to delete",
 	"拉取消息 %s（分区=%d 起始=%s 条数=%d 过滤=%q）": "Fetch messages %s (partition=%d start=%s limit=%d filter=%q)",

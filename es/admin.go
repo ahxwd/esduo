@@ -67,6 +67,10 @@ func CreateIndex(ctx context.Context, c *Client, name string, shards, replicas i
 
 // DeleteIndex deletes an index and all of its documents.
 func DeleteIndex(ctx context.Context, c *Client, name string) error {
+	name = strings.TrimSpace(name)
+	if err := ValidateIndexName(name); err != nil {
+		return err
+	}
 	_, err := c.JSON(ctx, "DELETE", indexURL(name), nil, nil)
 	return err
 }

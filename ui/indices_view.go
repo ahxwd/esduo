@@ -316,7 +316,14 @@ func indexRowMenu(m *ui.Menu, st *state.AppState, profileID string, idx es.Index
 		})
 	}
 	m.Separator()
-	m.Item(tr("删除索引…")).Danger().OnClick(func() { deleteTarget.Set(idx.Name) })
+	p, hasProfile := st.Profile(profileID)
+	readOnly := !hasProfile || p.ReadOnly
+	del := m.Item(tr("删除索引…")).Danger()
+	if readOnly {
+		del.Disabled(true).Tooltip(tr("只读模式已开启，禁止删除索引"))
+	} else {
+		del.OnClick(func() { deleteTarget.Set(idx.Name) })
+	}
 }
 
 func createIndexDialog(st *state.AppState, profileID string, open *ui.Signal[bool]) {
@@ -374,17 +381,42 @@ func createIndexDialog(st *state.AppState, profileID string, open *ui.Signal[boo
 }
 
 func deleteIndexDialog(st *state.AppState, profileID string, target *ui.Signal[string]) {
+	typed := ui.NewSignal("")
+	// A confirmation from an earlier index must never enable a later delete.
+	ui.Watch(target.Get, func(name, prev string) {
+		if name != "" && name != prev {
+			typed.Set("")
+		}
+	})
 	appDialogFor(target, st, func(name string, panel ui.Element) {
 		panel.Label(tr("删除索引"))
-		panel.Style(s.Width(480), s.Padding(18), s.Gap(space3))
+		panel.Style(s.Width(500), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
+		p, ok := st.Profile(profileID)
+		readOnly := !ok || p.ReadOnly
+		confirmed := func() bool {
+			return !readOnly && deleteConfirmOK(typed)
+		}
 		ui.Text(tr("删除索引")).Style(pageTitle)
 		ui.Text(fmt.Sprintf(tr("确定删除索引 “%s” 吗？该操作不可恢复，索引中的全部文档与配置都会被删除。"), name)).
 			Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Danger), s.LineHeight(1.5)).Selectable()
+		if readOnly {
+			ui.Text(tr("只读模式已开启，禁止删除索引")).
+				Style(s.FontSize(fs(fontSection)), s.TextColor(s.Palette.Warning))
+		} else {
+			deleteConfirmField(typed, tr("索引"), name)
+		}
 		ui.Row().Style(s.Justify(s.End), s.Gap(space2)).Children(func() {
-			ui.Button(tr("取消")).Style(smallBtn).OnClick(func() { target.Set("") })
-			ui.Button(tr("确认删除")).Style(primaryDanger).OnClick(func() {
+			ui.Button(tr("取消")).Style(smallBtn).OnClick(func() {
+				typed.Set("")
 				target.Set("")
+			})
+			ui.Button(tr("确认删除")).Style(primaryDanger).Disabled(func() bool { return !confirmed() }).OnClick(func() {
+				if !confirmed() {
+					return
+				}
+				target.Set("")
+				typed.Set("")
 				st.DeleteIndex(c, profileID, name)
 			})
 		})
