@@ -148,3 +148,102 @@ func TestDeleteFolderKeepsConnections(t *testing.T) {
 		t.Errorf("p1.Folder after folder delete = %q, want empty", p.Folder)
 	}
 }
+
+func TestNestedFoldersCreateRenameAndLimits(t *testing.T) {
+	st := folderTestState(t)
+	if err := st.CreateFolder(nil, "生产环境/支付团队/核心链路"); err != nil {
+		t.Fatalf("create nested path: %v", err)
+	}
+	folders := st.FolderList()
+	want := []string{"生产环境", "生产环境/支付团队", "生产环境/支付团队/核心链路"}
+	if len(folders) != len(want) {
+		t.Fatalf("FolderList = %v, want %v", folders, want)
+	}
+	for i := range want {
+		if folders[i] != want[i] {
+			t.Fatalf("FolderList = %v, want %v", folders, want)
+		}
+	}
+	if err := st.CreateFolder(nil, "生产环境/支付团队/核心链路/第四层"); err == nil || !strings.Contains(err.Error(), "3 层") {
+		t.Errorf("4-level folder error = %v", err)
+	}
+	if err := st.CreateFolderIn(nil, "生产环境", "子/孙"); err == nil || !strings.Contains(err.Error(), "/") {
+		t.Errorf("slash leaf name error = %v", err)
+	}
+	if err := st.CreateFolderIn(nil, "不存在", "子"); err == nil || !strings.Contains(err.Error(), "父文件夹不存在") {
+		t.Errorf("missing parent error = %v", err)
+	}
+	st.MoveProfileToFolder(nil, "p1", "生产环境/支付团队")
+	if p, _ := st.Profile("p1"); p.Folder != "生产环境/支付团队" {
+		t.Fatalf("p1.Folder = %q", p.Folder)
+	}
+	if err := st.RenameFolder(nil, "生产环境/支付团队", "结算团队"); err != nil {
+		t.Fatalf("rename nested folder: %v", err)
+	}
+	if p, _ := st.Profile("p1"); p.Folder != "生产环境/结算团队" {
+		t.Fatalf("p1.Folder after rename = %q", p.Folder)
+	}
+	folders = st.FolderList()
+	if !strings.Contains(strings.Join(folders, ","), "生产环境/结算团队/核心链路") {
+		t.Fatalf("descendant folder not renamed: %v", folders)
+	}
+}
+
+func TestDeleteNestedFolderMovesUpOneLevel(t *testing.T) {
+	st := folderTestState(t)
+	if err := st.CreateFolder(nil, "A/B/C"); err != nil {
+		t.Fatal(err)
+	}
+	st.MoveProfileToFolder(nil, "p1", "A/B")
+	st.MoveProfileToFolder(nil, "p2", "A/B/C")
+	st.DeleteFolder(nil, "A/B")
+	folders := st.FolderList()
+	joined := strings.Join(folders, ",")
+	if !strings.Contains(joined, "A/C") || strings.Contains(joined, "A/B") {
+		t.Fatalf("folders after delete = %v, want A/C promoted", folders)
+	}
+	if p, _ := st.Profile("p1"); p.Folder != "A" {
+		t.Errorf("p1.Folder = %q, want A", p.Folder)
+	}
+	if p, _ := st.Profile("p2"); p.Folder != "A/C" {
+		t.Errorf("p2.Folder = %q, want A/C", p.Folder)
+	}
+}
+
+func TestMoveFolderAndMoveProfilesBatch(t *testing.T) {
+	st := folderTestState(t)
+	for _, f := range []string{"A", "A/Child", "B", "B/Target"} {
+		if err := st.CreateFolder(nil, f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := st.MoveFolder(nil, "A/Child", "A/Child"); err == nil {
+		t.Error("moving a folder into itself should fail")
+	}
+	if err := st.MoveFolder(nil, "A", "A/Child"); err == nil || !strings.Contains(err.Error(), "子文件夹") {
+		t.Errorf("moving folder into descendant error = %v", err)
+	}
+	if err := st.MoveFolder(nil, "A/Child", "B"); err != nil {
+		t.Fatalf("move child folder: %v", err)
+	}
+	if p, _ := st.Profile("p1"); p.Folder != "" {
+		t.Fatalf("unexpected p1 folder %q", p.Folder)
+	}
+	folders := strings.Join(st.FolderList(), ",")
+	if !strings.Contains(folders, "B/Child") || strings.Contains(folders, "A/Child") {
+		t.Fatalf("folders after move = %s", folders)
+	}
+	if err := st.CreateFolder(nil, "B/Child/Leaf"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.MoveFolder(nil, "B/Child", "B/Target"); err == nil || !strings.Contains(err.Error(), "3 层") {
+		t.Errorf("moving above max depth error = %v", err)
+	}
+	st.MoveProfilesToFolder(nil, []string{"p1", "p2"}, "B/Target")
+	if p1, _ := st.Profile("p1"); p1.Folder != "B/Target" {
+		t.Errorf("p1.Folder = %q", p1.Folder)
+	}
+	if p2, _ := st.Profile("p2"); p2.Folder != "B/Target" {
+		t.Errorf("p2.Folder = %q", p2.Folder)
+	}
+}

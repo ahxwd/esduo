@@ -25,15 +25,168 @@ import (
 type sidebarEntry struct {
 	Key          string
 	Folder       string
+	FolderName   string
+	FolderDepth  int
 	Profile      *es.Profile
 	InFolder     bool
 	ParentFolder string
+}
+
+// sidebarDrag is what a sidebar row drags: the profiles and folder paths of
+// the current selection (or just the pressed row when it is not selected).
+type sidebarDrag struct {
+	Profiles []string
+	Folders  []string
+}
+
+// sidebarSelection keeps the multi-selection of the sidebar tree. Ctrl/Cmd
+// clicks toggle a row, Shift clicks select a visible range, and dragging a
+// selected row carries the whole selection.
+type sidebarSelection struct {
+	st       *state.AppState
+	selected *ui.Signal[map[string]bool]
+	anchor   *ui.Signal[string]
+	entries  *ui.Memo[[]sidebarEntry]
+}
+
+func newSidebarSelection(st *state.AppState, entries *ui.Memo[[]sidebarEntry]) *sidebarSelection {
+	return &sidebarSelection{
+		st:       st,
+		selected: ui.NewSignalFunc(map[string]bool{}, maps.Equal),
+		anchor:   ui.NewSignal(""),
+		entries:  entries,
+	}
+}
+
+func (sel *sidebarSelection) isSelected(key string) bool {
+	return sel.selected.Get()[key]
+}
+
+func (sel *sidebarSelection) clear() {
+	if len(sel.selected.Peek()) > 0 {
+		sel.selected.Set(map[string]bool{})
+	}
+	sel.anchor.Set("")
+}
+
+func (sel *sidebarSelection) apply(key string, mods ui.Modifiers) {
+	entries := sel.entries.Peek()
+	cur := sel.selected.Peek()
+	next := map[string]bool{}
+	if mods&(ui.Cmd|ui.Ctrl) != 0 {
+		for k, v := range cur {
+			if v {
+				next[k] = true
+			}
+		}
+		if next[key] {
+			delete(next, key)
+		} else {
+			next[key] = true
+		}
+		sel.anchor.Set(key)
+	} else if mods&ui.Shift != 0 {
+		anchor := sel.anchor.Peek()
+		ai, ki := -1, -1
+		for i, e := range entries {
+			if e.Key == anchor {
+				ai = i
+			}
+			if e.Key == key {
+				ki = i
+			}
+		}
+		if ai < 0 || ki < 0 {
+			next[key] = true
+			if anchor == "" {
+				sel.anchor.Set(key)
+			}
+		} else {
+			if ai > ki {
+				ai, ki = ki, ai
+			}
+			for i := ai; i <= ki; i++ {
+				e := entries[i]
+				if e.Folder != "" || e.Profile != nil {
+					next[e.Key] = true
+				}
+			}
+		}
+	} else {
+		next[key] = true
+		sel.anchor.Set(key)
+	}
+	sel.selected.Set(next)
+}
+
+// dragValue returns the drag payload for rowKey: the whole selection when the
+// row is selected, otherwise just that row.
+func (sel *sidebarSelection) dragValue(rowKey string) sidebarDrag {
+	keys := []string{rowKey}
+	cur := sel.selected.Peek()
+	if cur[rowKey] {
+		keys = keys[:0]
+		for _, e := range sel.entries.Peek() {
+			if cur[e.Key] {
+				keys = append(keys, e.Key)
+			}
+		}
+	}
+	drag := sidebarDrag{}
+	for _, key := range keys {
+		switch {
+		case strings.HasPrefix(key, "profile:"):
+			drag.Profiles = append(drag.Profiles, strings.TrimPrefix(key, "profile:"))
+		case strings.HasPrefix(key, "folder:"):
+			drag.Folders = append(drag.Folders, strings.TrimPrefix(key, "folder:"))
+		}
+	}
+	return sel.compactDrag(drag)
+}
+
+// compactDrag drops selections already carried by a selected folder subtree,
+// so moving a folder and its child profile together does not move the child
+// twice.
+func (sel *sidebarSelection) compactDrag(drag sidebarDrag) sidebarDrag {
+	folders := make([]string, 0, len(drag.Folders))
+	for _, f := range drag.Folders {
+		covered := false
+		for _, g := range drag.Folders {
+			if g != f && strings.HasPrefix(f, g+"/") {
+				covered = true
+				break
+			}
+		}
+		if !covered {
+			folders = append(folders, f)
+		}
+	}
+	profiles := make([]string, 0, len(drag.Profiles))
+	for _, id := range drag.Profiles {
+		p, ok := sel.st.Profile(id)
+		if !ok {
+			continue
+		}
+		pf := state.NormalizeFolderPath(p.Folder)
+		inside := false
+		for _, f := range folders {
+			if pf == f || strings.HasPrefix(pf, f+"/") {
+				inside = true
+				break
+			}
+		}
+		if !inside {
+			profiles = append(profiles, id)
+		}
+	}
+	return sidebarDrag{Profiles: profiles, Folders: folders}
 }
 
 // folderEdit is the dialog payload for creating (Original empty) or renaming
 // an existing sidebar folder.
 type folderEdit struct {
 	Original string
+	Parent   string
 }
 
 // Sidebar renders the left navigation: a searchable connection list that
@@ -126,57 +279,85 @@ func Sidebar(st *state.AppState) {
 		}
 		return out
 	}, nil)
-	// sidebarEntries flattens folders and connections into one list: each
-	// user-created folder header is followed by its connections, then the
-	// unfiled connections at the top level. Search filters connections and
-	// hides folders with no matches.
+	// sidebarEntries flattens the nested folders and connections into one
+	// display list: folder headers (indented by depth) come before their
+	// subfolders and connections, and unfiled connections sit at the top
+	// level after the folders. Search filters connections and hides folders
+	// whose subtree has no matches while auto-expanding the rest.
 	sidebarEntries := ui.NewMemoFunc(func() []sidebarEntry {
 		filtered := filteredProfiles.Get()
 		_ = st.Profiles.Get()
+		_ = st.Prefs.Get()
 		_ = collapsedFolders.Get()
 		q := strings.ToLower(strings.TrimSpace(connFilter.Get()))
+		folders := st.FolderList()
+		children := map[string][]string{}
+		var roots []string
+		for _, f := range folders {
+			parent := state.FolderParent(f)
+			if parent == "" {
+				roots = append(roots, f)
+			} else {
+				children[parent] = append(children[parent], f)
+			}
+		}
 		byFolder := map[string][]es.Profile{}
 		var unfiled []es.Profile
 		for _, p := range filtered {
-			if f := strings.TrimSpace(p.Folder); f != "" {
+			if f := state.NormalizeFolderPath(p.Folder); f != "" {
 				byFolder[f] = append(byFolder[f], p)
 			} else {
 				unfiled = append(unfiled, p)
 			}
 		}
-		seen := map[string]bool{}
-		var folders []string
-		for _, f := range st.Prefs.Get().ConnectionFolders {
-			f = strings.TrimSpace(f)
-			if f != "" && !seen[f] {
-				seen[f] = true
-				folders = append(folders, f)
+		matchMemo := map[string]bool{}
+		var hasMatch func(string) bool
+		hasMatch = func(folder string) bool {
+			if v, ok := matchMemo[folder]; ok {
+				return v
 			}
-		}
-		for _, p := range st.Profiles.Get() {
-			f := strings.TrimSpace(p.Folder)
-			if f != "" && !seen[f] {
-				seen[f] = true
-				folders = append(folders, f)
+			matched := len(byFolder[folder]) > 0
+			if !matched {
+				for _, child := range children[folder] {
+					if hasMatch(child) {
+						matched = true
+						break
+					}
+				}
 			}
+			matchMemo[folder] = matched
+			return matched
 		}
 		out := make([]sidebarEntry, 0, len(filtered)+len(folders))
-		for _, f := range folders {
-			items := byFolder[f]
-			if q != "" && len(items) == 0 {
-				continue
+		var walk func(string, int)
+		walk = func(folder string, depth int) {
+			out = append(out, sidebarEntry{
+				Key: "folder:" + folder, Folder: folder,
+				FolderName: state.FolderBaseName(folder), FolderDepth: depth,
+			})
+			if q == "" && collapsedFolders.Get()[folder] {
+				return
 			}
-			out = append(out, sidebarEntry{Key: "folder:" + f, Folder: f})
-			// While searching, matched connections are always shown even if
-			// the folder is collapsed: the search auto-expands every folder
-			// that holds a match instead of silently hiding it.
-			if q == "" && collapsedFolders.Get()[f] {
-				continue
+			for _, child := range children[folder] {
+				if q != "" && !hasMatch(child) {
+					continue
+				}
+				walk(child, depth+1)
 			}
+			items := byFolder[folder]
 			for i := range items {
 				p := items[i]
-				out = append(out, sidebarEntry{Key: "profile:" + p.ID, Profile: &p, InFolder: true, ParentFolder: f})
+				out = append(out, sidebarEntry{
+					Key: "profile:" + p.ID, Profile: &p,
+					InFolder: true, ParentFolder: folder,
+				})
 			}
+		}
+		for _, root := range roots {
+			if q != "" && !hasMatch(root) {
+				continue
+			}
+			walk(root, 1)
 		}
 		for i := range unfiled {
 			p := unfiled[i]
@@ -184,6 +365,23 @@ func Sidebar(st *state.AppState) {
 		}
 		return out
 	}, nil)
+	selection := newSidebarSelection(st, sidebarEntries)
+	ui.Watch(connFilter.Get, func(_, _ string) { selection.clear() })
+	applyDrop := func(drag sidebarDrag, target string) {
+		dragOverFolder.Set("")
+		c := ui.Current()
+		for _, f := range drag.Folders {
+			if err := st.MoveFolder(c, f, target); err != nil {
+				if c != nil {
+					c.AddToast(ui.Toast{Title: tr("无法移动文件夹"), Description: err.Error(), Type: "error"})
+				}
+			}
+		}
+		if len(drag.Profiles) > 0 {
+			st.MoveProfilesToFolder(c, drag.Profiles, target)
+		}
+		selection.clear()
+	}
 	anyExpanded := func() bool {
 		exp := expanded.Get()
 		for _, p := range st.Profiles.Get() {
@@ -333,17 +531,15 @@ func Sidebar(st *state.AppState) {
 					blankMenuPos.Set(ev.Window)
 					blankMenu.Set(true)
 				}
-			}).OnDrop[string](func(id string, at ui.Point) {
-				dragOverFolder.Set("")
-				st.MoveProfileToFolder(ui.Current(), id, "")
+			}).OnDrop[sidebarDrag](func(drag sidebarDrag, at ui.Point) {
+				applyDrop(drag, "")
 			})
 			treeScroll := ui.ScrollView().Style(
 				s.Width(s.Fill), s.Height(s.Fill),
 				// Keep rows clear of the right-edge scrollbar shortcut strip.
 				s.Padding(0, space4, space2, space2), s.Gap(space1),
-			).OnDrop[string](func(id string, at ui.Point) {
-				dragOverFolder.Set("")
-				st.MoveProfileToFolder(ui.Current(), id, "")
+			).OnDrop[sidebarDrag](func(drag sidebarDrag, at ui.Point) {
+				applyDrop(drag, "")
 			})
 			treeScrollEl = treeScroll
 			treeScroll.ScrollbarStyle(sidebarScrollbarStyle()).KeepScrollbars(true).
@@ -359,9 +555,8 @@ func Sidebar(st *state.AppState) {
 				// blank-area backdrop; dropping on the top-level list moves a
 				// connection out of its folder.
 				ui.Column().Style(s.Width(s.Fill)).OnHover(func(bool) {}).
-					OnDrop[string](func(id string, at ui.Point) {
-					dragOverFolder.Set("")
-					st.MoveProfileToFolder(ui.Current(), id, "")
+					OnDrop[sidebarDrag](func(drag sidebarDrag, at ui.Point) {
+					applyDrop(drag, "")
 				}).Children(func() {
 					ui.Show(func() bool { return len(st.Profiles.Get()) == 0 }, func() {
 						ui.Box().Style(s.Padding(space2, space2)).Children(func() {
@@ -379,7 +574,7 @@ func Sidebar(st *state.AppState) {
 						if e.Folder != "" {
 							folderRow(st, e.Folder, collapsedFolders, folderEditor, confirmDeleteFolder, dragOverFolder, func() bool {
 								return strings.TrimSpace(connFilter.Get()) != ""
-							})
+							}, selection, applyDrop)
 							return
 						}
 						if e.Profile == nil {
@@ -389,7 +584,7 @@ func Sidebar(st *state.AppState) {
 							func(p es.Profile) {
 								cp := p.Clone()
 								editing.Set(&cp)
-							}, func(id string) { confirmDeleteProfile.Set(id) }, e.InFolder, e.ParentFolder, dragOverFolder, profileAnchors)
+							}, func(id string) { confirmDeleteProfile.Set(id) }, e.InFolder, e.ParentFolder, dragOverFolder, profileAnchors, selection, applyDrop)
 					})
 				})
 			})
@@ -507,7 +702,8 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 	collapsedSections *ui.Signal[map[string]bool], indexFilter *ui.Signal[string],
 	indexSearchOpen *ui.Signal[map[string]bool],
 	edit func(es.Profile), askDelete func(string), inFolder bool, folder string,
-	dragOverFolder *ui.Signal[string], profileAnchors *anchorRegistry) {
+	dragOverFolder *ui.Signal[string], profileAnchors *anchorRegistry,
+	selection *sidebarSelection, applyDrop func(sidebarDrag, string)) {
 	isExpanded := func() bool { return expanded.Get()[p.ID] }
 	rt := st.Runtime(p.ID)
 	sectionKey := func(kind string) string { return p.ID + ":" + kind }
@@ -567,11 +763,18 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 	// a double click: the first click still toggles, the second one connects
 	// a disconnected profile instead of toggling the tree back.
 	multiClick := false
+	profileKey := "profile:" + p.ID
 	rowClick := func() {
+		mods := ui.Current().Modifiers()
+		if mods&(ui.Cmd|ui.Ctrl|ui.Shift) != 0 {
+			selection.apply(profileKey, mods)
+			return
+		}
 		if multiClick {
 			multiClick = false
 			return
 		}
+		selection.apply(profileKey, 0)
 		toggleExpanded()
 	}
 	filteredIndices := ui.NewMemoFunc(func() []es.IndexSummary {
@@ -601,19 +804,20 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 		return anchorLetters(names)
 	}, nil)
 	folderItems := func(m *ui.Menu) {
+		currentFolder := state.NormalizeFolderPath(p.Folder)
 		folders := st.FolderList()
 		targets := make([]string, 0, len(folders))
 		for _, f := range folders {
-			if f != p.Folder {
+			if f != currentFolder {
 				targets = append(targets, f)
 			}
 		}
-		if len(targets) == 0 && p.Folder == "" {
+		if len(targets) == 0 && currentFolder == "" {
 			return
 		}
 		m.Separator()
 		m.Submenu(tr("移动到文件夹"), func(sm *ui.Menu) {
-			if p.Folder != "" {
+			if currentFolder != "" {
 				sm.Item(tr("移出文件夹")).OnClick(func() { st.MoveProfileToFolder(ui.Current(), p.ID, "") })
 				if len(targets) > 0 {
 					sm.Separator()
@@ -698,25 +902,32 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 		m.Separator()
 		m.Item(tr("删除连接")).Danger().Disabled(busy).OnClick(func() { askDelete(p.ID) })
 	}
+	targetFolder := state.NormalizeFolderPath(folder)
 	treeStyle := s.Of(s.Gap(space0))
 	if inFolder {
-		treeStyle = s.Of(treeStyle, s.Padding(0, 0, 0, 10))
+		left := 10 + float32(state.FolderDepth(targetFolder)-1)*folderIndent
+		if left < 10 {
+			left = 10
+		}
+		treeStyle = s.Of(treeStyle, s.Padding(0, 0, 0, left))
 	}
 	tree := ui.Column().Style(treeStyle)
-	if folder != "" {
-		// A connection row inside a folder accepts drops for that folder, so
-		// dragging onto any part of a folder's tree files the connection there.
-		tree = tree.OnDragOver[string](func(id string, over bool) {
-			if over {
-				dragOverFolder.Set(folder)
-			} else if dragOverFolder.Peek() == folder {
+	// A connection row takes drops for its containing folder (the top level
+	// when the connection is unfiled), so dragging onto part of a folder's
+	// tree files the dragged connections / folders there.
+	tree = tree.OnDragOver[sidebarDrag](func(drag sidebarDrag, over bool) {
+		if over {
+			if targetFolder == "" {
 				dragOverFolder.Set("")
+			} else {
+				dragOverFolder.Set(targetFolder)
 			}
-		}).OnDrop[string](func(id string, at ui.Point) {
+		} else if dragOverFolder.Peek() == targetFolder {
 			dragOverFolder.Set("")
-			st.MoveProfileToFolder(ui.Current(), id, folder)
-		})
-	}
+		}
+	}).OnDrop[sidebarDrag](func(drag sidebarDrag, at ui.Point) {
+		applyDrop(drag, targetFolder)
+	})
 	tree.Children(func() {
 		// Header: one compact line with expander, status dot, name and the
 		// ⋯ menu. Connect, reconnect and disconnect live in the right-click
@@ -727,6 +938,9 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space0), s.Padding(2, 4), s.Radius(radiusMd),
 			s.BorderWidth(1), s.BorderColor(s.Transparent),
 			s.Hover(s.Background(s.Palette.SurfaceHover)),
+			s.When(func() bool { return selection.isSelected(profileKey) }, s.Of(
+				s.Background(s.Palette.Accent.Alpha(0.14)), s.BorderColor(s.Palette.Accent.Alpha(0.45)),
+			)),
 			s.When(active, rowSelected),
 		).ContextMenu(contextMenu).Children(func() {
 			ui.Row().Style(
@@ -742,7 +956,9 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 							st.ConnectProfile(ui.Current(), p.ID)
 						}
 					}
-				}).OnClick(rowClick).Drag(p.ID).Children(func() {
+				}).OnClick(rowClick).DragFrom(func() any {
+				return selection.dragValue(profileKey)
+			}).Children(func() {
 				ui.Box().Style(
 					s.Width(16), s.Height(16), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 					s.TextColor(s.Palette.TextMuted),
@@ -896,7 +1112,10 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 							})
 						})
 						ui.For(filteredIndices, indexRowKey, func(idx es.IndexSummary) {
-							row := ui.Row().Style(clickRow, s.Padding(0, 6), s.MinHeight(treeRowHeight)).OnClick(func() {
+							// Left padding (18) plus the status dot (6) and row gap
+							// (4) aligns index names with the 索引管理 label above
+							// (28 left padding, no dot).
+							row := ui.Row().Style(clickRow, s.Padding(0, 6, 0, 18), s.MinHeight(treeRowHeight)).OnClick(func() {
 								activate()
 								st.OpenBrowserTab(ui.Current(), idx.Name)
 							}).Children(func() {
@@ -944,10 +1163,15 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 }
 
 // folderRow renders one user-created sidebar folder: chevron, folder icon,
-// name and the number of connections it contains. It is a drop target for
-// dragged connections and offers rename / delete in its context menu.
+// name and the number of connections in its subtree. It is a drop target for
+// dragged connections and folders and offers subfolder creation, rename,
+// delete and move actions in its context menu.
 func folderRow(st *state.AppState, name string, collapsed *ui.Signal[map[string]bool],
-	editor *ui.Signal[*folderEdit], askDelete *ui.Signal[string], dragOver *ui.Signal[string], searching func() bool) {
+	editor *ui.Signal[*folderEdit], askDelete *ui.Signal[string], dragOver *ui.Signal[string],
+	searching func() bool, selection *sidebarSelection, applyDrop func(sidebarDrag, string)) {
+	name = state.NormalizeFolderPath(name)
+	depth := state.FolderDepth(name)
+	key := "folder:" + name
 	isCollapsed := func() bool { return !searching() && collapsed.Get()[name] }
 	toggle := func() {
 		if searching() {
@@ -967,32 +1191,90 @@ func folderRow(st *state.AppState, name string, collapsed *ui.Signal[map[string]
 	countInFolder := func() int {
 		n := 0
 		for _, p := range st.Profiles.Get() {
-			if strings.TrimSpace(p.Folder) == name {
+			pf := state.NormalizeFolderPath(p.Folder)
+			if pf == name || strings.HasPrefix(pf, name+"/") {
 				n++
 			}
 		}
 		return n
 	}
+	moveTargets := func() []string {
+		folders := st.FolderList()
+		var targets []string
+		subDepth := depth
+		for _, f := range folders {
+			if strings.HasPrefix(f, name+"/") && state.FolderDepth(f) > subDepth {
+				subDepth = state.FolderDepth(f)
+			}
+		}
+		height := subDepth - depth
+		for _, f := range folders {
+			if f == name || strings.HasPrefix(f, name+"/") || state.FolderParent(f) == state.FolderParent(name) {
+				continue
+			}
+			if state.FolderDepth(f)+1+height > state.MaxFolderDepth {
+				continue
+			}
+			targets = append(targets, f)
+		}
+		return targets
+	}
 	ui.Row().Style(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1), s.Padding(0, space1), s.Radius(radiusMd),
-		s.MinHeight(treeRowHeight),
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space1),
+		s.Padding(0, space1, 0, space1+float32(depth-1)*folderIndent),
+		s.Radius(radiusMd), s.MinHeight(treeRowHeight),
 		s.BorderWidth(1), s.BorderColor(s.Transparent),
 		s.Cursor(s.CursorPointer), s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.When(func() bool { return selection.isSelected(key) }, s.Of(
+			s.Background(s.Palette.Accent.Alpha(0.14)), s.BorderColor(s.Palette.Accent.Alpha(0.45)),
+		)),
 		s.When(func() bool { return dragOver.Get() == name }, s.Of(
 			s.Background(s.Palette.Accent.Alpha(0.12)), s.BorderColor(s.Palette.Accent),
 		)),
-	).Label(tr("展开或收起文件夹 ") + name).ContextMenu(func(m *ui.Menu) {
+	).Label(tr("展开或收起文件夹 ") + name).Tooltip(name).ContextMenu(func(m *ui.Menu) {
+		m.Item(tr("新建子文件夹")).Disabled(depth >= state.MaxFolderDepth).OnClick(func() {
+			editor.Set(&folderEdit{Parent: name})
+		})
+		m.Separator()
 		m.Item(tr("重命名文件夹")).OnClick(func() { editor.Set(&folderEdit{Original: name}) })
 		m.Item(tr("删除文件夹")).Danger().OnClick(func() { askDelete.Set(name) })
-	}).OnClick(toggle).OnDragOver[string](func(id string, over bool) {
+		targets := moveTargets()
+		if parent := state.FolderParent(name); parent != "" || len(targets) > 0 {
+			m.Separator()
+			if parent != "" {
+				m.Item(tr("移出文件夹")).OnClick(func() {
+					_ = st.MoveFolder(ui.Current(), name, "")
+				})
+			}
+			if len(targets) > 0 {
+				m.Submenu(tr("移动到文件夹"), func(sm *ui.Menu) {
+					for _, folder := range targets {
+						target := folder
+						sm.Item(target).OnClick(func() {
+							_ = st.MoveFolder(ui.Current(), name, target)
+						})
+					}
+				})
+			}
+		}
+	}).OnClick(func() {
+		mods := ui.Current().Modifiers()
+		if mods&(ui.Cmd|ui.Ctrl|ui.Shift) != 0 {
+			selection.apply(key, mods)
+			return
+		}
+		selection.apply(key, 0)
+		toggle()
+	}).DragFrom(func() any {
+		return selection.dragValue(key)
+	}).OnDragOver[sidebarDrag](func(drag sidebarDrag, over bool) {
 		if over {
 			dragOver.Set(name)
 		} else if dragOver.Peek() == name {
 			dragOver.Set("")
 		}
-	}).OnDrop[string](func(id string, at ui.Point) {
-		dragOver.Set("")
-		st.MoveProfileToFolder(ui.Current(), id, name)
+	}).OnDrop[sidebarDrag](func(drag sidebarDrag, at ui.Point) {
+		applyDrop(drag, name)
 	}).Children(func() {
 		ui.Box().Style(
 			s.Width(16), s.Height(16), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
@@ -1005,7 +1287,7 @@ func folderRow(st *state.AppState, name string, collapsed *ui.Signal[map[string]
 			})
 		})
 		ui.Icon(iconFolder).Style(s.Width(13), s.Height(13), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
-		ui.Text(name).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true)).Tooltip(name)
+		ui.Text(state.FolderBaseName(name)).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true)).Tooltip(name)
 		ui.Text(func() string { return fmt.Sprintf("(%d)", countInFolder()) }).Style(tiny, muted, s.NoWrap(true), s.Padding(0, 4, 0, 0))
 	})
 }
@@ -1028,19 +1310,24 @@ func folderEditorDialog(st *state.AppState, editor *ui.Signal[*folderEdit]) {
 		panel.Label(tr("文件夹"))
 		panel.Style(s.Width(420), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
-		name := ui.NewSignal(ed.Original)
-		errSig := ui.NewSignal("")
 		renaming := ed.Original != ""
+		name := ui.NewSignal(ed.Original)
+		if renaming {
+			name.Set(state.FolderBaseName(ed.Original))
+		}
+		errSig := ui.NewSignal("")
 		title := tr("新建文件夹")
 		if renaming {
 			title = tr("重命名文件夹")
+		} else if ed.Parent != "" {
+			title = tr("新建子文件夹")
 		}
 		submit := func() {
 			var err error
 			if renaming {
 				err = st.RenameFolder(c, ed.Original, name.Peek())
 			} else {
-				err = st.CreateFolder(c, name.Peek())
+				err = st.CreateFolderIn(c, ed.Parent, name.Peek())
 			}
 			if err != nil {
 				errSig.Set(err.Error())
@@ -1049,7 +1336,10 @@ func folderEditorDialog(st *state.AppState, editor *ui.Signal[*folderEdit]) {
 			editor.Set(nil)
 		}
 		ui.Text(title).Style(pageTitle)
-		ui.Text(tr("文件夹用于按环境、团队或项目对连接分组；右键文件夹可重命名或删除，右键连接可移动到文件夹。")).Style(hintStyle, s.LineHeight(1.5))
+		if ed.Parent != "" && !renaming {
+			ui.Text(fmt.Sprintf(tr("父文件夹：%s（当前第 %d 层，最多 %d 层）"), ed.Parent, state.FolderDepth(ed.Parent)+1, state.MaxFolderDepth)).Style(hintStyle)
+		}
+		ui.Text(tr("文件夹用于按环境、团队或项目对连接分组；最多支持 3 层嵌套（用 / 分隔，例如 生产环境/支付团队），右键文件夹可新建子文件夹、一键连接或删除，右键连接可移动到文件夹。")).Style(hintStyle, s.LineHeight(1.5))
 		ui.Text(tr("文件夹名称 *")).Style(fieldLabelStyle)
 		ui.TextInput(name).Placeholder(tr("例如 生产环境 / 支付团队")).OnSubmit(submit).Label(tr("文件夹名称")).Style(s.Width(s.Fill))
 		errorBanner(func() string { return errSig.Get() })
@@ -1066,7 +1356,7 @@ func confirmDeleteFolderDialog(st *state.AppState, folder *ui.Signal[string]) {
 		panel.Style(s.Width(420), s.Padding(18), s.Gap(space3))
 		c := ui.Current()
 		ui.Text(tr("删除文件夹")).Style(pageTitle)
-		ui.Text(fmt.Sprintf(tr("确定删除文件夹 “%s” 吗？文件夹内的连接不会被删除，只会移回顶层列表。"), name)).
+		ui.Text(fmt.Sprintf(tr("确定删除文件夹 “%s” 吗？文件夹内的连接不会被删除，子文件夹和连接会上移一级；若它是顶层文件夹，则其中的项移到顶层列表。"), name)).
 			Style(s.FontSize(fs(fontSection)))
 		ui.Row().Style(s.Justify(s.End), s.Gap(space2)).Children(func() {
 			ui.Button(tr("取消")).Style(smallBtn).OnClick(func() { folder.Set("") })
@@ -1105,6 +1395,10 @@ func confirmDeleteProfileDialog(st *state.AppState, id *ui.Signal[string]) {
 		})
 	})
 }
+
+// folderIndent is how far each nested folder level indents its row and
+// connection tree.
+const folderIndent float32 = 12
 
 // anchorStripMinRows is the smallest list the letter strip is worth showing
 // for; below it the strip would only add clutter.

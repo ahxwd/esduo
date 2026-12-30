@@ -14,6 +14,8 @@ Release notes for the current version come first in English, followed by the Chi
 - **Copyable details and dialogs**: detail dialogs, key-value detail rows, read-only JSON / log views and table cells can now be selected, copied with Cmd/Ctrl+C and right-click Copy / Select All, covering node, shard and index details, settings, changelog and result tables.
 - **Cluster-grouped top tabs**: the top tab strip groups open tabs by cluster connection; each group shows the connection status dot, environment badge, name and tab count, and clicking any tab automatically switches the active profile and sidebar group.
 - **Top settings action**: a settings button now sits beside the new-connection and sidebar-collapse actions in the merged top chrome row, while the status-bar settings anchor remains available.
+- **Three-level sidebar folders**: folders can be nested up to three levels (paths use `/`); right-click a folder to create a subfolder, rename it, delete it with its subfolders and connections promoted one level, or move it to another folder, and the inline creator accepts paths such as `生产环境/支付团队`.
+- **Sidebar multi-select drag and drop**: Ctrl/Cmd-click toggles rows and Shift-click selects a visible range of connections and folders; dragging a selected row moves the whole selection into a folder or onto blank sidebar space to move it back to the top level.
 
 #### Improvements
 - **KafkaDuo-style status bar**: adopted KafkaDuo's bottom status bar layout — disambiguated connection title with environment and read-only badges, connection state, wide-window active-tab and index context, auto-lock status, process RSS / CPU sampling with throttled refresh, one-click memory release with result toast / notification, and the fixed all-tabs / notifications / settings / lock anchors.
@@ -42,6 +44,7 @@ Release notes for the current version come first in English, followed by the Chi
 - **Index management layout**: the index table now fills the full workspace width instead of leaving half the page blank.
 - **Any Request layout**: moved Format JSON into the request-body card, removed the duplicate send button so only one Send Request action remains, and added count / watermark presets (`_cat/count`, `_count`, index `_count`, cluster settings watermarks and `_nodes/stats/fs`).
 - **Test stability**: fixed the macOS `/private/var` symlink expectation in the self-install test.
+- **Sidebar index alignment**: sidebar index names now share the same left edge as the 索引管理 row above them.
 
 ### 中文
 
@@ -52,6 +55,8 @@ Release notes for the current version come first in English, followed by the Chi
 - **详情与对话框开放复制**：详情对话框、键值详情行、只读 JSON / 日志视图与表格单元格均支持拖选、Cmd/Ctrl+C 复制以及右键「复制 / 全选」，覆盖节点、分片与索引详情、设置、更新日志及结果表格。
 - **顶部标签按集群分组**：顶部标签栏按连接集群分组展示已打开标签，每个分组显示连接状态点、环境徽标、连接名与标签数；点击任意标签自动切换到所属连接及对应侧边栏分组。
 - **顶部设置入口**：在合并顶栏的新建连接与收起 / 展开侧边栏按钮旁新增设置按钮，同时保留底部状态栏的设置入口。
+- **三级侧边栏文件夹**：文件夹最多支持 3 层嵌套（路径使用 `/` 分隔）；右键文件夹可新建子文件夹、重命名、删除（子文件夹与连接上移一级）或移动到其他文件夹，底部内联新建也支持输入 `生产环境/支付团队` 这类路径。
+- **侧边栏多选拖拽**：Ctrl/Cmd 点击切换单行选中，Shift 点击选中可见范围内的连接与文件夹；拖动已选中的行可将整组选中项移入文件夹，或拖到侧边栏空白处移回顶层。
 
 #### 提升
 - **参考 KafkaDuo 的底部状态栏**：对齐 KafkaDuo 底部状态栏设计——左侧显示去重连接标题、环境与只读徽标及连接状态，宽屏显示当前标签与索引上下文、自动锁定状态，新增进程 RSS / CPU 采样与节流刷新、一键释放内存及结果通知，右侧保留全部标签 / 通知中心 / 设置 / 锁定锚点。
@@ -80,3 +85,4 @@ Release notes for the current version come first in English, followed by the Chi
 - **索引管理页面布局**：索引表格铺满整个右侧工作区宽度，不再剩余一半空白。
 - **任意请求页面布局**：将「格式化 JSON」移入请求体卡片，移除重复发送按钮仅保留一个「发送请求」，并补充 count 相关预置（`_cat/count`、`_count`、索引 `_count`）、集群设置水位线查询与 `_nodes/stats/fs`。
 - **测试稳定性**：修复自更新测试在 macOS `/private/var` 符号链接路径下的断言。
+- **侧边栏索引对齐**：侧边栏索引名称现在与上方「索引管理」文字左对齐。
