@@ -550,3 +550,53 @@ func TestOverviewTablesFitWorkspace(t *testing.T) {
 	}
 	checkTesterClean(t, tt)
 }
+
+// TestIndexManagementTableFillsWorkspaceAndScrollsToLastRow guards the index
+// table layout: it must extend to the bottom of the detail pane (not stop at
+// a fixed row cap) and still scroll internally to the last row on short
+// windows without pushing the table bottom under the status bar.
+func TestIndexManagementTableFillsWorkspaceAndScrollsToLastRow(t *testing.T) {
+	st := newTestState(t)
+	p := sampleProfile()
+	installProfile(t, st, p)
+	markConnected(st, p.ID)
+	names := make([]string, 40)
+	for i := range names {
+		names[i] = fmt.Sprintf("idx-%02d", i)
+	}
+	seedSidebarIndices(st, p.ID, names)
+
+	for _, h := range []float32{720, 520} {
+		tt := ui.NewTester(func() { Root(st) }, 1280, h)
+		tt.Frame()
+		clickText(t, tt, "索引管理")
+		tt.Frame()
+		table, ok := tt.Find("索引列表")
+		if !ok {
+			t.Fatalf("h=%.0f: index table missing; texts=%q", h, tt.Texts())
+		}
+		bottom := table.Y + table.H
+		if bottom < h-statusBarHeight-16 || bottom > h-statusBarHeight {
+			t.Errorf("h=%.0f: table bottom = %.1f, want near workspace bottom %.1f", h, bottom, h-statusBarHeight)
+		}
+		pt := ui.Point{X: table.X + table.W/2, Y: table.Y + table.H/2}
+		for i := 0; i < 8; i++ {
+			tt.Scroll(pt, 0, 1000)
+			tt.Frame()
+		}
+		found := false
+		for _, a := range tt.AccessAll() {
+			if a.Role == ui.RoleText && a.Name == "idx-39" && a.Bounds.X >= table.X && a.Bounds.W > 0 && a.Bounds.H > 0 {
+				if a.Bounds.Y+a.Bounds.H > bottom {
+					t.Errorf("h=%.0f: last row is clipped below table bottom: %+v bottom=%.1f", h, a.Bounds, bottom)
+				}
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("h=%.0f: last index row not visible after scrolling to bottom", h)
+		}
+		tt.Close()
+	}
+}

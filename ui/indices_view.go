@@ -181,8 +181,10 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 			errorBanner(func() string { return rt.OverviewError.Get() })
 		})
 
-		// Table area: the table hugs its rows (capped) and scrolls inside.
-		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(space2, space4, space3, space4)).Children(func() {
+		// Table area: the index table fills the remaining workspace height
+		// and scrolls internally, so its bottom always stays visible and it
+		// reaches the bottom of the detail pane on tall windows.
+		ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(space2, space4, space3, space4)).Children(func() {
 			ui.Show(func() bool {
 				return rt.Overview.Get() == nil && !rt.OverviewLoading.Get() && rt.OverviewError.Get() == ""
 			}, func() {
@@ -210,13 +212,8 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 					})
 				})
 				ui.Show(func() bool { return len(rows.Get()) > 0 }, func() {
-					ui.Dynamic(func() {
-						shown := rows.Get()
-						if len(shown) == 0 {
-							return
-						}
-						height := fitTableHeight(len(shown), 30, 1, fitCap(detailTableMaxRows, detailTableMaxRowsNarrow))
-						ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+						ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 							cols := []ui.TableColumn{
 								{ID: "name", Title: tr("索引名称"), Width: 0, MinWidth: 200, Sortable: true},
 								{ID: "health", Title: tr("健康"), Width: 84, Sortable: true},
@@ -229,7 +226,7 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 								{ID: "aliases", Title: tr("别名"), Width: 180, Sortable: true},
 								{Title: tr("详情"), Width: 104},
 							}
-							tbl := ui.Table(shown, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
+							tbl := ui.Table(rows, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
 								switch col {
 								case 0:
 									ui.Text(idx.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(idx.Name)
@@ -270,7 +267,7 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 								CellMenu(func(m *ui.Menu, idx es.IndexSummary, col int) {
 									indexRowMenu(m, st, p.ID, idx, c, aliasTarget, analyzeTarget, forceTarget, deleteTarget, openDetail)
 								}).
-								Style(s.Grow(1), s.MinHeight(0))
+								Style(s.Width(s.Fill), s.Height(s.Fill))
 							tbl.Rows.Selectable()
 						})
 					})

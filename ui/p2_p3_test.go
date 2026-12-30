@@ -221,9 +221,10 @@ func TestIndicesPageFiltersAndDynamicHeight(t *testing.T) {
 			t.Fatalf("indices toolbar missing %q; texts=%q", label, tt.Texts())
 		}
 	}
-	// Three rows: the table hugs its content instead of filling the page.
-	if rect, ok := tt.Find("索引列表"); ok && rect.H > 170 {
-		t.Errorf("index table should hug 3 rows, got height %.1f", rect.H)
+	// The index table fills the remaining workspace height so its bottom is
+	// always visible and long lists scroll inside the table.
+	if rect, ok := tt.Find("索引列表"); !ok || rect.H < 600 {
+		t.Errorf("index table should fill the workspace height, got %+v", rect)
 	}
 	if err := tt.Click("过滤索引"); err != nil {
 		t.Fatalf("focus index filter: %v", err)

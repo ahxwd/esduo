@@ -88,7 +88,7 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 			})
 		})
 
-		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Selectable().Children(func() {
+		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Selectable().Children(func() {
 			ui.Column().Style(s.Gap(space3)).Children(func() {
 				ui.Column().Style(cardCol).Children(func() {
 					ui.Text(tr("索引基本信息")).Style(cardTitle)

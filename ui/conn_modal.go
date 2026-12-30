@@ -235,7 +235,7 @@ func connEditor(st *state.AppState, editing *ui.Signal[*es.Profile]) {
 				ui.Text(tr("配置 Elasticsearch 节点地址、认证与 TLS 选项；用户名密码 / API Key 保存在独立的凭据文件中。")).Style(hintStyle)
 			})
 
-			ui.ScrollView().Style(s.Grow(1), s.Padding(space2, space4), s.Gap(space3)).Children(func() {
+			ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(space2, space4), s.Gap(space3)).Children(func() {
 				// Basic info.
 				ui.Column().Style(cardCol).Children(func() {
 					ui.Text(tr("基础信息")).Style(cardTitle)

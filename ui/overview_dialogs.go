@@ -350,7 +350,7 @@ func nodeDetailDialog(st *state.AppState, target *ui.Signal[*es.NodeInfo]) {
 			}
 			pill(n.RoleSummary(), "")
 		})
-		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Selectable().Children(func() {
+		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Selectable().Children(func() {
 			ui.Column().Style(s.Gap(space3)).Children(func() {
 				ui.Column().Style(cardCol).Children(func() {
 					ui.Text(tr("节点参数")).Style(cardTitle)
@@ -432,7 +432,7 @@ func shardDetailDialog(st *state.AppState, target *ui.Signal[*shardTarget],
 			}
 		})
 
-		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(space3)).Selectable().Children(func() {
+		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(space3)).Selectable().Children(func() {
 			// Basic shard parameters.
 			ui.Column().Style(cardCol).Children(func() {
 				ui.Text(tr("分片参数")).Style(cardTitle)

@@ -221,7 +221,7 @@ func OverviewView(st *state.AppState, tab state.WorkspaceTab) {
 			errorBanner(func() string { return rt.OverviewError.Get() })
 		})
 
-		ui.ScrollView().Style(s.Grow(1), s.Padding(space3, space4), s.Gap(space3)).Children(func() {
+		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(space3, space4), s.Gap(space3)).Children(func() {
 			ui.Show(func() bool { return rt.Overview.Get() == nil && rt.OverviewLoading.Get() }, func() {
 				ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Padding(space4, 0)).Children(func() {
 					ui.Spinner().Style(s.Width(16), s.Height(16))

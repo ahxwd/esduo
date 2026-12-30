@@ -106,7 +106,7 @@ func consoleHistory(d *state.ConsoleData) {
 			ui.Spacer()
 			ui.Text(tr("最多保留 100 条")).Style(tiny, muted)
 		})
-		ui.ScrollView().Style(s.Grow(1), s.Padding(space1, space1), s.Gap(space0)).Children(func() {
+		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(space1, space1), s.Gap(space0)).Children(func() {
 			ui.Show(func() bool { return len(d.History.Get()) == 0 }, func() {
 				ui.Box().Style(s.Padding(space2, space2)).Children(func() {
 					ui.Text(tr("发送请求后会自动记录最近 100 条历史，按方法与路径去重。点击历史可回填到请求编辑器。")).Style(hintStyle, s.LineHeight(1.5))
