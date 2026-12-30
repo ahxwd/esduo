@@ -302,6 +302,40 @@ func Workspace(st *state.AppState) {
 	})
 }
 
+// currentThemeDark reports whether the window currently shows the dark
+// palette, including when follow-system mode resolved to dark.
+func currentThemeDark() bool {
+	c := ui.Current()
+	if c == nil {
+		return false
+	}
+	if t := c.Theme(); t != nil {
+		return t.Dark
+	}
+	return false
+}
+
+// toggleAppTheme flips the window between the explicit Light and Dark themes
+// from the status-bar one-click toggle and persists the choice.
+func toggleAppTheme(st *state.AppState) {
+	c := ui.Current()
+	if c == nil || st == nil {
+		return
+	}
+	prefs := st.Prefs.Peek()
+	if currentThemeDark() {
+		prefs.Theme = themeLight
+	} else {
+		prefs.Theme = themeDark
+	}
+	st.UpdatePrefs(c, prefs)
+	var dirs []string
+	if st.Store != nil {
+		dirs = append(dirs, st.Store.Dir)
+	}
+	applyDisplayPrefs(c, prefs, dirs...)
+}
+
 // statusBarRow renders the app's bottom status bar following KafkaDuo's
 // implementation: connection status with environment / read-only badges on
 // the left, compact contextual info, process RSS / CPU with one-click memory
@@ -420,8 +454,22 @@ func statusBarRow(st *state.AppState, extra ...s.Attr) {
 			Disabled(func() bool { return st.MemoryReleaseBusy != nil && st.MemoryReleaseBusy.Get() }).
 			OnClick(func() { st.ReleaseMemory(ui.Current()) })
 
-		// ---- Fixed rightmost anchor group: [🔍] [🔔 N] [⚙] [🔒] ----
+		// ---- Fixed rightmost anchor group: [☀/☾] [🔍] [🔔 N] [⚙] [🔒] ----
 		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(space0), s.NoShrink(true)).Children(func() {
+			ui.Button("").Label(tr("切换浅色或深色模式")).Tooltip(func() string {
+				if currentThemeDark() {
+					return tr("切换到浅色模式")
+				}
+				return tr("切换到深色模式")
+			}).Style(statusAnchorBtn).OnClick(func() { toggleAppTheme(st) }).Children(func() {
+				ui.Dynamic(func() {
+					if currentThemeDark() {
+						ui.Icon(iconSun).Style(s.Width(iconMd), s.Height(iconMd))
+						return
+					}
+					ui.Icon(iconMoon).Style(s.Width(iconMd), s.Height(iconMd))
+				})
+			})
 			ui.Button("").Label(tr("全部标签")).Tooltip(tr("按连接 / 环境 / 类型 / 名称搜索并切换到已打开的标签")).
 				Style(statusAnchorBtn).OnClick(func() {
 				shell.allTabsQuery.Set("")

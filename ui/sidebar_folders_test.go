@@ -8,11 +8,13 @@ package uiapp
 
 import (
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 
 	"mygo-esduo/es"
+	"mygo-esduo/state"
 )
 
 func folderTestProfile(id, name string) es.Profile {
@@ -23,17 +25,20 @@ func folderTestProfile(id, name string) es.Profile {
 	return p
 }
 
-// TestSidebarIndexNamesAlignWithIndicesManagement verifies index names share
-// the same left edge as the 索引管理 label above them.
-func TestSidebarIndexNamesAlignWithIndicesManagement(t *testing.T) {
+// TestSidebarIndexNamesIndentedWithDotAligned verifies index names are moved
+// to the right of the 索引管理 label while the health dot sits centered under
+// the 索 character of that label, and letter-strip anchors share the index
+// name column.
+func TestSidebarIndexNamesIndentedWithDotAligned(t *testing.T) {
 	st := newTestState(t)
 	p := sampleProfile()
 	installProfile(t, st, p)
 	markConnected(st, p.ID)
-	ov := demoOverview([]es.IndexSummary{
+	indices := append([]es.IndexSummary{
 		{Name: "logs-2026", Health: "green", Status: "open", Pri: 1, Rep: 0, DocsCount: 100},
 		{Name: "orders", Health: "green", Status: "open", Pri: 1, Rep: 0, DocsCount: 100},
-	}, nil)
+	}, anchorIndices("alpha", 30)...)
+	ov := demoOverview(indices, nil)
 	seedOverview(t, st, p.ID, ov)
 	tt := ui.NewTester(func() { Root(st) }, 1280, 900)
 	t.Cleanup(tt.Close)
@@ -43,14 +48,30 @@ func TestSidebarIndexNamesAlignWithIndicesManagement(t *testing.T) {
 	if !ok {
 		t.Fatalf("missing 索引管理; texts=%q", tt.Texts())
 	}
-	for _, name := range []string{"logs-2026", "orders"} {
+	var indexX float32
+	for _, name := range []string{"logs-2026", "orders", "alpha-000"} {
 		row, ok := tt.Find(name)
 		if !ok {
 			t.Fatalf("missing index %q; texts=%q", name, tt.Texts())
 		}
-		if math.Abs(float64(row.X-head.X)) > 0.5 {
-			t.Errorf("index %q starts at X=%.1f, 索引管理 starts at X=%.1f; want aligned", name, row.X, head.X)
+		if row.X <= head.X {
+			t.Errorf("index %q starts at X=%.1f, want right of 索引管理 at X=%.1f", name, row.X, head.X)
 		}
+		indexX = row.X
+	}
+	dot, ok := tt.Find("索引健康状态")
+	if !ok {
+		t.Fatalf("missing index health dot; texts=%q", tt.Texts())
+	}
+	if math.Abs(float64(dot.X-head.X)) > 0.5 {
+		t.Errorf("health dot starts at X=%.1f, want aligned with 索引管理 at X=%.1f", dot.X, head.X)
+	}
+	anchor, ok := tt.Find("a")
+	if !ok {
+		t.Fatalf("missing letter-strip anchor a; texts=%q", tt.Texts())
+	}
+	if math.Abs(float64(anchor.X-indexX)) > 0.5 {
+		t.Errorf("letter-strip anchor starts at X=%.1f, want aligned with index names at X=%.1f", anchor.X, indexX)
 	}
 	checkTesterClean(t, tt)
 }
@@ -241,6 +262,42 @@ func TestSidebarFolderContextMenuCreatesNestedSubfolder(t *testing.T) {
 	}
 	if _, ok := tt.Find("展开或收起文件夹 父/子"); !ok {
 		t.Errorf("nested folder missing from sidebar; texts=%q", tt.Texts())
+	}
+	checkTesterClean(t, tt)
+}
+
+// TestFolderContextMenuBatchConnectAndDisconnect verifies the folder row
+// context menu exposes one-click batch connect/disconnect and disconnect tears
+// down the folder's connections while keeping the folder and profiles.
+func TestFolderContextMenuBatchConnectAndDisconnect(t *testing.T) {
+	st := newTestState(t)
+	p := sampleProfile()
+	p.Folder = "批量"
+	installProfile(t, st, p)
+	markConnected(st, p.ID)
+	tt := ui.NewTester(func() { Root(st) }, 1280, 900)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+
+	if err := tt.RightClick("展开或收起文件夹 批量"); err != nil {
+		t.Fatalf("right-click folder: %v (texts=%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	menu := strings.Join(testMenu(tt), "|")
+	for _, want := range []string{"一键连接当前文件夹下所有连接", "一键断开当前文件夹下所有连接"} {
+		if !strings.Contains(menu, want) {
+			t.Fatalf("folder context menu missing %q: %q", want, menu)
+		}
+	}
+	if err := chooseTestMenu(t, tt, "一键断开当前文件夹下所有连接"); err != nil {
+		t.Fatalf("choose disconnect: %v (menu=%q)", err, testMenu(tt))
+	}
+	tt.Frame()
+	if cs := st.ConnStateOf(p.ID); cs.Status != state.StatusIdle {
+		t.Errorf("profile status after folder disconnect = %s, want idle", cs.Status)
+	}
+	if len(st.FolderProfiles("批量")) != 1 {
+		t.Errorf("folder membership changed after disconnect: %+v", st.FolderList())
 	}
 	checkTesterClean(t, tt)
 }

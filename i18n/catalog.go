@@ -3029,4 +3029,8 @@ var Catalog = map[string]string{
 	"第 %d / %d 页 · 显示 %d–%d / 共 %d 条": "Page %d / %d · %d–%d of %d",
 	"文档浏览与结构化查询的新标签页，以及集群概览与详情表格的分页大小都使用这里的默认值。":   "Applies to new document browser / structured query tabs and to the page size of cluster overview and detail tables.",
 	"文档浏览、结构化查询与集群概览 / 详情表格共用默认分页大小；范围 1–10000 条。": "Document browser, structured query and overview / detail tables share this page size; range 1–10000 rows.",
+	"切换浅色或深色模式": "Toggle light / dark mode",
+	"切换到浅色模式":   "Switch to light mode",
+	"切换到深色模式":   "Switch to dark mode",
+	"索引健康状态":    "Index health",
 }

@@ -47,6 +47,7 @@ func (s *AppState) LockApp(c *ui.Context) {
 // disconnectAllForLock tears down every online session and clears the
 // workspace tabs. It returns how many tabs were closed.
 func (s *AppState) disconnectAllForLock() int {
+	s.cancelAllFolderJobs()
 	now := time.Now()
 	for _, p := range s.Profiles.Peek() {
 		s.resetRuntime(p.ID)

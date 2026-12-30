@@ -118,60 +118,63 @@ func applyWindowTheme(c *ui.Context, key string, fontFamily ...string) {
 	}
 }
 
-// newAppLightTheme is EsDuo's light palette: a clean white canvas, softly
-// tinted surfaces and hairlines, and a blue accent that meets WCAG AA on
-// filled controls.
+// newAppLightTheme is EsDuo's light palette based on OxideTerm's Code Light
+// theme: a cool alabaster canvas, graphite text and VS Code blue accent, with
+// the muted token nudged slightly darker for WCAG AA. Surface matches the
+// canvas so every pane shares one unified background.
 func newAppLightTheme() *ui.Theme {
 	t := *ui.LightTheme()
-	t.Background = s.Hex("#ffffff")
-	t.Surface = s.Hex("#f6f7f9")
-	t.SurfaceHover = s.Hex("#eef1f4")
-	t.SurfacePressed = s.Hex("#e4e8ed")
-	t.Border = s.Hex("#e3e7ec")
-	t.BorderStrong = s.Hex("#cbd2db")
-	t.Text = s.Hex("#1f2328")
-	t.TextMuted = s.Hex("#5f6875")
-	t.Accent = s.Hex("#2563eb")
-	t.AccentHover = s.Hex("#1d4ed8")
-	t.AccentPressed = s.Hex("#1e40af")
+	t.Background = s.Hex("#f8f9fb")
+	t.Surface = s.Hex("#f8f9fb")
+	t.SurfaceHover = s.Hex("#eef0f4")
+	t.SurfacePressed = s.Hex("#e5e8ee")
+	t.Border = s.Hex("#dce0e6")
+	t.BorderStrong = s.Hex("#c4cbd4")
+	t.Text = s.Hex("#1f242c")
+	t.TextMuted = s.Hex("#6b7382")
+	t.Accent = s.Hex("#007acc")
+	t.AccentHover = s.Hex("#0062a3")
+	t.AccentPressed = s.Hex("#005586")
 	t.AccentText = s.Hex("#ffffff")
-	t.InactiveAccent = s.Hex("#98a1b0")
-	t.Danger = s.Hex("#cf3a32")
-	t.Warning = s.Hex("#946200")
-	t.Success = s.Hex("#1a7f37")
-	t.Selection = s.RGBA(37, 99, 235, 0.18)
-	t.Focus = s.RGBA(37, 99, 235, 0.45)
-	t.Scrollbar = s.RGBA(95, 104, 117, 0.35)
-	t.Inverse = s.Hex("#1f2328")
+	t.InactiveAccent = s.Hex("#6f7685")
+	t.Danger = s.Hex("#cd3131")
+	t.Warning = s.Hex("#7a6f00")
+	t.Success = s.Hex("#107c10")
+	t.Selection = s.RGBA(0, 122, 204, 0.22)
+	t.Focus = s.RGBA(0, 122, 204, 0.45)
+	t.Scrollbar = s.RGBA(111, 118, 133, 0.35)
+	t.Inverse = s.Hex("#1f242c")
 	t.InverseText = s.Hex("#ffffff")
 	return &t
 }
 
-// newAppDarkTheme is EsDuo's dark palette: a deep neutral canvas with softly
-// lifted surfaces, quiet hairlines and a cool blue accent.
+// newAppDarkTheme is EsDuo's dark palette based on OxideTerm's Magnetite
+// theme: a quiet charcoal canvas, cool slate accent and muted mineral semantic
+// colors. Surface matches the canvas so every pane shares one unified
+// background.
 func newAppDarkTheme() *ui.Theme {
 	t := *ui.DarkTheme()
-	t.Background = s.Hex("#15171b")
-	t.Surface = s.Hex("#1d2026")
-	t.SurfaceHover = s.Hex("#252932")
-	t.SurfacePressed = s.Hex("#2d323d")
-	t.Border = s.Hex("#2a2f38")
-	t.BorderStrong = s.Hex("#3b424e")
-	t.Text = s.Hex("#e8ebf1")
-	t.TextMuted = s.Hex("#9aa3b2")
-	t.Accent = s.Hex("#6ea8fe")
-	t.AccentHover = s.Hex("#8fb6ff")
-	t.AccentPressed = s.Hex("#5b93ee")
-	t.AccentText = s.Hex("#10131a")
-	t.InactiveAccent = s.Hex("#5c6678")
-	t.Danger = s.Hex("#f7768e")
-	t.Warning = s.Hex("#e0af68")
-	t.Success = s.Hex("#9ece6a")
-	t.Selection = s.RGBA(110, 168, 254, 0.28)
-	t.Focus = s.RGBA(110, 168, 254, 0.55)
-	t.Scrollbar = s.RGBA(154, 163, 178, 0.40)
-	t.Inverse = s.Hex("#e8ebf1")
-	t.InverseText = s.Hex("#15171b")
+	t.Background = s.Hex("#17191a")
+	t.Surface = s.Hex("#17191a")
+	t.SurfaceHover = s.Hex("#2e3334")
+	t.SurfacePressed = s.Hex("#383d3e")
+	t.Border = s.Hex("#383d3e")
+	t.BorderStrong = s.Hex("#485052")
+	t.Text = s.Hex("#d3d7d6")
+	t.TextMuted = s.Hex("#899092")
+	t.Accent = s.Hex("#789098")
+	t.AccentHover = s.Hex("#8fa7af")
+	t.AccentPressed = s.Hex("#688089")
+	t.AccentText = s.Hex("#111314")
+	t.InactiveAccent = s.Hex("#53595b")
+	t.Danger = s.Hex("#b86662")
+	t.Warning = s.Hex("#a58c5c")
+	t.Success = s.Hex("#749176")
+	t.Selection = s.RGBA(120, 144, 152, 0.27)
+	t.Focus = s.RGBA(120, 144, 152, 0.45)
+	t.Scrollbar = s.RGBA(137, 144, 146, 0.35)
+	t.Inverse = s.Hex("#d3d7d6")
+	t.InverseText = s.Hex("#17191a")
 	return &t
 }
 

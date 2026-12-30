@@ -56,8 +56,8 @@ func TestAppThemePalettes(t *testing.T) {
 		text    string
 		accent  string
 	}{
-		{themeLight, false, "#ffffff", "#f6f7f9", "#1f2328", "#2563eb"},
-		{themeDark, true, "#15171b", "#1d2026", "#e8ebf1", "#6ea8fe"},
+		{themeLight, false, "#f8f9fb", "#f8f9fb", "#1f242c", "#007acc"},
+		{themeDark, true, "#17191a", "#17191a", "#d3d7d6", "#789098"},
 	}
 	for _, tc := range cases {
 		th := customTheme(tc.key)
@@ -75,6 +75,9 @@ func TestAppThemePalettes(t *testing.T) {
 		}
 		if th.Surface != s.Hex(tc.surface) {
 			t.Errorf("%s Surface = %v, want %s", tc.key, th.Surface, tc.surface)
+		}
+		if th.Surface != th.Background {
+			t.Errorf("%s Surface = %v, want unified Background %v", tc.key, th.Surface, th.Background)
 		}
 		if th.Text != s.Hex(tc.text) {
 			t.Errorf("%s Text = %v, want %s", tc.key, th.Text, tc.text)
@@ -161,8 +164,8 @@ func TestSettingsSelectTheme(t *testing.T) {
 	})
 
 	// The default follow-system theme resolves to the app light palette.
-	if got := sidebarPixel(tt); got != (color.RGBA{0xf6, 0xf7, 0xf9, 0xff}) {
-		t.Errorf("default sidebar pixel = %v, want #f6f7f9", got)
+	if got := sidebarPixel(tt); got != (color.RGBA{0xf8, 0xf9, 0xfb, 0xff}) {
+		t.Errorf("default sidebar pixel = %v, want #f8f9fb", got)
 	}
 
 	if err := tt.Click("打开设置"); err != nil {
@@ -186,7 +189,7 @@ func TestSettingsSelectTheme(t *testing.T) {
 		t.Fatalf("save settings: %v (texts=%q)", err, tt.Texts())
 	}
 	waitForTheme(t, tt, "dark theme applied", func() bool {
-		return sidebarPixel(tt) == (color.RGBA{0x1d, 0x20, 0x26, 0xff})
+		return sidebarPixel(tt) == (color.RGBA{0x17, 0x19, 0x1a, 0xff})
 	})
 	if got := st.Prefs.Peek().Theme; got != themeDark {
 		t.Errorf("saved theme = %q, want %q", got, themeDark)
@@ -210,7 +213,7 @@ func TestSettingsSelectTheme(t *testing.T) {
 		t.Fatalf("save settings: %v (texts=%q)", err, tt.Texts())
 	}
 	waitForTheme(t, tt, "light theme applied", func() bool {
-		return sidebarPixel(tt) == (color.RGBA{0xf6, 0xf7, 0xf9, 0xff}) && st.Prefs.Peek().Theme == themeLight
+		return sidebarPixel(tt) == (color.RGBA{0xf8, 0xf9, 0xfb, 0xff}) && st.Prefs.Peek().Theme == themeLight
 	})
 	checkTesterClean(t, tt)
 }
@@ -223,8 +226,8 @@ func TestRootRestoresSelectedTheme(t *testing.T) {
 
 	tt := ui.NewTester(func() { Root(st) }, 1280, 820)
 	t.Cleanup(tt.Close)
-	if got := sidebarPixel(tt); got != (color.RGBA{0x1d, 0x20, 0x26, 0xff}) {
-		t.Errorf("restored dark sidebar pixel = %v, want #1d2026", got)
+	if got := sidebarPixel(tt); got != (color.RGBA{0x17, 0x19, 0x1a, 0xff}) {
+		t.Errorf("restored dark sidebar pixel = %v, want #17191a", got)
 	}
 	checkTesterClean(t, tt)
 }
@@ -250,5 +253,37 @@ func TestSettingsShowsOnlyThreeThemes(t *testing.T) {
 	if _, ok := tt.Find("主题：One Dark Pro Flat"); ok {
 		t.Error("removed custom theme card is still shown")
 	}
+	checkTesterClean(t, tt)
+}
+
+// TestStatusBarOneClickThemeToggle verifies the bottom status bar flips
+// directly between light and dark and persists the choice.
+func TestStatusBarOneClickThemeToggle(t *testing.T) {
+	st := newTestState(t)
+	tt := ui.NewTester(func() { Root(st) }, 1280, 820)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	if got := sidebarPixel(tt); got != (color.RGBA{0xf8, 0xf9, 0xfb, 0xff}) {
+		t.Fatalf("initial sidebar pixel = %v, want light surface", got)
+	}
+	if err := tt.Click("切换浅色或深色模式"); err != nil {
+		t.Fatalf("toggle to dark: %v (texts=%q)", err, tt.Texts())
+	}
+	waitForTheme(t, tt, "dark theme applied", func() bool {
+		return sidebarPixel(tt) == (color.RGBA{0x17, 0x19, 0x1a, 0xff}) && st.Prefs.Peek().Theme == themeDark
+	})
+	loaded, err := st.Store.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Preferences.Theme != themeDark {
+		t.Errorf("persisted theme = %q, want dark", loaded.Preferences.Theme)
+	}
+	if err := tt.Click("切换浅色或深色模式"); err != nil {
+		t.Fatalf("toggle to light: %v (texts=%q)", err, tt.Texts())
+	}
+	waitForTheme(t, tt, "light theme applied", func() bool {
+		return sidebarPixel(tt) == (color.RGBA{0xf8, 0xf9, 0xfb, 0xff}) && st.Prefs.Peek().Theme == themeLight
+	})
 	checkTesterClean(t, tt)
 }

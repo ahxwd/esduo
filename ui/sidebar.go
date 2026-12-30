@@ -1110,18 +1110,24 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 							})
 						})
 						ui.For(filteredIndices, indexRowKey, func(idx es.IndexSummary) {
-							// The 22px leading indicator gutter plus the row's 6px
-							// left padding puts every index name at exactly 28px
-							// from the row edge, matching the 索引管理 row above
-							// (which has 28px left padding and no dot).
-							row := ui.Row().Style(clickRow, s.Padding(0, 6, 0, 6), s.Gap(0), s.MinHeight(treeRowHeight)).OnClick(func() {
+							// Index rows share one text column for the name and the
+							// letter-strip anchors, indented right of the 索引管理
+							// label. The health dot sits centered under the 索
+							// character of that label, then a small gap separates it
+							// from the name column.
+							row := ui.Row().Style(clickRow, s.Padding(0, sidebarIndexRowPad, 0, sidebarIndexRowPad), s.Gap(space1), s.MinHeight(treeRowHeight)).OnClick(func() {
 								activate()
 								st.OpenBrowserTab(ui.Current(), idx.Name)
 							}).Children(func() {
 								ui.Row().Style(
-									s.Width(22), s.NoShrink(true), s.Justify(s.End), s.Padding(0, 4, 0, 0),
+									s.Width(sidebarIndexGutterWidth), s.NoShrink(true), s.Align(s.Center), s.Justify(s.End),
 								).Children(func() {
-									toneDot(indexHealthTone(idx.Health))
+									ui.Row().Style(
+										s.Width(sidebarIndexDotColumn), s.Height(sidebarIndexDotColumn), s.NoShrink(true),
+										s.Align(s.Center), s.Justify(s.Center),
+									).Label(tr("索引健康状态")).Children(func() {
+										toneDot(indexHealthTone(idx.Health))
+									})
 								})
 								ui.Text(idx.Name).Style(s.Grow(1), small, s.SingleLine(true)).Tooltip(fmt.Sprintf("%s · %s 文档 · %s", idx.Name, formatExact(idx.DocsCount), formatBytes(idx.StoreSizeBytes)))
 								ui.Show(func() bool { return idx.IsClosed() }, func() { pill(tr("关闭"), "warning") })
@@ -1175,6 +1181,18 @@ func folderRow(st *state.AppState, name string, collapsed *ui.Signal[map[string]
 	name = state.NormalizeFolderPath(name)
 	depth := state.FolderDepth(name)
 	key := "folder:" + name
+	progress := func() state.FolderConnectProgress {
+		if st.FolderStates == nil {
+			return state.FolderConnectProgress{}
+		}
+		return st.FolderStates.Get()[name]
+	}
+	progressPeek := func() state.FolderConnectProgress {
+		if st.FolderStates == nil {
+			return state.FolderConnectProgress{}
+		}
+		return st.FolderStates.Peek()[name]
+	}
 	isCollapsed := func() bool { return !searching() && collapsed.Get()[name] }
 	toggle := func() {
 		if searching() {
@@ -1238,6 +1256,12 @@ func folderRow(st *state.AppState, name string, collapsed *ui.Signal[map[string]
 		m.Item(tr("新建子文件夹")).Disabled(depth >= state.MaxFolderDepth).OnClick(func() {
 			editor.Set(&folderEdit{Parent: name})
 		})
+		if progressPeek().Running {
+			m.Item(tr("取消批量连接")).OnClick(func() { st.CancelFolderConnect(name) })
+		} else {
+			m.Item(tr("一键连接当前文件夹下所有连接")).OnClick(func() { st.ConnectFolder(ui.Current(), name) })
+		}
+		m.Item(tr("一键断开当前文件夹下所有连接")).OnClick(func() { st.DisconnectFolder(ui.Current(), name) })
 		m.Separator()
 		m.Item(tr("重命名文件夹")).OnClick(func() { editor.Set(&folderEdit{Original: name}) })
 		m.Item(tr("删除文件夹")).Danger().OnClick(func() { askDelete.Set(name) })
@@ -1291,6 +1315,17 @@ func folderRow(st *state.AppState, name string, collapsed *ui.Signal[map[string]
 		})
 		ui.Icon(iconFolder).Style(s.Width(13), s.Height(13), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 		ui.Text(state.FolderBaseName(name)).Style(s.FontSize(fs(fontBody)), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true)).Tooltip(name)
+		ui.Show(func() bool { return progress().Running }, func() {
+			ui.Spinner().Style(s.Width(iconSm), s.Height(iconSm))
+			ui.Text(func() string {
+				p := progress()
+				txt := fmt.Sprintf("%d/%d", p.Completed, p.Total)
+				if p.Failed > 0 {
+					txt += fmt.Sprintf(" · %s%d", tr("失败 "), p.Failed)
+				}
+				return txt
+			}).Style(tiny, muted, s.NoWrap(true)).Tooltip(tr("当前文件夹批量连接进度（受控并发，右键可取消）"))
+		})
 		ui.Text(func() string { return fmt.Sprintf("(%d)", countInFolder()) }).Style(tiny, muted, s.NoWrap(true), s.Padding(0, 4, 0, 0))
 	})
 }
@@ -1403,6 +1438,16 @@ func confirmDeleteProfileDialog(st *state.AppState, id *ui.Signal[string]) {
 // connection tree.
 const folderIndent float32 = 12
 
+// Index row geometry: the health-dot gutter holds a column exactly as wide
+// as one CJK glyph so the dot centers under the 索 character of 索引管理; the
+// index name and the letter-strip anchors both start at the content indent.
+const (
+	sidebarIndexRowPad        float32 = 6
+	sidebarIndexDotColumn     float32 = 13
+	sidebarIndexGutterWidth   float32 = 35
+	sidebarIndexContentIndent         = sidebarIndexRowPad + sidebarIndexGutterWidth + space1
+)
+
 // anchorStripMinRows is the smallest list the letter strip is worth showing
 // for; below it the strip would only add clutter.
 const anchorStripMinRows = 20
@@ -1481,7 +1526,7 @@ func (r *anchorRegistry) element(key string) (ui.Element, bool) {
 // letterStrip renders clickable anchor letters for a long list; clicking one
 // centers that letter's first matching row in the sidebar viewport.
 func letterStrip(letters *ui.Memo[[]string], target func(string) (ui.Element, bool)) ui.Element {
-	return ui.Row().Style(s.Padding(space0, space2, space0, space2), s.Gap(space0), s.Wrap(true)).Children(func() {
+	return ui.Row().Style(s.Padding(space0, space2, space0, sidebarIndexContentIndent), s.Gap(space0), s.Wrap(true)).Children(func() {
 		ui.For(letters, func(l string) string { return "letter:" + l }, func(l string) {
 			letter := l
 			ui.Button(letter).Tooltip(tr("跳转到 ") + letter).Style(letterStripBtn).OnClick(func() {

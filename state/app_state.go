@@ -95,10 +95,15 @@ type AppState struct {
 	MemoryReleaseBusy *ui.Signal[bool]
 	MemoryReleaseNote *ui.Signal[string]
 
-	runtimes    map[string]*ProfileRuntime
-	browserData map[string]*BrowserData
-	queryData   map[string]*QueryData
-	tabSeq      int
+	// FolderStates reports running folder batch-connect jobs keyed by folder
+	// path so sidebar folder rows can show live progress and offer cancel.
+	FolderStates *ui.Signal[map[string]FolderConnectProgress]
+
+	runtimes      map[string]*ProfileRuntime
+	folderConnect folderConnectRegistry
+	browserData   map[string]*BrowserData
+	queryData     map[string]*QueryData
+	tabSeq        int
 
 	processSampler  *ProcessSampler
 	procLastCPU     float64
@@ -122,6 +127,7 @@ type ProfileRuntime struct {
 
 	overviewSeq int
 	healthSeq   int
+	connectSeq  int
 }
 
 func newProfileRuntime(console *ConsoleData) *ProfileRuntime {
@@ -160,6 +166,7 @@ func New(store *storage.Store) *AppState {
 		ProcessMem:         ui.NewSignal(int64(0)),
 		MemoryReleaseBusy:  ui.NewSignal(false),
 		MemoryReleaseNote:  ui.NewSignal(""),
+		FolderStates:       ui.NewSignalFunc(map[string]FolderConnectProgress{}, maps.Equal),
 		runtimes:           map[string]*ProfileRuntime{},
 		browserData:        map[string]*BrowserData{},
 		queryData:          map[string]*QueryData{},
@@ -279,6 +286,7 @@ func (s *AppState) Runtime(id string) *ProfileRuntime {
 
 func (s *AppState) resetRuntime(id string) {
 	if rt, ok := s.runtimes[id]; ok {
+		rt.connectSeq++
 		rt.overviewSeq++
 		rt.healthSeq++
 		rt.Health.Set(nil)
@@ -899,12 +907,26 @@ func (s *AppState) ReconnectCluster(c *ui.Context, id string) {
 // DisconnectCluster clears one profile's session: tabs closed, runtime data
 // cleared, saved configuration kept.
 func (s *AppState) DisconnectCluster(c *ui.Context, id string) {
+	s.disconnectProfile(c, id, true)
+}
+
+// disconnectProfile tears down one live or in-flight session and discards its
+// runtime data while keeping the saved connection configuration. Folder batch
+// disconnects aggregate one toast in DisconnectFolder, so notify is false there.
+func (s *AppState) disconnectProfile(c *ui.Context, id string, notify bool) bool {
 	p, ok := s.Profile(id)
-	if !ok || s.ConnStateOf(id).Status == StatusConnecting {
-		return
+	if !ok {
+		return false
 	}
-	s.setConnState(id, ConnState{Status: StatusIdle, Message: tr("已断开"), CheckedAt: time.Now()})
+	if s.ConnStateOf(id).Status == StatusIdle {
+		return false
+	}
+	// A single disconnect while a folder batch job is working on this profile
+	// must stop that job too, otherwise a queued or in-flight attempt would
+	// reconnect it afterward.
+	s.cancelFolderJobsForProfile(id)
 	s.resetRuntime(id)
+	s.setConnState(id, ConnState{Status: StatusIdle, Message: tr("已断开"), CheckedAt: time.Now()})
 	var kept []WorkspaceTab
 	closed := 0
 	for _, t := range s.Tabs.Peek() {
@@ -936,15 +958,33 @@ func (s *AppState) DisconnectCluster(c *ui.Context, id string) {
 		}
 	}
 	s.Debugf("conn", tr("断开连接 %s，关闭 %d 个标签"), p.Name, closed)
-	if c != nil {
+	if notify && c != nil {
 		c.AddToast(ui.Toast{Title: tr("已断开 ") + p.Name, Description: tr("连接配置仍保留，可随时重新连接")})
 	}
+	return true
 }
 
 func (s *AppState) connectProfile(c *ui.Context, id string, p es.Profile, preserveTabs bool) {
+	s.connectProfileWithDone(c, id, p, preserveTabs, nil)
+}
+
+// connectProfileWithDone runs the connection flow and invokes done on the UI
+// thread once the attempt finishes (success, failure or cancellation). The
+// folder batch connector uses it to release its concurrency slot; done may be
+// nil.
+func (s *AppState) connectProfileWithDone(c *ui.Context, id string, p es.Profile, preserveTabs bool, done func()) {
+	finish := func() {
+		if done != nil {
+			done()
+		}
+	}
 	if s.ConnStateOf(id).Status == StatusConnecting {
+		finish()
 		return
 	}
+	runRT := s.Runtime(id)
+	runRT.connectSeq++
+	seq := runRT.connectSeq
 	s.setConnState(id, ConnState{Status: StatusConnecting, Message: tr("正在连接…")})
 	s.Debugf("connect", tr("开始连接 %s（ID=%s，地址=%s，认证=%s，跳过TLS=%v）"),
 		p.Name, p.ID, p.URLs, p.AuthLabel(), p.InsecureSkipVerify)
@@ -968,6 +1008,10 @@ func (s *AppState) connectProfile(c *ui.Context, id string, p es.Profile, preser
 		res.ov, res.ovErr = es.FetchOverview(ctx, client)
 		return res, nil
 	}, func(res result, err error) {
+		defer finish()
+		if runRT.connectSeq != seq {
+			return
+		}
 		if res.test != nil {
 			for _, step := range res.test.Steps {
 				s.Debugf("connect", "test step [%s] %s (%dms): %s", step.Status, step.Name, step.DurationMs, step.Detail)

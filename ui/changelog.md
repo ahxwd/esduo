@@ -43,13 +43,15 @@ Release notes for the current version come first in English, followed by the Chi
 - **Three refined themes**: the theme picker now offers only follow-system, light and dark, each refreshed with softer surfaces, quieter hairlines, higher-contrast accents and a clean borderless presentation.
 - **Index table fills workspace and scrolls to the end**: the index management table now fills the remaining detail-pane height instead of stopping at a fixed row cap and scrolls internally, keeping its bottom and last rows reachable on short and tall windows; right-pane scroll containers also enforce proper minimum heights for long content.
 - **Overview without nested scrolling**: overview card tables (nodes, disks, shard distribution, unready shards, all shards, index preview) now size to their full row count, so the overview page is the only scroll surface and the wheel no longer gets trapped in inner tables; node-disk and index-detail dialog tables follow the same rule.
+- **OxideTerm themes and one-click switcher**: Light now uses OxideTerm's Code Light palette and Dark uses Magnetite; every pane shares one unified canvas (`#f8f9fb` in Light, `#17191a` in Dark), and the bottom status bar carries a sun/moon button that flips light and dark mode and persists the choice.
+- **One-click folder connect / disconnect**: sidebar folder menus can batch-connect disconnected connections including nested subfolders (bounded concurrency 3, live progress and cancel) or disconnect every connection in the folder at once while keeping saved profiles and folders; sidebar index names and letter-strip jump anchors share a right-indented column, with the health dot aligned under the 「索引管理」 label.
 
 #### Fixes
 - **Detail dialog widths**: node, shard and index detail dialogs now size to about half the application window (overriding MyGo's 560 DIP default max width) so long values and tables display completely.
 - **Index management layout**: the index table now fills the full workspace width instead of leaving half the page blank.
 - **Any Request layout**: moved Format JSON into the request-body card, removed the duplicate send button so only one Send Request action remains, and added count / watermark presets (`_cat/count`, `_count`, index `_count`, cluster settings watermarks and `_nodes/stats/fs`).
 - **Test stability**: fixed the macOS `/private/var` symlink expectation in the self-install test.
-- **Sidebar index alignment**: sidebar index names now share the same left edge as the 索引管理 row above them.
+- **Sidebar index alignment**: sidebar index names and letter-strip jumps now share one right-indented column, and the health dot aligns with the 索引管理 label.
 
 ### 中文
 
@@ -89,10 +91,12 @@ Release notes for the current version come first in English, followed by the Chi
 - **精简并重做三套主题**：主题选择仅保留跟随系统、浅色与深色，三套主题均重新调整了表面层次、更柔和的细线与更高对比度的强调色，整体更统一简洁。
 - **索引管理表格铺满高度并可滚动到底**：索引管理表格改为填满右侧详情面板剩余高度，不再停在固定行数上限，并在表内滚动，短窗口与高窗口下底部和最后一行均可到达；同时补齐右侧详情滚动容器的最小高度约束，长内容可正常滚动到底。
 - **集群概览去除嵌套滚动**：节点、磁盘、分片分布、未就绪分片、全部分片与索引概览等卡片表格按完整行数展开高度，页面只保留外层滚动，鼠标滚轮不再被困在表格内部；节点磁盘与索引详情弹窗中的表格同步采用同样规则。
+- **OxideTerm 主题与一键切换**：亮色改用 OxideTerm 的 Code Light 配色，深色改用 Magnetite 配色；所有窗格统一使用同一底色（亮色 `#f8f9fb`、深色 `#17191a`），底部状态栏新增太阳 / 月亮按钮可一键切换浅色与深色模式并持久化选择。
+- **文件夹一键连接 / 一键断连**：侧边栏文件夹菜单可一键批量连接该文件夹及子文件夹内未连接的连接（受控并发 3，显示进度并支持取消），或一键断开文件夹内所有连接，同时保留连接配置与文件夹；侧边栏索引名称与字母跳转条统一右缩进到同一列，健康圆点与上方「索引管理」文字对齐。
 
 #### 修复
 - **详情对话框宽度**：节点、分片与索引详情对话框现在约为应用窗口宽度的一半（覆盖 MyGo 默认 560 DIP 最大宽度限制），长字段与表格可完整显示。
 - **索引管理页面布局**：索引表格铺满整个右侧工作区宽度，不再剩余一半空白。
 - **任意请求页面布局**：将「格式化 JSON」移入请求体卡片，移除重复发送按钮仅保留一个「发送请求」，并补充 count 相关预置（`_cat/count`、`_count`、索引 `_count`）、集群设置水位线查询与 `_nodes/stats/fs`。
 - **测试稳定性**：修复自更新测试在 macOS `/private/var` 符号链接路径下的断言。
-- **侧边栏索引对齐**：侧边栏索引名称现在与上方「索引管理」文字左对齐。
+- **侧边栏索引对齐**：侧边栏索引名称与字母跳转条统一右缩进到同一列，健康圆点与上方「索引管理」文字对齐。
