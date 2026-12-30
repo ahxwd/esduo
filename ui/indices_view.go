@@ -107,18 +107,21 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 		if ov == nil {
 			return ""
 		}
-		var docs, store int64
+		var docs, store, priStore, replicaStore int64
 		open, closed := 0, 0
 		for _, idx := range ov.Indices {
 			docs += idx.DocsCount
 			store += idx.StoreSizeBytes
+			priStore += idx.NonReplicaStoreSizeBytes()
+			replicaStore += idx.ReplicaStoreSizeBytes()
 			if idx.IsClosed() {
 				closed++
 			} else {
 				open++
 			}
 		}
-		return trf("共 %d 个索引（%d 打开 / %d 关闭）· %s 文档 · %s", len(ov.Indices), open, closed, formatExact(docs), formatBytes(store))
+		return trf("共 %d 个索引（%d 打开 / %d 关闭）· %s 文档 · 总存储 %s · 主分片存储 %s · 副本存储 %s",
+			len(ov.Indices), open, closed, formatExact(docs), formatBytes(store), formatBytes(priStore), formatBytes(replicaStore))
 	}, nil)
 
 	ui.Column().Style(fillCol).Children(func() {
@@ -215,47 +218,50 @@ func IndicesView(st *state.AppState, tab state.WorkspaceTab) {
 					ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
 						ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 							cols := []ui.TableColumn{
-								{ID: "name", Title: tr("索引名称"), Width: 0, MinWidth: 200, Sortable: true},
-								{ID: "health", Title: tr("健康"), Width: 84, Sortable: true},
-								{ID: "status", Title: tr("状态"), Width: 76, Sortable: true},
-								{ID: "pri", Title: tr("主分片"), Width: 74, Align: s.End, Sortable: true},
-								{ID: "rep", Title: tr("副本"), Width: 64, Align: s.End, Sortable: true},
-								{ID: "docs", Title: tr("文档数"), Width: 116, Align: s.End, Sortable: true},
-								{ID: "deleted", Title: tr("已删除文档"), Width: 104, Align: s.End, Sortable: true},
-								{ID: "store", Title: tr("存储"), Width: 100, Align: s.End, Sortable: true},
-								{ID: "aliases", Title: tr("别名"), Width: 180, Sortable: true},
-								{Title: tr("详情"), Width: 104},
+								{ID: "name", Title: tr("索引名称"), Width: 0, MinWidth: 160, Sortable: true},
+								{ID: "health", Title: tr("健康"), Width: 70, Sortable: true},
+								{ID: "status", Title: tr("状态"), Width: 64, Sortable: true},
+								{ID: "pri", Title: tr("主分片"), Width: 62, Align: s.End, Sortable: true},
+								{ID: "rep", Title: tr("副本"), Width: 56, Align: s.End, Sortable: true},
+								{ID: "docs", Title: tr("文档数"), Width: 96, Align: s.End, Sortable: true},
+								{ID: "deleted", Title: tr("已删除文档"), Width: 92, Align: s.End, Sortable: true},
+								{ID: "pri_store", Title: tr("主分片存储"), Width: 100, Align: s.End, Sortable: true},
+								{ID: "replica_store", Title: tr("副本存储"), Width: 100, Align: s.End, Sortable: true},
+								{ID: "aliases", Title: tr("别名"), Width: 140, Sortable: true},
+								{Title: tr("详情"), Width: 96},
 							}
 							tbl := ui.Table(rows, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
-								switch col {
-								case 0:
+								switch cols[col].ID {
+								case "name":
 									ui.Text(idx.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(idx.Name)
-								case 1:
+								case "health":
 									pill(healthLabel(idx.Health), indexHealthTone(idx.Health))
-								case 2:
+								case "status":
 									if idx.IsClosed() {
 										pill(tr("关闭"), "warning")
 									} else {
 										ui.Text(tr("打开")).Style(small, muted)
 									}
-								case 3:
+								case "pri":
 									ui.Textf("%d", idx.Pri).Style(small, s.NoWrap(true))
-								case 4:
+								case "rep":
 									ui.Textf("%d", idx.Rep).Style(small, s.NoWrap(true))
-								case 5:
+								case "docs":
 									ui.Text(formatExact(idx.DocsCount)).Style(small, s.NoWrap(true))
-								case 6:
+								case "deleted":
 									ui.Text(formatExact(idx.DocsDeleted)).Style(small, muted, s.NoWrap(true))
-								case 7:
-									ui.Text(formatBytes(idx.StoreSizeBytes)).Style(small, s.NoWrap(true))
-								case 8:
+								case "pri_store":
+									ui.Text(formatBytes(idx.NonReplicaStoreSizeBytes())).Style(small, s.NoWrap(true)).Tooltip(trf("主分片存储 %s · 总存储 %s", formatBytes(idx.NonReplicaStoreSizeBytes()), formatBytes(idx.StoreSizeBytes)))
+								case "replica_store":
+									ui.Text(formatBytes(idx.ReplicaStoreSizeBytes())).Style(small, s.NoWrap(true)).Tooltip(trf("副本存储 %s · 总存储 %s", formatBytes(idx.ReplicaStoreSizeBytes()), formatBytes(idx.StoreSizeBytes)))
+								case "aliases":
 									if len(idx.Aliases) == 0 {
 										ui.Text("-").Style(small, muted)
 									} else {
 										joined := strings.Join(idx.Aliases, ", ")
 										ui.Text(joined).Style(small, s.SingleLine(true)).Tooltip(joined)
 									}
-								case 9:
+								default:
 									ui.Button(tr("索引详情")).Style(ghostBtn).Label(tr("索引详情") + " " + idx.Name).OnClick(func() {
 										openDetail(idx.Name)
 									})

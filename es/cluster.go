@@ -268,6 +268,36 @@ type IndexSummary struct {
 // IsClosed reports whether the index is closed.
 func (i IndexSummary) IsClosed() bool { return strings.EqualFold(i.Status, "close") }
 
+// NonReplicaStoreSizeBytes returns the storage used by primary (non-replica)
+// shards. Older responses that omit pri.store.size fall back to the total
+// store.size so the index never shows zero primary storage.
+func (i IndexSummary) NonReplicaStoreSizeBytes() int64 {
+	if i.StoreSizeBytes <= 0 {
+		return 0
+	}
+	pri := i.PriStoreSizeBytes
+	if pri <= 0 || pri > i.StoreSizeBytes {
+		return i.StoreSizeBytes
+	}
+	return pri
+}
+
+// PrimaryStoreSizeBytes is an alias for NonReplicaStoreSizeBytes.
+func (i IndexSummary) PrimaryStoreSizeBytes() int64 { return i.NonReplicaStoreSizeBytes() }
+
+// ReplicaStoreSizeBytes returns the storage used by replica shards, derived
+// as total store.size minus the primary (non-replica) store size.
+func (i IndexSummary) ReplicaStoreSizeBytes() int64 {
+	if i.StoreSizeBytes <= 0 {
+		return 0
+	}
+	replica := i.StoreSizeBytes - i.NonReplicaStoreSizeBytes()
+	if replica < 0 {
+		return 0
+	}
+	return replica
+}
+
 // AliasInfo groups the indices an alias points to.
 type AliasInfo struct {
 	Alias   string

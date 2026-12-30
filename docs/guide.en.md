@@ -45,7 +45,7 @@ The overview is the health dashboard for one connection:
 
 - **Health tiles**: cluster status, nodes / data nodes, active shards, active primary shards, unassigned shards, initializing / relocating shards and active shard percentage. Clickable tiles show an arrow and filter the shard table below; **Unassigned / Initializing / Relocating / Delayed** counters appear only when anomalies exist.
 - **Refresh menu**: the top-right **Refresh** menu offers **Refresh cluster overview** and **Refresh cluster health**, with the latest fetch time shown beside it.
-- **Cluster info**: configured connection address, cluster name, UUID, version and Lucene version, master node, node / index / shard / document / storage counters, and fetch time.
+- **Cluster info**: configured connection address, cluster name, UUID, version and Lucene version, master node, node / index / shard / document counters, and total / primary (non-replica) / replica storage breakdown with fetch time.
 - **Unready shards**: shown only when shards are not `STARTED`; click a row or **View reason** to open shard details and `POST _cluster/allocation/explain`.
 - **Nodes**: master marker, name, roles, heap, memory, CPU, load, disk, uptime and **Details**. The table shows configured connection addresses in tooltips and keeps headers readable without clipping.
 - **Disks**: per-node data paths and mount points with total, used, available and colour-coded usage percentage (green safe / yellow warning / red danger).
@@ -64,7 +64,7 @@ Node, shard and index detail dialogs open at about half the application window w
 
 Open **Index Management** from the sidebar. The table fills the full workspace width and includes an index-name / alias filter, shared `All / RED / YELLOW / Closed` chips, **Clear filters**, multi-condition filtering and multi-column sorting.
 
-- **Columns**: index name, health, state, primaries, replicas, documents, deleted documents, storage, aliases and **Index details**. Double-click a row to browse documents.
+- **Columns**: index name, health, state, primaries, replicas, documents, deleted documents, primary (non-replica) store size, replica store size, aliases and **Index details**. Double-click a row to browse documents.
 - **Index details**: basic info plus `GET {index}/_settings?flat_settings=true` values (refresh interval, creation time, UUID, version, store type, codec, routing and allocation), copyable raw settings JSON and a shard disk-location table derived from each node's `fs.data[]`.
 - **Row actions**: browse documents, manage aliases (`POST _aliases`), test analyzer (`POST {index}/_analyze`), Refresh, Flush, Optimize (Force Merge), open / close index and confirm-guarded delete.
 - **New index**: validates the index name, primaries (1–1024) and replicas (0–1024); zero replicas may keep cluster health YELLOW.

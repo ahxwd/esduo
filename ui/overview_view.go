@@ -497,12 +497,13 @@ func toneIf(cond bool, tone string) string {
 func clusterInfoCard(ov *es.Overview, info *es.Info, connAddr string) {
 	h := ov.Health
 	openIdx, closedIdx := 0, 0
-	var docs, deleted, store, priStore int64
+	var docs, deleted, store, priStore, replicaStore int64
 	for _, idx := range ov.Indices {
 		docs += idx.DocsCount
 		deleted += idx.DocsDeleted
 		store += idx.StoreSizeBytes
-		priStore += idx.PriStoreSizeBytes
+		priStore += idx.NonReplicaStoreSizeBytes()
+		replicaStore += idx.ReplicaStoreSizeBytes()
 		if idx.IsClosed() {
 			closedIdx++
 		} else {
@@ -561,7 +562,7 @@ func clusterInfoCard(ov *es.Overview, info *es.Info, connAddr string) {
 		{tr("索引"), trf("%d 个索引（%d 打开 / %d 关闭）", len(ov.Indices), openIdx, closedIdx)},
 		{tr("分片"), shardsText},
 		{tr("文档"), trf("%s 条文档 · 已删除 %s", formatExact(docs), formatExact(deleted))},
-		{tr("存储"), trf("%s 总计 · 主分片 %s", formatBytes(store), formatBytes(priStore))},
+		{tr("存储"), trf("总存储 %s · 主分片存储 %s · 副本存储 %s", formatBytes(store), formatBytes(priStore), formatBytes(replicaStore))},
 		{tr("抓取时间"), ov.FetchedAt.Format("2006-01-02 15:04:05")},
 	}
 	ui.Column().Style(cardCol).Children(func() {
@@ -693,16 +694,19 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 	collapsed *ui.Signal[map[string]bool], query *tableQueryState) {
 	accessors := indexPreviewAccessors()
 	pager := newTablePager()
-	var totalDocs, totalStore int64
+	var totalDocs, totalStore, totalPriStore, totalReplicaStore int64
 	for _, idx := range ov.Indices {
 		totalDocs += idx.DocsCount
 		totalStore += idx.StoreSizeBytes
+		totalPriStore += idx.NonReplicaStoreSizeBytes()
+		totalReplicaStore += idx.ReplicaStoreSizeBytes()
 	}
 	ui.Column().Style(cardCol).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(space2), s.Wrap(true)).Children(func() {
 			cardToggleBtn(collapsed, "indices", tr("展开或收起索引概览卡片"), tr("展开或收起索引概览"))
 			ui.Text(tr("索引概览")).Style(cardTitle)
-			ui.Text(trf("共 %d 个索引 · %s 文档 · %s", len(ov.Indices), formatExact(totalDocs), formatBytes(totalStore))).Style(hintStyle)
+			ui.Text(trf("共 %d 个索引 · %s 文档 · 总存储 %s · 主分片存储 %s · 副本存储 %s",
+				len(ov.Indices), formatExact(totalDocs), formatBytes(totalStore), formatBytes(totalPriStore), formatBytes(totalReplicaStore))).Style(hintStyle)
 			ui.Spacer()
 			ui.Button(tr("查看全部索引")).Style(smallBtn).OnClick(func() {
 				st.SetActiveProfile(ui.Current(), profileID)
@@ -738,36 +742,39 @@ func indicesPreviewCard(st *state.AppState, ov *es.Overview, profileID string, a
 					height := fitTableHeight(len(pageRows), 30, 1, len(pageRows))
 					ui.Box().Style(tableBox, s.Width(s.Fill), s.Height(height)).Children(func() {
 						cols := []ui.TableColumn{
-							{ID: "name", Title: tr("索引名称"), Width: 0, MinWidth: 180, Sortable: true},
-							{ID: "health", Title: tr("健康"), Width: 84, Sortable: true},
-							{ID: "status", Title: tr("状态"), Width: 76, Sortable: true},
-							{ID: "pri", Title: tr("主分片"), Width: 76, Align: s.End, Sortable: true},
-							{ID: "rep", Title: tr("副本"), Width: 64, Align: s.End, Sortable: true},
-							{ID: "docs", Title: tr("文档数"), Width: 110, Align: s.End, Sortable: true},
-							{ID: "store", Title: tr("存储"), Width: 100, Align: s.End, Sortable: true},
-							{ID: "aliases", Title: tr("别名"), Width: 150, Sortable: true},
+							{ID: "name", Title: tr("索引名称"), Width: 0, MinWidth: 150, Sortable: true},
+							{ID: "health", Title: tr("健康"), Width: 72, Sortable: true},
+							{ID: "status", Title: tr("状态"), Width: 64, Sortable: true},
+							{ID: "pri", Title: tr("主分片"), Width: 64, Align: s.End, Sortable: true},
+							{ID: "rep", Title: tr("副本"), Width: 56, Align: s.End, Sortable: true},
+							{ID: "docs", Title: tr("文档数"), Width: 96, Align: s.End, Sortable: true},
+							{ID: "pri_store", Title: tr("主分片存储"), Width: 100, Align: s.End, Sortable: true},
+							{ID: "replica_store", Title: tr("副本存储"), Width: 100, Align: s.End, Sortable: true},
+							{ID: "aliases", Title: tr("别名"), Width: 130, Sortable: true},
 						}
 						tbl := ui.Table(pageRows, func(idx es.IndexSummary) string { return idx.Name }, cols, func(idx es.IndexSummary, col int) {
-							switch col {
-							case 0:
+							switch cols[col].ID {
+							case "name":
 								ui.Text(idx.Name).Style(small, s.FontWeight(s.Medium), s.SingleLine(true)).Tooltip(idx.Name)
-							case 1:
+							case "health":
 								pill(healthLabel(idx.Health), indexHealthTone(idx.Health))
-							case 2:
+							case "status":
 								if idx.IsClosed() {
 									pill(tr("关闭"), "warning")
 								} else {
 									ui.Text(tr("打开")).Style(small, muted)
 								}
-							case 3:
+							case "pri":
 								ui.Textf("%d", idx.Pri).Style(small, s.NoWrap(true))
-							case 4:
+							case "rep":
 								ui.Textf("%d", idx.Rep).Style(small, s.NoWrap(true))
-							case 5:
+							case "docs":
 								ui.Text(formatExact(idx.DocsCount)).Style(small, s.NoWrap(true))
-							case 6:
-								ui.Text(formatBytes(idx.StoreSizeBytes)).Style(small, s.NoWrap(true))
-							case 7:
+							case "pri_store":
+								ui.Text(formatBytes(idx.NonReplicaStoreSizeBytes())).Style(small, s.NoWrap(true)).Tooltip(trf("主分片存储 %s · 总存储 %s", formatBytes(idx.NonReplicaStoreSizeBytes()), formatBytes(idx.StoreSizeBytes)))
+							case "replica_store":
+								ui.Text(formatBytes(idx.ReplicaStoreSizeBytes())).Style(small, s.NoWrap(true)).Tooltip(trf("副本存储 %s · 总存储 %s", formatBytes(idx.ReplicaStoreSizeBytes()), formatBytes(idx.StoreSizeBytes)))
+							case "aliases":
 								if len(idx.Aliases) == 0 {
 									ui.Text("-").Style(small, muted)
 								} else {

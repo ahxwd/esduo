@@ -1129,7 +1129,7 @@ func connectionTree(st *state.AppState, p es.Profile, expanded *ui.Signal[map[st
 										toneDot(indexHealthTone(idx.Health))
 									})
 								})
-								ui.Text(idx.Name).Style(s.Grow(1), small, s.SingleLine(true)).Tooltip(fmt.Sprintf("%s · %s 文档 · %s", idx.Name, formatExact(idx.DocsCount), formatBytes(idx.StoreSizeBytes)))
+								ui.Text(idx.Name).Style(s.Grow(1), small, s.SingleLine(true)).Tooltip(trf("%s · %s 文档 · 总存储 %s（主分片存储 %s · 副本存储 %s）", idx.Name, formatExact(idx.DocsCount), formatBytes(idx.StoreSizeBytes), formatBytes(idx.NonReplicaStoreSizeBytes()), formatBytes(idx.ReplicaStoreSizeBytes())))
 								ui.Show(func() bool { return idx.IsClosed() }, func() { pill(tr("关闭"), "warning") })
 								ui.Text(formatExact(idx.DocsCount)).Style(tiny, muted, s.NoWrap(true))
 							})

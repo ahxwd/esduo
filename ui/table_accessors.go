@@ -75,9 +75,21 @@ func indexSummaryAccessors() []tableColumnAccessor[es.IndexSummary] {
 		},
 		{
 			Key:    "store",
-			Label:  tr("存储"),
+			Label:  tr("总存储"),
 			Value:  func(idx es.IndexSummary) string { return formatBytes(idx.StoreSizeBytes) },
 			Number: func(idx es.IndexSummary) (float64, bool) { return int64Number(idx.StoreSizeBytes) },
+		},
+		{
+			Key:    "pri_store",
+			Label:  tr("主分片存储"),
+			Value:  func(idx es.IndexSummary) string { return formatBytes(idx.NonReplicaStoreSizeBytes()) },
+			Number: func(idx es.IndexSummary) (float64, bool) { return int64Number(idx.NonReplicaStoreSizeBytes()) },
+		},
+		{
+			Key:    "replica_store",
+			Label:  tr("副本存储"),
+			Value:  func(idx es.IndexSummary) string { return formatBytes(idx.ReplicaStoreSizeBytes()) },
+			Number: func(idx es.IndexSummary) (float64, bool) { return int64Number(idx.ReplicaStoreSizeBytes()) },
 		},
 		{
 			Key:        "aliases",
@@ -89,7 +101,7 @@ func indexSummaryAccessors() []tableColumnAccessor[es.IndexSummary] {
 }
 
 func indexPreviewAccessors() []tableColumnAccessor[es.IndexSummary] {
-	return pickTableColumns(indexSummaryAccessors(), "name", "health", "status", "pri", "rep", "docs", "store", "aliases")
+	return pickTableColumns(indexSummaryAccessors(), "name", "health", "status", "pri", "rep", "docs", "pri_store", "replica_store", "aliases")
 }
 
 func nodeAccessorsForAddr(connAddr string) []tableColumnAccessor[es.NodeInfo] {

@@ -44,7 +44,7 @@ func TestOverviewDisksAndShardDistributionSquares(t *testing.T) {
 			},
 		},
 		Indices: []es.IndexSummary{
-			{Name: "logs-2026", Health: "yellow", Status: "open", Pri: 2, Rep: 1, DocsCount: 10, StoreSizeBytes: 2 << 20},
+			{Name: "logs-2026", Health: "yellow", Status: "open", Pri: 2, Rep: 1, DocsCount: 10, StoreSizeBytes: 3 << 20, PriStoreSizeBytes: 1 << 20},
 		},
 		Shards: []es.ShardInfo{
 			{Index: "logs-2026", Shard: 0, Primary: true, State: "STARTED", Node: "node-1", NodeID: "n1"},
@@ -166,6 +166,7 @@ func TestIndexDetailDialogShowsSettingsAndDiskLocations(t *testing.T) {
 		"索引基本信息", "索引属性（_settings）", "刷新间隔（refresh_interval）", "30s",
 		"创建时间", created, "uuid-123", "logs-2026", "8120099", "fs", "best_compression",
 		"index.routing.allocation.require.box_type", "hot", "全部索引设置",
+		"总存储", "主分片存储", "副本存储",
 	} {
 		if !tt.HasText(want) {
 			t.Errorf("index detail missing %q; texts=%q", want, tt.Texts())

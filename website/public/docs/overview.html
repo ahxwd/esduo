@@ -107,7 +107,7 @@
 <ul>
 <li><strong>Health tiles</strong>: cluster status, nodes / data nodes, active shards, active primary shards, unassigned shards, initializing / relocating shards and active shard percentage. Clickable tiles show an arrow and filter the shard table below; <strong>Unassigned / Initializing / Relocating / Delayed</strong> counters appear only when anomalies exist.</li>
 <li><strong>Refresh menu</strong>: the top-right <strong>Refresh</strong> menu offers <strong>Refresh cluster overview</strong> and <strong>Refresh cluster health</strong>, with the latest fetch time shown beside it.</li>
-<li><strong>Cluster info</strong>: configured connection address, cluster name, UUID, version and Lucene version, master node, node / index / shard / document / storage counters, and fetch time.</li>
+<li><strong>Cluster info</strong>: configured connection address, cluster name, UUID, version and Lucene version, master node, node / index / shard / document counters, and total / primary (non-replica) / replica storage breakdown with fetch time.</li>
 <li><strong>Unready shards</strong>: shown only when shards are not <code>STARTED</code>; click a row or <strong>View reason</strong> to open shard details and <code>POST _cluster/allocation/explain</code>.</li>
 <li><strong>Nodes</strong>: master marker, name, roles, heap, memory, CPU, load, disk, uptime and <strong>Details</strong>. The table shows configured connection addresses in tooltips and keeps headers readable without clipping.</li>
 <li><strong>Disks</strong>: per-node data paths and mount points with total, used, available and colour-coded usage percentage (green safe / yellow warning / red danger).</li>

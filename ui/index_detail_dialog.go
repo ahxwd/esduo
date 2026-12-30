@@ -114,8 +114,9 @@ func indexDetailDialog(st *state.AppState, rt *state.ProfileRuntime, target *ui.
 								[2]string{tr("副本数"), itoa(idx.Rep)},
 								[2]string{tr("文档数"), formatExact(idx.DocsCount)},
 								[2]string{tr("已删除文档"), formatExact(idx.DocsDeleted)},
-								[2]string{tr("存储"), formatBytes(idx.StoreSizeBytes)},
-								[2]string{tr("主分片存储"), formatBytes(idx.PriStoreSizeBytes)},
+								[2]string{tr("总存储"), formatBytes(idx.StoreSizeBytes)},
+								[2]string{tr("主分片存储"), formatBytes(idx.NonReplicaStoreSizeBytes())},
+								[2]string{tr("副本存储"), formatBytes(idx.ReplicaStoreSizeBytes())},
 								[2]string{tr("别名"), aliases},
 							)
 						} else {

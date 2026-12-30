@@ -3033,4 +3033,12 @@ var Catalog = map[string]string{
 	"切换到浅色模式":   "Switch to light mode",
 	"切换到深色模式":   "Switch to dark mode",
 	"索引健康状态":    "Index health",
+	"总存储":       "Total storage",
+	"副本存储":      "Replica store size",
+	"总存储 %s · 主分片存储 %s · 副本存储 %s": "Total %s · primary store %s · replica store %s",
+	"主分片存储 %s · 总存储 %s":           "Primary store %s · total %s",
+	"副本存储 %s · 总存储 %s":            "Replica store %s · total %s",
+	"共 %d 个索引（%d 打开 / %d 关闭）· %s 文档 · 总存储 %s · 主分片存储 %s · 副本存储 %s": "%d indices (%d open / %d closed) · %s docs · total storage %s · primary store %s · replica store %s",
+	"共 %d 个索引 · %s 文档 · 总存储 %s · 主分片存储 %s · 副本存储 %s":               "%d indices · %s docs · total storage %s · primary store %s · replica store %s",
+	"%s · %s 文档 · 总存储 %s（主分片存储 %s · 副本存储 %s）":                      "%s · %s docs · total storage %s (primary store %s · replica store %s)",
 }

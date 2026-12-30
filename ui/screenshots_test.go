@@ -320,12 +320,12 @@ func seedScreenshotCluster(st *state.AppState, profileID string, en bool) {
 			},
 		},
 		Indices: []es.IndexSummary{
-			{Name: "logs-2026-web", Health: "green", Status: "open", Pri: 3, Rep: 1, DocsCount: 12_480_320, DocsDeleted: 4_210, StoreSizeBytes: 8_600_000_000, Aliases: []string{"logs-web", "logs"}},
-			{Name: "logs-2026-api", Health: "green", Status: "open", Pri: 3, Rep: 1, DocsCount: 8_230_144, DocsDeleted: 512, StoreSizeBytes: 5_400_000_000, Aliases: []string{"logs-api", "logs"}},
-			{Name: "orders-2026", Health: "yellow", Status: "open", Pri: 2, Rep: 1, DocsCount: 1_204_880, DocsDeleted: 0, StoreSizeBytes: 2_400_000_000, Aliases: []string{"orders"}},
-			{Name: "metrics-2026-12", Health: "green", Status: "open", Pri: 1, Rep: 1, DocsCount: 48_220_901, DocsDeleted: 12_000, StoreSizeBytes: 22_400_000_000, Aliases: []string{"metrics"}},
-			{Name: "users", Health: "green", Status: "open", Pri: 1, Rep: 1, DocsCount: 92_120, DocsDeleted: 0, StoreSizeBytes: 48_000_000},
-			{Name: "events-2025", Health: "green", Status: "close", Pri: 1, Rep: 1, DocsCount: 3_100_000, StoreSizeBytes: 1_100_000_000},
+			{Name: "logs-2026-web", Health: "green", Status: "open", Pri: 3, Rep: 1, DocsCount: 12_480_320, DocsDeleted: 4_210, StoreSizeBytes: 8_600_000_000, PriStoreSizeBytes: 4_300_000_000, Aliases: []string{"logs-web", "logs"}},
+			{Name: "logs-2026-api", Health: "green", Status: "open", Pri: 3, Rep: 1, DocsCount: 8_230_144, DocsDeleted: 512, StoreSizeBytes: 5_400_000_000, PriStoreSizeBytes: 2_700_000_000, Aliases: []string{"logs-api", "logs"}},
+			{Name: "orders-2026", Health: "yellow", Status: "open", Pri: 2, Rep: 1, DocsCount: 1_204_880, DocsDeleted: 0, StoreSizeBytes: 2_400_000_000, PriStoreSizeBytes: 1_200_000_000, Aliases: []string{"orders"}},
+			{Name: "metrics-2026-12", Health: "green", Status: "open", Pri: 1, Rep: 1, DocsCount: 48_220_901, DocsDeleted: 12_000, StoreSizeBytes: 22_400_000_000, PriStoreSizeBytes: 11_200_000_000, Aliases: []string{"metrics"}},
+			{Name: "users", Health: "green", Status: "open", Pri: 1, Rep: 1, DocsCount: 92_120, DocsDeleted: 0, StoreSizeBytes: 48_000_000, PriStoreSizeBytes: 24_000_000},
+			{Name: "events-2025", Health: "green", Status: "close", Pri: 1, Rep: 1, DocsCount: 3_100_000, StoreSizeBytes: 1_100_000_000, PriStoreSizeBytes: 550_000_000},
 		},
 		Aliases: []es.AliasInfo{
 			{Alias: "logs", Indices: []string{"logs-2026-web", "logs-2026-api"}},

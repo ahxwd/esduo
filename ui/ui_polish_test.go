@@ -118,7 +118,7 @@ func TestAllPagesTextCopyable(t *testing.T) {
 
 	// Index management page text.
 	clickText(t, tt, "索引管理")
-	summary := "共 1 个索引（1 打开 / 0 关闭）· 1,200 文档 · 1.0 MB"
+	summary := "共 1 个索引（1 打开 / 0 关闭）· 1,200 文档 · 总存储 1.0 MB · 主分片存储 1.0 MB · 副本存储 0 B"
 	if got := dragCopySelection(t, tt, summary, 0.5); got == "" || !strings.HasPrefix(summary, got) {
 		t.Fatalf("index page text copy = %q, want prefix of %q", got, summary)
 	}
